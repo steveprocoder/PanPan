@@ -231,12 +231,15 @@
   --space-4: 4px; --space-8: 8px; --space-12: 12px; --space-16: 16px; --space-24: 24px; --space-32: 32px;
   --screen-margin: 24px;   /* left and right edge of every screen; 16px on narrow phones (section 5) */
   --gap-stack: 14px;       /* space between cards and blocks on a screen; 10px on short phones (section 5) */
+  --space-28: 28px;        /* Home: the bottom edge, and the space above the logo */
 
   /* Shape */
   --radius-pill: 999px; --radius-panel: 24px; --radius-tile: 16px; --radius-small: 10px; --radius-round: 50%;
   --radius-bin: 4px 4px 12px 12px; --radius-handle: 6px 6px 0 0;   /* the bin's body and lid handle */
   --radius-bubble: 18px 18px 18px 4px; --radius-bubble-flip: 18px 18px 4px 18px;   /* speech bubble, tail bottom left / bottom right */
   --radius-phone: 36px;    /* the phone mock-up's corners (0 on a real phone, set by the page) */
+  --radius-phone-full: 0px;   /* the phone's corners when the app fills a real phone (section 9) */
+  --border-phone: 8px;     /* the phone mock-up's brownie outline (section 9) */
   --border-large: 3px; --border-small: 2px; --border-divider: 1px;
   --outline: var(--border-large) solid var(--brownie);
   --outline-thin: var(--border-small) solid var(--brownie);
@@ -252,12 +255,14 @@
   --shadow-glow-low: 0 0 6px 2px rgba(194,65,47,0.35); --shadow-glow: 0 0 16px 6px rgba(194,65,47,0.7);
   --ring-urgent: 0 0 0 3px var(--tomato);
   --ring-soon: 0 0 0 3px var(--amber);
+  --shadow-phone: 0 30px 60px rgba(94,48,35,0.25);   /* the phone mock-up's soft drop shadow on the desk (section 9) */
 
   /* Sizes */
   --base-offset: 5px; --highlight-height: 3px; --tap-min: 44px; --button-min-height: 56px; --tile-size: 56px; --checkbox-size: 28px; --input-height: 48px;
   --emoji-min: 32px; --emoji-md: 36px; --emoji-max: 40px; --emoji-small: 24px; --emoji-badge: 20px;
   --opacity-disabled: 0.5; --scale-press: 0.97; --scale-lift: 1.15; --fit-min-scale: 0.5;
   --filter-lift: drop-shadow(0 8px 6px rgba(94,48,35,0.35));
+  --home-btn-type: 0.24;   /* Home buttons: the label's size as a share of the button's height (screens.css) */
 
   /* Motion */
   /* Durations: quick and smooth. The page script keeps its timers in step with these (MS in the page script) */
@@ -847,7 +852,8 @@
 /* Card shuffle (every screen change except kitchen to fridge or cupboard): the screens are recipe cards.
    Forward, the card you leave slides out to the left and tucks in behind while the next card rises from the deck.
    Back, the card you leave sinks into the deck while the one behind slides out and lands on top.
-   The page script sets data-door="y" and the animations on the two moving screens (.pp-door) and skips it all when motion is reduced.
+   The router (core/router.js) sets data-door="y" and adds the classes below to the two moving screens (.pp-door):
+   forward .is-card-out and .is-card-up, back .is-card-down and .is-card-back. It skips it all when motion is reduced. No animation is set inline.
    .pp-door-edge and .pp-door-back are left over from the old door swing and stay hidden */
 .pp-door { position: absolute; inset: 0; transform-origin: 50% 85%; }
 .pp-door[data-door="y"] { border-radius: var(--pp-screen-r, var(--radius-phone)); box-shadow: var(--shadow-base); }
@@ -863,10 +869,44 @@
 /* Notification banner slides down */
 @keyframes pp-banner-in { from { transform: translateY(-130%) } to { transform: none } }
 
+/* Card shuffle classes: the router adds one to each moving screen (.pp-door) and removes it when the animation ends */
+.pp-door.is-card-out { animation: pp-card-out var(--duration-move) var(--easing-shuffle) both; }
+.pp-door.is-card-up { animation: pp-card-up var(--duration-move) var(--easing-shuffle) both; }
+.pp-door.is-card-down { animation: pp-card-down var(--duration-move) var(--easing-shuffle) both; }
+.pp-door.is-card-back { animation: pp-card-back var(--duration-move) var(--easing-shuffle) both; }
 
 /* 9. APP SHELL ------------------------------------------------------------------ */
 /* On a real phone the app fills the screen: no desk colour around it, no page bounce */
 @media (max-width: 520px) { html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--milk); } }
+/* The desk: centres the phone mock-up on a computer (index.html, tools/transition-check.html) */
+.pp-shell { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: var(--space-32) var(--space-16); }
+/* The phone mock-up, 390 x 844 as in the prototype: every screen is shown inside it */
+.pp-phone {
+  position: relative;
+  flex: none;
+  width: 390px;
+  height: 844px;
+  overflow: hidden;
+  perspective: 1200px;
+  background: var(--milk);
+  border-radius: var(--radius-phone);
+  outline: var(--border-phone) solid var(--brownie);
+  box-shadow: var(--shadow-phone);
+  --pp-screen-r: var(--radius-phone);
+  color: var(--brownie);
+  font-family: var(--font-fredoka);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* index.html?device=se: the iPhone SE size, for testing short phones */
+.pp-phone[data-device="se"] { width: 375px; height: 667px; }
+/* On a real phone (520px wide or less) the app fills the screen: no outline, corners or shadow */
+@media (max-width: 520px) {
+  .pp-shell { height: 100%; min-height: 0; padding: 0; }
+  .pp-phone, .pp-phone[data-device="se"] { width: 100%; height: 100%; border-radius: var(--radius-phone-full); outline: none; box-shadow: none; --pp-screen-r: var(--radius-phone-full); }
+}
+
 
 /* 10. REDUCED MOTION: no bounce, pulse or squash ---------------------------------- */
 @media (prefers-reduced-motion: reduce) {
@@ -882,3 +922,6 @@
 [data-motion="reduced"] .pp-tile.is-dropping { animation: none; opacity: 0; }
 [data-motion="reduced"] .pp-timer-bar > span { transition: none; }
 /* Card shuffle: the page script doesn't start it when motion is reduced (prefers-reduced-motion, the Animations setting or reducedMotion) */
+/* Card shuffle classes: off when motion is reduced (the router doesn't add them then either) */
+@media (prefers-reduced-motion: reduce) { .pp-door[data-door] { animation: none; } }
+[data-motion="reduced"] .pp-door[data-door] { animation: none; }
