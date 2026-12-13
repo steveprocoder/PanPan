@@ -232,6 +232,7 @@
   --screen-margin: 24px;   /* left and right edge of every screen; 16px on narrow phones (section 5) */
   --gap-stack: 14px;       /* space between cards and blocks on a screen; 10px on short phones (section 5) */
   --space-28: 28px;        /* Home: the bottom edge, and the space above the logo */
+  --home-btn-gap: 14px;    /* Home: the space between the main buttons (fixed, as in the prototype; --gap-stack shrinks on short phones) */
 
   /* Shape */
   --radius-pill: 999px; --radius-panel: 24px; --radius-tile: 16px; --radius-small: 10px; --radius-round: 50%;

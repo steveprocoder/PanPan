@@ -42,6 +42,17 @@
 .pp-home-strip:empty { display: none; }
 .pp-home-chip { min-height: 36px; gap: var(--space-4); cursor: pointer; }
 .pp-home-meter { flex: none; width: 40px; height: 8px; }
+/* Home: the screen's edges, and the settings button in the top right corner */
+.pp-home { padding: var(--space-24) var(--space-24) var(--space-28); }
+.pp-home-settings { position: absolute; top: var(--space-16); right: var(--space-16); z-index: 3; }
+/* Home: the logo and wordmark fill the space above the buttons, centred */
+.pp-home-top { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-8); padding: var(--space-28) 0 var(--space-24); }
+.pp-home-logo-wrap { position: relative; flex: 0 1 auto; min-height: 0; display: flex; justify-content: center; max-width: 70%; }
+.pp-home-logo { display: block; min-height: 0; max-width: 100%; object-fit: contain; }
+.pp-home-wordmark { width: 192px; height: 61px; color: var(--brownie); }
+/* Home: the main buttons. HomeView sets --pp-home-btn-h from the phone's height; the label is a share of it */
+.pp-home-buttons { flex: none; display: flex; flex-direction: column; gap: var(--home-btn-gap); padding-bottom: var(--base-offset); }
+.pp-home-btn { flex: none; height: var(--pp-home-btn-h); margin: 0; gap: var(--space-12); font-size: calc(var(--pp-home-btn-h) * var(--home-btn-type)); }
 
 /* Fridge and Cupboard: the screen zooms out of the kitchen */
 @keyframes pp-fridge-zoom { from { transform: scale(.3); opacity: 0 } to { transform: scale(1); opacity: 1 } }
