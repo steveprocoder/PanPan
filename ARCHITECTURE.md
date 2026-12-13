@@ -280,7 +280,7 @@ export default {
   scanView: ReceiptScanView,           // extends ocr/core/views/ScanView
   reviewView: ReceiptReviewView,
   controller: ReceiptController,
-  parse: (rawText) => ReceiptParser.parse(rawText),   // OCR text → structured result
+  parse: (rawText) => new ReceiptParser().parse(rawText),   // OCR text → structured result
   mockSamples: () => import('./data/mock-receipts.js'),
 };
 ```
