@@ -137,7 +137,20 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 | MealLogView | «V» | `features/macros/views/MealLogView.js` | V2 | stub |  |
 | MacroGoalView | «V» | `features/macros/views/MacroGoalView.js` | V2 | stub |  |
 
-84 of 87 classes.
+### Home (`features/home/`)
+
+| Class | Stereotype | File | Diagram | Status | Notes |
+|---|---|---|---|---|---|
+| HomeView | «V» | `features/home/views/HomeView.js` | V2 | stub |  |
+
+### Settings (`features/settings/`)
+
+| Class | Stereotype | File | Diagram | Status | Notes |
+|---|---|---|---|---|---|
+| SettingsController | «C» | `features/settings/controllers/SettingsController.js` | V3 | stub | new in V3 |
+| SettingsView | «V» | `features/settings/views/SettingsView.js` | V3 | stub | new in V3 |
+
+87 of 87 classes.
 
 ## Helpers (not on the class diagram)
 
