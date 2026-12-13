@@ -24,3 +24,13 @@ export function throws(fn, message = 'expected an error') {
   }
   throw new Error(message);
 }
+
+/** The async version of throws(): the promise fn returns must reject. */
+export async function rejects(fn, message = 'expected an error') {
+  try {
+    await fn();
+  } catch {
+    return;
+  }
+  throw new Error(message);
+}

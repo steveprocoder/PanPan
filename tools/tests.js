@@ -3,6 +3,7 @@
 export default [
   '../core/base/tests/Model.test.js',
   './design-check.test.js',
+  '../core/tests/router.test.js',
   '../design-system/components/tests/components.test.js',
   '../features/inventory/core/tests/kind-contract.test.js',
   '../features/ocr/core/tests/scanner-contract.test.js',

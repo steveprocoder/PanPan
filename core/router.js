@@ -1,14 +1,26 @@
-/* Helper, not on class diagram · the screen stack: go(name) opens a screen, back() returns to the one before (card-shuffle transitions come in Phase 1) */
-import { clear } from './dom.js';
+/* Helper, not on class diagram · the screen stack: go(name) opens a screen and back() returns to the one before, with the prototype's card shuffle between them */
+import { h, clear } from './dom.js';
 
 /**
- * A route is { name, view, controller }: view is a View class, controller a Controller class (optional).
+ * A route is { name, view, controller, transition }:
+ *   view        a View class
+ *   controller  a Controller class (optional)
+ *   transition  'none' to skip the card shuffle for this screen (the kitchen to fridge zoom does its own)
  * Features list their routes in index.js; app.js registers them all.
+ *
+ * Each screen sits in a door, as in the prototype: .pp-door[data-door] > .pp-door-face + the view's element.
+ * Card shuffle (panpan.css section 8): forward, the leaving door gets .is-card-out and the new one .is-card-up;
+ * back, the leaving door gets .is-card-down and the returning one .is-card-back. While they move, both doors are
+ * data-door="y" and inert, and go() and back() do nothing (taps are ignored). When the animation ends (or after
+ * --duration-move + 40ms, as the prototype's timer), only the top screen stays in the page.
+ * No shuffle for the first screen, a route with transition: 'none', or reduced motion
+ * (prefers-reduced-motion, or data-motion="reduced" on .pp-phone or above it).
  */
 export class Router {
   #routes = new Map();
   #stack = [];
   #root = null;
+  #busy = false;
 
   /** The element screens are shown in (the .pp-phone frame). */
   mount(root) {
@@ -36,33 +48,101 @@ export class Router {
     return this.#stack.map((entry) => entry.name);
   }
 
-  /** Open a screen on top of the current one. */
-  go(name, params = {}) {
+  /** True while a screen is opening or a shuffle runs; go() and back() are ignored then. */
+  get busy() {
+    return this.#busy;
+  }
+
+  /**
+   * Open a screen on top of the current one. Waits for the controller's enter(params) before the shuffle starts.
+   * Resolves true, or false if it was ignored because another change is still running.
+   */
+  async go(name, params = {}) {
     const route = this.#routes.get(name);
     if (!route) throw new Error(`No screen called '${name}'`);
-    const controller = route.controller ? new route.controller() : null;
-    const view = new route.view(controller);
-    controller?.attach(view);
-    const el = view.render();
-    this.#stack.push({ name, view, controller, el });
-    this.#show(el);
-    controller?.enter(params);
-  }
-
-  /** Close the top screen. Returns false when there is nothing to go back to. */
-  back() {
-    if (this.#stack.length < 2) return false;
-    const leaving = this.#stack.pop();
-    leaving.controller?.leave();
-    leaving.view.destroy();
-    this.#show(this.#stack.at(-1).el);
-    return true;
-  }
-
-  #show(el) {
     if (!this.#root) throw new Error('Router is not mounted');
-    clear(this.#root);
-    this.#root.append(el);
+    if (this.#busy) return false;
+    this.#busy = true;
+    try {
+      const controller = route.controller ? new route.controller() : null;
+      const view = new route.view(controller);
+      controller?.attach(view);
+      const door = h('div', { class: 'pp-door', 'data-door': 'n' }, h('div', { class: 'pp-door-face' }), view.render());
+      await controller?.enter(params);
+      const from = this.#stack.at(-1) ?? null;
+      this.#stack.push({ name, route, view, controller, door });
+      await this.#change(from?.door ?? null, door, true, route);
+      return true;
+    } finally {
+      this.#busy = false;
+    }
+  }
+
+  /** Close the top screen. Resolves false when there is nothing to go back to, or another change is still running. */
+  async back() {
+    if (this.#stack.length < 2 || this.#busy) return false;
+    this.#busy = true;
+    try {
+      const leaving = this.#stack.pop();
+      const returning = this.#stack.at(-1);
+      await this.#change(leaving.door, returning.door, false, leaving.route);
+      leaving.controller?.leave();
+      leaving.view.destroy();
+      return true;
+    } finally {
+      this.#busy = false;
+    }
+  }
+
+  /** Swap the leaving door for the arriving one, with the card shuffle unless it is off. */
+  async #change(leaving, arriving, forward, route) {
+    const root = this.#root;
+    if (!leaving || route.transition === 'none' || this.#reduced()) {
+      clear(root);
+      root.append(arriving);
+      return;
+    }
+    const moves = forward ? [[leaving, 'is-card-out'], [arriving, 'is-card-up']] : [[leaving, 'is-card-down'], [arriving, 'is-card-back']];
+    root.append(arriving);
+    for (const [door, name] of moves) {
+      door.dataset.door = 'y';
+      door.classList.add(name);
+      door.setAttribute('inert', '');
+    }
+    await this.#animationEnd(arriving);
+    leaving.remove();
+    for (const [door, name] of moves) {
+      door.dataset.door = 'n';
+      door.classList.remove(name);
+      door.removeAttribute('inert');
+    }
+  }
+
+  /** Resolves when the door's own animation ends, or after --duration-move + 40ms if that never comes. */
+  #animationEnd(door) {
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        door.removeEventListener('animationend', onEnd);
+        resolve();
+      };
+      const onEnd = (event) => { if (event.target === door) done(); };
+      const timer = setTimeout(done, this.#moveMs() + 40);
+      door.addEventListener('animationend', onEnd);
+    });
+  }
+
+  /** --duration-move in ms (320 if the CSS can't be read). */
+  #moveMs() {
+    const value = globalThis.getComputedStyle?.(this.#root).getPropertyValue('--duration-move').trim() ?? '';
+    const n = parseFloat(value);
+    if (!Number.isFinite(n)) return 320;
+    return value.endsWith('ms') ? n : value.endsWith('s') ? n * 1000 : n;
+  }
+
+  #reduced() {
+    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true;
+    return Boolean(this.#root.closest('[data-motion="reduced"]'));
   }
 }
 
