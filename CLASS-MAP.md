@@ -16,7 +16,19 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 | DataSource | «M» | `core/data/DataSource.js` | V3 | stub | «interface»; new in V3; async |
 | HardcodedDataSource | «M» | `core/data/sources/HardcodedDataSource.js` | V3 | stub | new in V3; implements DataSource; async |
 
-3 of 87 classes.
+### Shared (`shared/`)
+
+| Class | Stereotype | File | Diagram | Status | Notes |
+|---|---|---|---|---|---|
+| FoodFamily | «M» | `shared/catalogue/models/FoodFamily.js` | V2 | stub | schema `food-family.schema.js`, collection `foodFamilies` |
+| FoodItem | «M» | `shared/catalogue/models/FoodItem.js` | V2 | stub | schema `food-item.schema.js`, collection `foodItems` |
+| FoodCatalogue | «M» | `shared/catalogue/services/FoodCatalogue.js` | V2 | stub |  |
+| UnitConversionService | «M» | `shared/catalogue/services/UnitConversionService.js` | V2 | stub |  |
+| FoodMatchingService | «M» | `shared/catalogue/services/FoodMatchingService.js` | V2 | stub |  |
+| UserProfile | «M» | `shared/user/models/UserProfile.js` | V3 | stub | changed in V3; schema `user-profile.schema.js`, collection `userProfiles` |
+| NotificationService | «M» | `shared/notifications/services/NotificationService.js` | V2 | stub | MOCK when built |
+
+10 of 87 classes.
 
 ## Helpers (not on the class diagram)
 
