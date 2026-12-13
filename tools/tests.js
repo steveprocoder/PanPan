@@ -2,4 +2,5 @@
 
 export default [
   '../core/base/tests/Model.test.js',
+  './design-check.test.js',
 ];

@@ -1,9 +1,15 @@
-/* Helper, not on class diagram · the rules tools/design-check.html runs: follows every import from index.html and core/app.js and lists each break of the design and import rules (design-system/CLAUDE.md, ARCHITECTURE.md section 3) */
+/* Helper, not on class diagram · the rules tools/design-check.html runs: follows every import from index.html and core/app.js, checks every file listed in CLASS-MAP.md and CATALOGUE.md, and lists each break of the design and import rules (design-system/CLAUDE.md, ARCHITECTURE.md section 3) */
 
 /*
  * designCheck(read) works in the browser (read = fetch) and in Node (read = readFile).
  * read(path) gets a path from the app root, like 'core/app.js', and resolves to the file's text, or null if there is no such file.
- * It returns { files, problems }: every file it scanned, and every problem as { file, line, rule, text }.
+ * It returns { files, fromApp, fromLists, problems }: every file it scanned, how many came from the app's imports and how many more
+ * from the File columns of CLASS-MAP.md and CATALOGUE.md, and every problem as { file, line, rule, text }.
+ *
+ * Class names: every pp-* or is-* class set in code (class:, className, class="", classList, querySelector('.pp-x'))
+ * must be a class selector in panpan.css or screens.css. Names built at run time ('is-' + state) can't be checked.
+ *
+ * style may also set a runtime layout property named --pp-* (a height worked out from the phone size, say), which the CSS reads.
  *
  * Comments are ignored. Limits: it reads code with patterns, not a full parser, so an unusual way of writing
  * something (a style built up in a variable, say) can slip past it. Keep code plain.
@@ -12,6 +18,10 @@
 const START = ['index.html', 'core/app.js'];
 const STYLE_FILES = ['design-system/panpan.css', 'design-system/screens.css'];
 const DESIGN_SYSTEM_ENTRY = ['design-system/components/index.js', 'design-system/icons/icons.js'];
+// Docs whose File column lists files to check even when the app doesn't import them (tools, tests, pages)
+const LIST_DOCS = ['CLASS-MAP.md', 'design-system/components/CATALOGUE.md'];
+// These two spell out the patterns they look for, so only their imports are checked
+const SELF = ['tools/design-check.js', 'tools/design-check.test.js'];
 
 // style= may set these with plain numbers: "layout numbers (a width, a position, a flex value)"
 const LAYOUT = new Set([
@@ -40,34 +50,80 @@ export function sectionOneTokens(css) {
   return new Set([...section.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
 }
 
-/** Follow every import from index.html and core/app.js and check each file. */
+/** Follow every import from index.html and core/app.js, then every file listed in CLASS-MAP.md and CATALOGUE.md, and check each file. */
 export async function designCheck(read) {
-  const tokens = sectionOneTokens((await read('design-system/panpan.css')) ?? '');
+  const panpan = (await read('design-system/panpan.css')) ?? '';
+  const screens = (await read('design-system/screens.css')) ?? '';
+  const tokens = sectionOneTokens(panpan);
+  const classes = new Set([...cssClasses(panpan), ...cssClasses(screens)]);
   const problems = [];
   const files = [];
   const seen = new Set();
-  const queue = START.map((file) => ({ file, from: null }));
 
-  while (queue.length) {
-    const { file, from } = queue.shift();
-    if (seen.has(file)) continue;
-    seen.add(file);
-    if (file.endsWith('.css')) continue; // stylesheets are checked where they are linked
-    const text = await read(file);
+  const walk = async (queue) => {
+    while (queue.length) {
+      const { file, from, listed } = queue.shift();
+      if (seen.has(file)) continue;
+      seen.add(file);
+      if (file.endsWith('.css')) continue; // stylesheets are checked where they are linked
+      const text = await read(file);
+      if (text === null) {
+        problems.push({ file: from ?? file, line: 0, rule: listed ? 'listed file missing' : 'missing file', text: file });
+        continue;
+      }
+      files.push(file);
+      const result = checkSource(file, text, tokens, classes);
+      problems.push(...result.problems);
+      for (const target of result.imports) queue.push({ file: target, from: file });
+    }
+  };
+
+  await walk(START.map((file) => ({ file, from: null })));
+  const fromApp = files.length;
+
+  const listedQueue = [];
+  for (const doc of LIST_DOCS) {
+    const text = await read(doc);
     if (text === null) {
-      problems.push({ file: from ?? file, line: 0, rule: 'missing file', text: file });
+      problems.push({ file: doc, line: 0, rule: 'listed file missing', text: doc });
       continue;
     }
-    files.push(file);
-    const result = checkSource(file, text, tokens);
-    problems.push(...result.problems);
-    for (const target of result.imports) queue.push({ file: target, from: file });
+    for (const file of listedFiles(text)) listedQueue.push({ file, from: doc, listed: true });
   }
-  return { files, problems };
+  await walk(listedQueue);
+
+  return { files, fromApp, fromLists: files.length - fromApp, problems };
 }
 
-/** Check one file. Returns { problems, imports } (imports are paths from the app root). */
-export function checkSource(file, text, tokens) {
+/** The .js and .html paths in the File column of every markdown table in a doc. */
+export function listedFiles(markdown) {
+  const out = [];
+  let fileColumn = -1;
+  for (const line of markdown.split('\n')) {
+    if (!line.trim().startsWith('|')) {
+      fileColumn = -1;
+      continue;
+    }
+    const cells = line.trim().replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim());
+    if (fileColumn < 0) {
+      fileColumn = cells.indexOf('File');
+      if (fileColumn < 0) fileColumn = -2; // a table without a File column
+      continue;
+    }
+    if (fileColumn === -2 || /^:?-+:?$/.test(cells[0] ?? '')) continue;
+    for (const m of (cells[fileColumn] ?? '').matchAll(/`([^`]+\.(?:js|html))`/g)) out.push(m[1]);
+  }
+  return [...new Set(out)];
+}
+
+/** Every class selector in a stylesheet. */
+export function cssClasses(css) {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/url\([^)]*\)/g, ' ').replace(/(["'])[^"'\n]*\1/g, ' ');
+  return new Set([...code.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]));
+}
+
+/** Check one file. Returns { problems, imports } (imports are paths from the app root). classes: the CSS class names, or null to skip that rule. */
+export function checkSource(file, text, tokens, classes = null) {
   const isHtml = file.endsWith('.html');
   const code = isHtml ? stripHtmlComments(stripLiveServer(text)) : stripJsComments(text);
   const problems = [];
@@ -102,6 +158,15 @@ export function checkSource(file, text, tokens) {
     if (target.endsWith('.css') && !target.startsWith('design-system/')) problems.push({ file, line: 0, rule: '.css file outside design-system/', text: target });
   }
 
+  if (SELF.includes(file)) return { problems, imports };
+
+  // Class names must exist in panpan.css or screens.css
+  if (classes) {
+    for (const { index, name } of classNames(code, isHtml)) {
+      if (!classes.has(name)) add(index, `unknown class ${name} (not in panpan.css or screens.css)`);
+    }
+  }
+
   if (insideDesignSystem) return { problems, imports };
 
   // Raw design values
@@ -129,7 +194,7 @@ function jsImports(code) {
   const patterns = [
     /^[ \t]*import\s*(?:[\w$*{}\s,]+?\s*from\s*)?(['"])([^'"]+)\1/gm, // import x from '...', import '...'
     /^[ \t]*export\s*(?:\*(?:\s*as\s+[\w$]+)?|\{[^}]*\})\s*from\s*(['"])([^'"]+)\1/gm, // export ... from '...'
-    /(?<![\w$.'"`-])import\s*\(\s*(['"`])([^'"`]+)\1\s*\)/g, // import('...')
+    /(?<![\w$.'"`-])import\s*\(\s*(['"`])([^'"`]+)\1\s*\)/g, // a dynamic import
   ];
   for (const re of patterns) for (const m of code.matchAll(re)) out.push({ spec: m[2], index: m.index });
   return out;
@@ -184,6 +249,63 @@ export function importRule(from, to) {
   return null;
 }
 
+// ---------- class names ----------
+
+const CLASS_WORD = /^(?:pp|is)-[a-z0-9-]*[a-z0-9]$/;
+
+/** Every pp-* and is-* class the code sets, with where it is. */
+function classNames(code, isHtml) {
+  const out = [];
+  const words = (index, text) => {
+    for (const word of text.split(/\s+/)) if (CLASS_WORD.test(word)) out.push({ index, name: word });
+  };
+  const strings = (index, expr) => {
+    for (const m of expr.matchAll(/(['"`])((?:\\.|(?!\1)[^\\])*)\1/g)) {
+      // In a template string only the fixed parts are names; a name glued to ${...} is built at run time
+      const fixed = m[1] === '`' ? m[2].replace(/\S*\$\{[^}]*\}\S*/g, ' ') : m[2];
+      words(index, fixed);
+    }
+  };
+  if (isHtml) {
+    for (const m of code.matchAll(/\sclass\s*=\s*(["'])([^"']*)\1/gi)) words(m.index, m[2]);
+  }
+  // class: '...'   className: [...]   el.className = ...
+  for (const m of code.matchAll(/(?:\b(?:class|className)\s*:|\.className\s*=(?!=))\s*/g)) {
+    strings(m.index, expression(code, m.index + m[0].length));
+  }
+  // classList.add('pp-x', 'is-y')
+  for (const m of code.matchAll(/\.classList\.(?:add|remove|toggle|contains|replace)\(/g)) {
+    strings(m.index, expression(code, m.index + m[0].length, true));
+  }
+  // querySelector('.pp-x .is-y')
+  for (const m of code.matchAll(/\.(?:querySelector|querySelectorAll|closest|matches)\(\s*(['"`])([^'"`]*)\1/g)) {
+    for (const s of m[2].matchAll(/\.((?:pp|is)-[\w-]+)/g)) if (CLASS_WORD.test(s[1])) out.push({ index: m.index, name: s[1] });
+  }
+  return out;
+}
+
+/** The expression starting at index: up to a top-level comma, closing bracket, semicolon or line end. */
+function expression(code, index, insideCall = false) {
+  let depth = 0;
+  let quote = null;
+  let i = index;
+  for (; i < code.length; i += 1) {
+    const ch = code[i];
+    if (quote) {
+      if (ch === '\\') i += 1;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+    else if ('([{'.includes(ch)) depth += 1;
+    else if (')]}'.includes(ch)) {
+      if (depth === 0) break;
+      depth -= 1;
+    } else if (depth === 0 && (ch === ';' || ch === '\n' || (ch === ',' && !insideCall))) break;
+  }
+  return code.slice(index, i);
+}
+
 // ---------- style settings ----------
 
 function styleSettings(code, isHtml) {
@@ -229,6 +351,8 @@ function styleAllowed(prop, value) {
   const name = prop.startsWith('--') ? prop : prop.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
   const literal = unquote(value.trim());
   if (/^(?:\s*var\(--[\w-]+\)\s*)+$/.test(literal)) return true;
+  // A runtime layout property the CSS reads, e.g. --pp-home-btn-h: 72px (colours and fonts are still caught by the value rules)
+  if (name.startsWith('--pp-')) return true;
   return LAYOUT.has(name);
 }
 

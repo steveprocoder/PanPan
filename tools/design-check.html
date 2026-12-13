@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Helper, not on class diagram · lists every break of the design and import rules, following every import from index.html and core/app.js; must show 0 problems -->
+<!-- Helper, not on class diagram · lists every break of the design and import rules, following every import from index.html and core/app.js and every file listed in CLASS-MAP.md and CATALOGUE.md; must show 0 problems -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -22,10 +22,10 @@
       return response.ok ? response.text() : null;
     };
 
-    const { files, problems } = await designCheck(read);
+    const { files, fromApp, fromLists, problems } = await designCheck(read);
     const count = problems.length;
     document.querySelector('[data-summary]').textContent =
-      `${count} ${count === 1 ? 'problem' : 'problems'} in ${files.length} files`;
+      `${count} ${count === 1 ? 'problem' : 'problems'} · ${files.length} files: ${fromApp} from the app, ${fromLists} more from CLASS-MAP.md and CATALOGUE.md`;
 
     const byFile = new Map();
     for (const problem of problems) byFile.set(problem.file, [...(byFile.get(problem.file) ?? []), problem]);
