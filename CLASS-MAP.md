@@ -200,3 +200,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/macros/index.js` | Macros public API | working (empty) |
 | `features/home/index.js` | Home public API | working (empty) |
 | `features/settings/index.js` | Settings public API | working (empty) |
+| `features/_template/index.js` | Template: copy to start a new feature | template |
+| `features/inventory/_template/kind.js` | Template: a new inventory kind | template |
+| `features/ocr/_template/scanner.js` | Template: a new scanner | template |
+| `features/recipes/_template/source.js` | Template: a new recipe source | template |
+| `features/cooking/_template/mode.js` | Template: a new cooking mode | template |
