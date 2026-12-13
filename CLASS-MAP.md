@@ -101,7 +101,43 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 | HeadsetSyncService | «M» | `features/cooking/modes/headset/services/HeadsetSyncService.js` | V2 | stub | MOCK when built |
 | HeadsetPanelView | «V» | `features/cooking/modes/headset/views/HeadsetPanelView.js` | V2 | stub |  |
 
-63 of 87 classes.
+### Shopping (`features/shopping/`)
+
+| Class | Stereotype | File | Diagram | Status | Notes |
+|---|---|---|---|---|---|
+| ShoppingList | «M» | `features/shopping/models/ShoppingList.js` | V2 | stub | schema `shopping-list.schema.js`, collection `shoppingLists` |
+| ShoppingListEntry | «M» | `features/shopping/models/ShoppingListEntry.js` | V2 | stub | schema `shopping-list-entry.schema.js`, collection `shoppingListEntries` |
+| ReplenishmentSuggestion | «M» | `features/shopping/models/ReplenishmentSuggestion.js` | V2 | stub | schema `replenishment-suggestion.schema.js`, collection `replenishmentSuggestions` |
+| ShoppingListController | «C» | `features/shopping/controllers/ShoppingListController.js` | V2 | stub |  |
+| ShoppingListView | «V» | `features/shopping/views/ShoppingListView.js` | V2 | stub |  |
+
+### Expiry (`features/expiry/`)
+
+| Class | Stereotype | File | Diagram | Status | Notes |
+|---|---|---|---|---|---|
+| ExpiryAlert | «M» | `features/expiry/models/ExpiryAlert.js` | V2 | stub | schema `expiry-alert.schema.js`, collection `expiryAlerts` |
+| ExpiryController | «C» | `features/expiry/controllers/ExpiryController.js` | V2 | stub |  |
+| ExpiryAlertView | «V» | `features/expiry/views/ExpiryAlertView.js` | V2 | stub |  |
+
+### Macros (`features/macros/`)
+
+| Class | Stereotype | File | Diagram | Status | Notes |
+|---|---|---|---|---|---|
+| MacroValues | «M» | `features/macros/models/MacroValues.js` | V2 | stub | schema `macro-values.schema.js`, collection `macroValues` |
+| MacroGoal | «M» | `features/macros/models/MacroGoal.js` | V2 | stub | schema `macro-goal.schema.js`, collection `macroGoals` |
+| MealLogEntry | «M» | `features/macros/models/MealLogEntry.js` | V2 | stub | schema `meal-log-entry.schema.js`, collection `mealLogEntries` |
+| NutritionLog | «M» | `features/macros/models/NutritionLog.js` | V2 | stub | schema `nutrition-log.schema.js`, collection `nutritionLogs` |
+| DailyMacroSummary | «M» | `features/macros/models/DailyMacroSummary.js` | V2 | stub | schema `daily-macro-summary.schema.js`, collection `dailyMacroSummaries` |
+| NutritionProfile | «M» | `features/macros/models/NutritionProfile.js` | V2 | stub | schema `nutrition-profile.schema.js`, collection `nutritionProfiles` |
+| MacroEstimate | «M» | `features/macros/models/MacroEstimate.js` | V2 | stub | schema `macro-estimate.schema.js`, collection `macroEstimates` |
+| NutritionService | «M» | `features/macros/services/NutritionService.js` | V2 | stub |  |
+| NutritionDatabase | «M» | `features/macros/services/NutritionDatabase.js` | V2 | stub |  |
+| MacroController | «C» | `features/macros/controllers/MacroController.js` | V2 | stub |  |
+| MacroDashboardView | «V» | `features/macros/views/MacroDashboardView.js` | V2 | stub |  |
+| MealLogView | «V» | `features/macros/views/MealLogView.js` | V2 | stub |  |
+| MacroGoalView | «V» | `features/macros/views/MacroGoalView.js` | V2 | stub |  |
+
+84 of 87 classes.
 
 ## Helpers (not on the class diagram)
 
@@ -143,3 +179,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/cooking/modes/phone/mode.js` | Phone mode | stub functions |
 | `features/cooking/modes/ar/mode.js` | AR mode (falls back to phone) | stub functions |
 | `features/cooking/modes/headset/mode.js` | Headset mode (falls back to phone) | stub functions |
+| `features/shopping/index.js` | Shopping public API | working (empty) |
+| `features/expiry/index.js` | Expiry public API | working (empty) |
+| `features/macros/index.js` | Macros public API | working (empty) |
+| `features/home/index.js` | Home public API | working (empty) |
+| `features/settings/index.js` | Settings public API | working (empty) |
