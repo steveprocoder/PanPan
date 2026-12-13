@@ -43,7 +43,24 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 | CookwareItem | «M» | `features/inventory/kinds/cookware/models/CookwareItem.js` | V3 | stub | changed in V3; schema `cookware-item.schema.js`, collection `cookwareItems` |
 | CookwareView | «V» | `features/inventory/kinds/cookware/views/CookwareView.js` | V3 | stub | new in V3 |
 
-20 of 87 classes.
+### OCR master (`features/ocr/`)
+
+| Class | Stereotype | File | Diagram | Status | Notes |
+|---|---|---|---|---|---|
+| OCRService | «M» | `features/ocr/core/services/OCRService.js` | V3 | stub | V3: renamed from ReceiptOCRService |
+| ScanView | «V» | `features/ocr/core/views/ScanView.js` | V3 | stub | new in V3; parent of ReceiptScanView and LabelScanView |
+| Receipt | «M» | `features/ocr/scanners/receipt/models/Receipt.js` | V2 | stub | schema `receipt.schema.js`, collection `receipts` |
+| ReceiptLine | «M» | `features/ocr/scanners/receipt/models/ReceiptLine.js` | V2 | stub | schema `receipt-line.schema.js`, collection `receiptLines` |
+| ReceiptParser | «M» | `features/ocr/scanners/receipt/services/ReceiptParser.js` | V2 | stub |  |
+| ReceiptController | «C» | `features/ocr/scanners/receipt/controllers/ReceiptController.js` | V2 | stub |  |
+| ReceiptScanView | «V» | `features/ocr/scanners/receipt/views/ReceiptScanView.js` | V3 | stub | changed in V3; extends ScanView |
+| ReceiptReviewView | «V» | `features/ocr/scanners/receipt/views/ReceiptReviewView.js` | V2 | stub |  |
+| NutritionLabelParser | «M» | `features/ocr/scanners/nutrition-label/services/NutritionLabelParser.js` | V3 | stub | new in V3 |
+| LabelScanController | «C» | `features/ocr/scanners/nutrition-label/controllers/LabelScanController.js` | V3 | stub | new in V3 |
+| LabelScanView | «V» | `features/ocr/scanners/nutrition-label/views/LabelScanView.js` | V3 | stub | new in V3; extends ScanView |
+| LabelReviewView | «V» | `features/ocr/scanners/nutrition-label/views/LabelReviewView.js` | V3 | stub | new in V3 |
+
+32 of 87 classes.
 
 ## Helpers (not on the class diagram)
 
@@ -66,3 +83,10 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/inventory/core/kinds.js` | Kinds registry: food, cookware | working |
 | `features/inventory/kinds/food/kind.js` | The food kind | stub functions |
 | `features/inventory/kinds/cookware/kind.js` | The cookware kind | stub functions |
+| `features/ocr/index.js` | OCR public API: `routes`, `collections`, `scanners` | working (empty) |
+| `features/ocr/core/scanner-contract.js` | The scanner contract and `check(scanner)` | working |
+| `features/ocr/core/scanners.js` | Scanners registry: receipt, nutrition label | working |
+| `features/ocr/core/CameraCapture.js` | Camera access for every scanner | stub |
+| `features/ocr/core/engines/MockEngine.js` | MOCK OCR engine that OCRService reads through | stub (MOCK) |
+| `features/ocr/scanners/receipt/scanner.js` | The receipt scanner | stub functions |
+| `features/ocr/scanners/nutrition-label/scanner.js` | The nutrition label scanner | stub functions |

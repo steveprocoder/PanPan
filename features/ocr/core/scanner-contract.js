@@ -1,0 +1,35 @@
+/* Helper, not on class diagram · the scanner contract: what every OCR scanner (receipt, nutrition label) provides; check(scanner) throws if a field is missing */
+
+/**
+ * @typedef {Object} Scanner
+ * @property {string}   id           short name, e.g. 'receipt'
+ * @property {string}   icon         a PanPan.Emoji name
+ * @property {string}   route        the name of its scan screen, e.g. 'scan-receipt'
+ * @property {Function} scanView     its scan view class (extends core/views/ScanView.js)
+ * @property {Function} reviewView   its review view class
+ * @property {Function} controller   its controller class
+ * @property {(rawText: string) => any} parse   OCR text to a structured result
+ * @property {() => Promise<any>} mockSamples  the mock scans MockEngine plays back
+ */
+
+const FIELDS = {
+  id: 'string',
+  icon: 'string',
+  route: 'string',
+  scanView: 'function',
+  reviewView: 'function',
+  controller: 'function',
+  parse: 'function',
+  mockSamples: 'function',
+};
+
+/** Throws if the scanner is missing a field or has the wrong type; returns the scanner. */
+export function check(scanner) {
+  for (const [field, type] of Object.entries(FIELDS)) {
+    const value = scanner?.[field];
+    if (typeof value !== type || value === null) {
+      throw new Error(`OCR scanner '${scanner?.id ?? '?'}' needs ${field} (${type})`);
+    }
+  }
+  return scanner;
+}
