@@ -23,6 +23,8 @@ The rules for CSS are at the top of `panpan.css` (M1 to M10, N1 to N8, the check
 8. **Motion** uses the keyframes and easings in `panpan.css` section 8, and must respect reduced motion (`[data-motion="reduced"]` and `prefers-reduced-motion`).
 9. **Tap targets** are at least `var(--tap-min)` (44px).
 10. **Pop-ups** mark the outer element `data-pp-popup` and its close control `data-pp-dismiss`.
+11. **Porting a screen.** The prototype styles its screens inline. Those styles become classes, always using tokens: a style one screen uses goes in `screens.css`, a style two screens use goes in `panpan.css`. Only numbers worked out while the app runs (a height from the phone size, a position) stay as `style` layout numbers.
+12. **Icon drawings.** `icons/icons.js` is the one place SVG markup is built as strings, to make `data:` URLs for `PanPan.Emoji`, as the prototype does. Nowhere else builds markup in strings.
 
 ## Brand rules
 
