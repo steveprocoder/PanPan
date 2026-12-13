@@ -167,6 +167,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `core/base/Model.js` | Base of every entity model: schema defaults, `validate`, `toJSON`, `fromJSON` | working |
 | `core/base/View.js` | Base of every view: holds its controller, `render`, `destroy` | working |
 | `core/base/Controller.js` | Base of every controller: `attach`, `enter`, `leave` hooks for the router | working |
+| `core/base/tests/Model.test.js` | Sample test for `Model` | working |
 | `core/util/dates.js` | `today`, `toISODate`, `addDays`, `isISODate`, `isISODateTime` | working |
 | `core/util/ids.js` | `newId(prefix)` | working |
 | `core/data/config.js` | Which DataSource to use: `'hardcoded'` | working |
@@ -205,3 +206,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/ocr/_template/scanner.js` | Template: a new scanner | template |
 | `features/recipes/_template/source.js` | Template: a new recipe source | template |
 | `features/cooking/_template/mode.js` | Template: a new cooking mode | template |
+| `tools/design-check.html` | Lists every break of the design and import rules; must show 0 problems | working |
+| `tools/design-check.js` | The rules design-check.html runs (also runnable in Node) | working |
+| `tools/test-runner.html` | Runs every test file listed in `tools/tests.js` | working |
+| `tools/tests.js` | One line per test file | working |
+| `tools/assert.js` | `assert`, `equal`, `deepEqual`, `throws` | working |
