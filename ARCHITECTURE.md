@@ -58,16 +58,18 @@ panpan/
 │  │  ├─ PrimaryButton.js  TitlePill.js  BackButton.js  Panel.js  EmojiTile.js
 │  │  ├─ NameLabel.js  ListRow.js  TextInput.js  RecipeCard.js  Shelf.js
 │  │  ├─ Plate.js  Bin.js  PickBar.js  StepTimer.js  Emoji.js
+│  │  ├─ behaviours.js         .pp-fit shrinking, tap-away for pop-ups, the cx() / omit() prop helpers
+│  │  ├─ tests/components.test.js
 │  │  └─ CATALOGUE.md          every component, its options and one usage example
-│  ├─ icons/icons.js           the PanPan.Emoji SVG drawings (ported from the prototype's bundle.js)
+│  ├─ icons/icons.js           the PanPan.Emoji SVG drawings (ported from the prototype's bundle.js), EMOJI, EMOJI_GROUPS
 │  └─ specimen.html            renders every component, to compare with the prototype by eye
 │
 ├─ core/                       the framework. No PanPan feature logic in here.
 │  ├─ app.js                   boots the app: loads features, data, then the Home screen
-│  ├─ feature-registry.js      one line per feature
-│  ├─ router.js                screen stack, go(name) and back(), card-shuffle transitions
+│  ├─ feature-registry.js      one line per feature; merges every collection (the only core file that imports features)
+│  ├─ router.js                screen stack, async go(name, params) and back(), card-shuffle transitions
 │  ├─ event-bus.js             emit / on / off, events named 'feature:thing-happened'
-│  ├─ dom.js                   h(tag, attrs, ...children) and clear(el): the only way views build DOM
+│  ├─ dom.js                   h(tag, attrs, ...children), svg(...) and clear(el): the only way views build DOM
 │  ├─ base/  Model.js  View.js  Controller.js
 │  ├─ data/
 │  │  ├─ LocalRepository.js    «M» diagram class: the only code that touches data
@@ -78,9 +80,10 @@ panpan/
 │  └─ util/  dates.js  ids.js
 │
 ├─ shared/
+│  ├─ collections.js the collections shared/ owns ({ model, seed }), merged by core/feature-registry.js
 │  ├─ catalogue/     models: FoodFamily, FoodItem
 │  │                 services: FoodCatalogue, UnitConversionService, FoodMatchingService
-│  ├─ user/          models: UserProfile
+│  ├─ user/          models: UserProfile   data: userProfiles.seed.js
 │  └─ notifications/ services: NotificationService   (MOCK)
 │
 ├─ features/
@@ -170,6 +173,8 @@ panpan/
 │
 └─ tools/
    ├─ design-check.html        lists every break of the design rules; must show 0 problems
+   ├─ design-check.js          the rules it runs (also runnable in Node), with design-check.test.js
+   ├─ transition-check.html    two test screens to watch the card shuffle, with a reduced motion switch
    ├─ test-runner.html         runs every test listed in tools/tests.js
    ├─ tests.js                 one line per test file
    └─ assert.js                tiny assert helpers for tests
@@ -190,16 +195,17 @@ View  ──user action──>  Controller  ──calls──>  Models and servi
 - **Models** hold data and rules (`FoodBatch.daysUntilExpiry()`). They never touch the page or the repository.
 - **Services** are logic with no state of their own (`UnitConversionService`, `RecipeRankingService`).
 - **Events.** When data changes, the controller emits on `core/event-bus.js` (`'inventory:changed'`), so other open views can refresh. Events never carry DOM.
-- **Routing.** Each feature's `index.js` exports `routes`: `[{ name: 'kitchen', view: KitchenView, controller: InventoryController }]`. `router.go('kitchen')` and `router.back()` move between screens with the card-shuffle transition from the prototype (keyframes already in `panpan.css` section 8).
+- **Routing.** Each feature's `index.js` exports `routes`: `[{ name: 'kitchen', view: KitchenView, controller: InventoryController }]`. Route names are the prototype's screen keys (SCREEN-MAP.md). `router.go('kitchen', params)` and `router.back()` are async and move between screens with the card-shuffle transition from the prototype (the `.is-card-*` classes in `panpan.css` section 8). `go()` awaits the controller's `enter(params)` before the shuffle starts. Taps are ignored while a screen changes, and there is no shuffle when motion is reduced. A route with `transition: 'none'` skips it (the kitchen to fridge zoom).
+- **Navigation alone.** A view may call `router.go()` and `router.back()` itself when the step reads and changes no data (CLAUDE.md rule 2).
 
 ### Imports (enforced by tools/design-check.html)
 
 | From | May import |
 |---|---|
-| any file | `core/`, `shared/`, `design-system/components/index.js`, `design-system/icons/icons.js` |
-| a feature | its own files, and other features' `index.js` only |
-| a plug-in | its own files and its master's `core/`, never another plug-in |
-| `design-system/` | `core/dom.js` only |
+| a feature | its own files, `core/`, `shared/`, `design-system/components/index.js`, `design-system/icons/icons.js`, and other features' `index.js` only |
+| a plug-in | the same, plus its own files and its master's `core/`; never another plug-in or its master's files outside `core/` |
+| `core/` | `core/` and `shared/`; only `core/feature-registry.js` imports features |
+| `design-system/` | `core/dom.js` only (its tests also use `tools/assert.js`) |
 | nothing | `_reference/` |
 
 ## 4. Data
@@ -257,14 +263,15 @@ Nothing else changes. If something else would need to change, the model or view 
 - One collection per entity model, named after it in camelCase plural: `FoodBatch` → `foodBatches`.
 - One seed file per collection: `data/<collection>.seed.js` exporting `default [ ...rows ]`.
 - Rows are plain objects with exactly the schema's field names, string ids (`'batch-001'`) and relative dates (`inDays(3)`, `inDays(-1)` for expired), so the demo never goes stale.
-- Each feature's `index.js` exports `collections: { foodBatches: () => import('./kinds/food/data/foodBatches.seed.js') }`. `HardcodedDataSource` loads them through the feature registry.
+- Each feature's `index.js` exports its collections with their model and seed file: `collections: { foodBatches: { model: FoodBatch, seed: () => import('./kinds/food/data/foodBatches.seed.js') } }`. `shared/collections.js` does the same for `shared/` (`userProfiles`). `core/feature-registry.js` merges them all into one `collections` and refuses a name registered twice.
+- The model says which field is the id (the schema field with type `id`), so `HardcodedDataSource` can store and find records, and `LocalRepository` knows which model to build for each collection without importing any feature.
 - Seed content is ported from the prototype: `FAM`, `IT`, `SEED`, `RECIPE_DATA`, `RECIPE_INFO`, `MACRO_100`, `GOALS`, `seedLog`, `CUP_SHELVES`, `SHELF_LABELS`, `FRIDGE_SPOTS` in `_reference/prototype/prototype-logic.js`.
 
 ### The data layer
 
 - `DataSource` contract: `get(collection, id)`, `list(collection)`, `save(collection, record)`, `remove(collection, id)`. Every method is `async`.
-- `LocalRepository` keeps the diagram's methods (`loadInventory()`, `saveShoppingList()` ...) and implements them on top of its one `DataSource`.
-- `HardcodedDataSource` holds the seeds in memory. Like the prototype, data resets on reload.
+- `LocalRepository` keeps the diagram's methods (`loadInventory()`, `saveShoppingList()` ...) and implements them on top of its one `DataSource`: records come out as models (`Model.fromJSON`) and models go in as records (`toJSON`, after `validate()`). The app shares one instance, `repository`, exported from `LocalRepository.js`; `core/app.js` loads its seeds before Home opens.
+- `HardcodedDataSource` holds the seeds in memory and copies records in and out, so nothing outside can change what it stores. Like the prototype, data resets on reload.
 - Later: `LocalStorageDataSource` (data survives reloads) or a real database, as a new file in `core/data/sources/` and one change in `config.js`.
 
 ## 5. Plug-in contracts

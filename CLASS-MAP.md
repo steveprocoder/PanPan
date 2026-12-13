@@ -3,7 +3,7 @@
 Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md`) and the file it lives in. Keep this up to date in the same change as the code (CLAUDE.md rule 13).
 
 - **Diagram:** V3 if the class is new, renamed or changed in V3; otherwise V2.
-- **Status:** `stub` (every method throws "Not built yet"), `built`, or `mock` (built, but fakes technology the app does not have yet).
+- **Status:** `stub` (at least one method still throws "Not built yet"; the notes say which are built), `built` (every method works), or `mock` (built, but fakes technology the app does not have yet).
 - Entity models keep their fields in their schema (`schema/<name>.schema.js`), not in the class.
 
 ## Diagram classes
@@ -12,9 +12,9 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| LocalRepository | «M» | `core/data/LocalRepository.js` | V3 | stub | changed in V3; async |
-| DataSource | «M» | `core/data/DataSource.js` | V3 | stub | «interface»; new in V3; async |
-| HardcodedDataSource | «M» | `core/data/sources/HardcodedDataSource.js` | V3 | stub | new in V3; implements DataSource; async |
+| LocalRepository | «M» | `core/data/LocalRepository.js` | V3 | stub | changed in V3; async. Built: `loadUserProfile`, `saveUserProfile` (Phase 1). Private helpers: `#registry()`, `#modelOf(collection)`, `#load(collection, id)`, `#save(collection, model)`. Exports the app's one instance, `repository` |
+| DataSource | «M» | `core/data/DataSource.js` | V3 | built | «interface»; new in V3; async. Its methods throw "DataSource is an interface" |
+| HardcodedDataSource | «M» | `core/data/sources/HardcodedDataSource.js` | V3 | built | new in V3; implements DataSource; async. Seeds from the collection registry; copies records in and out |
 
 ### Shared (`shared/`)
 
@@ -25,7 +25,7 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 | FoodCatalogue | «M» | `shared/catalogue/services/FoodCatalogue.js` | V2 | stub |  |
 | UnitConversionService | «M» | `shared/catalogue/services/UnitConversionService.js` | V2 | stub |  |
 | FoodMatchingService | «M» | `shared/catalogue/services/FoodMatchingService.js` | V2 | stub |  |
-| UserProfile | «M» | `shared/user/models/UserProfile.js` | V3 | stub | changed in V3; schema `user-profile.schema.js`, collection `userProfiles` |
+| UserProfile | «M» | `shared/user/models/UserProfile.js` | V3 | stub | changed in V3; schema `user-profile.schema.js`, collection `userProfiles` (seed `shared/user/data/userProfiles.seed.js`). Built: `updatePreference` (Phase 1) |
 | NotificationService | «M» | `shared/notifications/services/NotificationService.js` | V2 | stub | MOCK when built |
 
 ### Inventory master (`features/inventory/`)
@@ -141,7 +141,7 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| HomeView | «V» | `features/home/views/HomeView.js` | V2 | stub |  |
+| HomeView | «V» | `features/home/views/HomeView.js` | V2 | stub | Built: `render`, `showNavigation` (Phase 1). The other show...() methods come with their data (Phases 4 to 7) |
 
 ### Settings (`features/settings/`)
 
@@ -158,12 +158,16 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 
 | File | What it does | Status |
 |---|---|---|
-| `index.html` | The app page: loads the two CSS files and `core/app.js`; holds the `.pp-phone` frame | working |
-| `core/app.js` | Boots the app: mounts the router, registers every feature's routes, opens Home once it exists | working |
-| `core/feature-registry.js` | Every feature, one import line each | working |
-| `core/router.js` | Screen stack: `go(name)`, `back()` (transitions in Phase 1) | working |
+| `index.html` | The app page: loads the two CSS files and `core/app.js`; holds the `.pp-phone` frame on the `.pp-shell` desk; `?device=se` for the iPhone SE size | working |
+| `core/app.js` | Boots the app: marks `?device=se`, mounts the router, registers every feature's routes, loads the seeds, opens Home | working |
+| `core/feature-registry.js` | Every feature, one import line each; `collections`: shared/'s and every feature's, merged | working |
+| `shared/collections.js` | The collections shared/ owns (`userProfiles`), as `{ model, seed }` | working |
+| `shared/user/data/userProfiles.seed.js` | Seed: the demo user with the prototype's default settings | working |
+| `shared/user/tests/UserProfile.test.js` | Tests for `UserProfile.updatePreference` | working |
+| `core/router.js` | Screen stack: async `go(name, params)` and `back()`, with the card shuffle; ignores taps during a change | working |
+| `core/tests/router.test.js` | Tests for the router | working |
 | `core/event-bus.js` | `on` / `off` / `emit`, events named `feature:thing-happened` | working |
-| `core/dom.js` | `h(tag, attrs, ...children)` and `clear(el)` | working |
+| `core/dom.js` | `h(tag, attrs, ...children)`, `svg(tag, attrs, ...children)` and `clear(el)` | working |
 | `core/base/Model.js` | Base of every entity model: schema defaults, `validate`, `toJSON`, `fromJSON` | working |
 | `core/base/View.js` | Base of every view: holds its controller, `render`, `destroy` | working |
 | `core/base/Controller.js` | Base of every controller: `attach`, `enter`, `leave` hooks for the router | working |
@@ -172,14 +176,18 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `core/util/ids.js` | `newId(prefix)` | working |
 | `core/data/config.js` | Which DataSource to use: `'hardcoded'` | working |
 | `core/data/seed-helpers.js` | `inDays(n)`, `newId(prefix)` | working |
+| `core/data/tests/HardcodedDataSource.test.js` | Tests for HardcodedDataSource | working |
+| `core/data/tests/LocalRepository.test.js` | Tests for LocalRepository, with the one-line datapoint test | working |
 | `features/inventory/index.js` | Inventory public API: `routes`, `collections`, `kinds` | working (empty) |
 | `features/inventory/core/kind-contract.js` | The kind contract and `check(kind)` | working |
 | `features/inventory/core/kinds.js` | Kinds registry: food, cookware | working |
+| `features/inventory/core/tests/kind-contract.test.js` | Tests for the kind contract | working |
 | `features/inventory/kinds/food/kind.js` | The food kind | stub functions |
 | `features/inventory/kinds/cookware/kind.js` | The cookware kind | stub functions |
 | `features/ocr/index.js` | OCR public API: `routes`, `collections`, `scanners` | working (empty) |
 | `features/ocr/core/scanner-contract.js` | The scanner contract and `check(scanner)` | working |
 | `features/ocr/core/scanners.js` | Scanners registry: receipt, nutrition label | working |
+| `features/ocr/core/tests/scanner-contract.test.js` | Tests for the scanner contract | working |
 | `features/ocr/core/CameraCapture.js` | Camera access for every scanner | stub |
 | `features/ocr/core/engines/MockEngine.js` | MOCK OCR engine that OCRService reads through | stub (MOCK) |
 | `features/ocr/scanners/receipt/scanner.js` | The receipt scanner | stub functions |
@@ -187,19 +195,21 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/recipes/index.js` | Recipes public API: `routes`, `collections`, `sources` | working (empty) |
 | `features/recipes/core/source-contract.js` | The source contract and `check(source)` | working |
 | `features/recipes/core/sources.js` | Sources registry: database, AI generated, reel import | working |
+| `features/recipes/core/tests/source-contract.test.js` | Tests for the source contract | working |
 | `features/recipes/sources/database/source.js` | The recipe database source | stub functions |
 | `features/recipes/sources/ai-generated/source.js` | The AI generated source (uses AIRecipeService) | stub functions |
 | `features/recipes/sources/reel-import/source.js` | The reel import source | stub functions |
 | `features/cooking/index.js` | Cooking public API: `routes`, `collections`, `modes` | working (empty) |
 | `features/cooking/core/mode-contract.js` | The mode contract and `check(mode)` | working |
 | `features/cooking/core/modes.js` | Modes registry: phone, AR, headset | working |
+| `features/cooking/core/tests/mode-contract.test.js` | Tests for the mode contract | working |
 | `features/cooking/modes/phone/mode.js` | Phone mode | stub functions |
 | `features/cooking/modes/ar/mode.js` | AR mode (falls back to phone) | stub functions |
 | `features/cooking/modes/headset/mode.js` | Headset mode (falls back to phone) | stub functions |
 | `features/shopping/index.js` | Shopping public API | working (empty) |
 | `features/expiry/index.js` | Expiry public API | working (empty) |
 | `features/macros/index.js` | Macros public API | working (empty) |
-| `features/home/index.js` | Home public API | working (empty) |
+| `features/home/index.js` | Home public API: the `home` route | working |
 | `features/settings/index.js` | Settings public API | working (empty) |
 | `features/_template/index.js` | Template: copy to start a new feature | template |
 | `features/inventory/_template/kind.js` | Template: a new inventory kind | template |
@@ -207,7 +217,15 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/recipes/_template/source.js` | Template: a new recipe source | template |
 | `features/cooking/_template/mode.js` | Template: a new cooking mode | template |
 | `tools/design-check.html` | Lists every break of the design and import rules; must show 0 problems | working |
+| `tools/design-check.test.js` | Tests for the design check: one broken sample per rule, and a clean one | working |
+| `tools/transition-check.html` | Two test screens to watch the card shuffle forward and back, with a reduced motion switch | working |
 | `tools/design-check.js` | The rules design-check.html runs (also runnable in Node) | working |
 | `tools/test-runner.html` | Runs every test file listed in `tools/tests.js` | working |
 | `tools/tests.js` | One line per test file | working |
-| `tools/assert.js` | `assert`, `equal`, `deepEqual`, `throws` | working |
+| `tools/assert.js` | `assert`, `equal`, `deepEqual`, `throws`, `rejects` | working |
+| `design-system/components/index.js` | The `PanPan` namespace: the only import path for components | working |
+| design-system/components/ (15 files) | The 15 components, listed one by one in `design-system/components/CATALOGUE.md` | working |
+| `design-system/components/behaviours.js` | `.pp-fit` shrinking, tap-away, and the `cx` / `omit` prop helpers | working |
+| `design-system/components/tests/components.test.js` | One test per component | working |
+| `design-system/icons/icons.js` | The PanPan.Emoji drawings, `EMOJI`, `EMOJI_GROUPS` and `iconSrc` | working |
+| `design-system/specimen.html` | Every token and component in every state, to compare with the prototype by eye | working |

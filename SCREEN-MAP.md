@@ -4,13 +4,14 @@ Every screen in the prototype (`_reference/prototype/`), the view on the class d
 
 - **Screen** is the prototype's `data-screen-label`; **key** is its screen name in `prototype-logic.js` (`SCREENS`).
 - A screen with no view on the class diagram is flagged **NO VIEW ON DIAGRAM**. It is not built until the team adds a view to the diagram (CLAUDE.md rule 15).
-- Status today: every view is a stub (Phase 0).
+- **Key** is also the route name: `router.go('kitchen')` opens My Kitchen once it is built (Home's buttons use these keys).
+- Status today: Home is built (Phase 1). Every other view is a stub.
 
 ## App screens (`PanPan Prototype.dc.html`, 25)
 
 | # | Screen | Key | View | Feature | Phase | Notes |
 |---|---|---|---|---|---|---|
-| 1 | Home | `home` | HomeView | home | 1 | |
+| 1 | Home | `home` | HomeView | home | 1 | **built** (Phase 1): navigation; the chip strip and list bubble come with their data (Phases 4 to 7) |
 | 2 | My Kitchen | `kitchen` | KitchenView | inventory/food | 2 | |
 | 3 | Fridge | `fridge` | KitchenView | inventory/food | 2 | zooms out of the kitchen; drawn with `views/parts/` |
 | 4 | Cupboard | `cupboard` | KitchenView | inventory/food | 2 | zooms out of the kitchen; drawn with `views/parts/` |
