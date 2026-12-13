@@ -214,6 +214,7 @@ export const FoodBatchSchema = {
   batchId:        { type: 'id' },
   itemId:         { type: 'ref', to: 'FoodItem', required: true, fromRelationship: true },
   locationId:     { type: 'ref', to: 'StorageLocation', required: true, fromRelationship: true },
+  inventoryId:    { type: 'ref', to: 'InventoryStore', required: true, fromRelationship: true },
   amount:         { type: 'number', min: 0, required: true },
   purchaseDate:   { type: 'date' },
   bestBeforeDate: { type: 'date' },
@@ -238,6 +239,10 @@ export class FoodBatch extends Model {
 - **From the diagram:** `String` is `text` (or `id` for the class's own id, `ref` for another class's id), `int` is `int`, `float` is `number`, `bool` is `bool`, `Date` is `date`, `DateTime` is `datetime`, `List<X>` is `list`, `Map` is `map`.
 - **Relationships become fields.** The diagram shows links as lines, not attributes. A model on the "many" side of a link stores the other side's id as a `ref` with `fromRelationship: true` (FoodBatch gets `itemId` and `locationId`).
 - **Options:** `required`, `default`, `min`, `max`, `values`, `to`, `of`, and `card: true` to show the field on the food card or detail panel.
+
+### Value objects
+
+Six models have no id and never get a collection or a seed file. MacroValues, IngredientAvailability and VideoEvidence are stored inside the model that owns them (composition on the diagram), as `object` or `list` fields. MacroEstimate and DailyMacroSummary are calculated when needed and never saved. RecipeFilter is screen state.
 
 ### Adding a datapoint
 
