@@ -60,7 +60,29 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 | LabelScanView | «V» | `features/ocr/scanners/nutrition-label/views/LabelScanView.js` | V3 | stub | new in V3; extends ScanView |
 | LabelReviewView | «V» | `features/ocr/scanners/nutrition-label/views/LabelReviewView.js` | V3 | stub | new in V3 |
 
-32 of 87 classes.
+### Recipes master (`features/recipes/`)
+
+| Class | Stereotype | File | Diagram | Status | Notes |
+|---|---|---|---|---|---|
+| Recipe | «M» | `features/recipes/core/models/Recipe.js` | V2 | stub | schema `recipe.schema.js`, collection `recipes` |
+| RecipeIngredient | «M» | `features/recipes/core/models/RecipeIngredient.js` | V2 | stub | schema `recipe-ingredient.schema.js`, collection `recipeIngredients` |
+| RecipeStep | «M» | `features/recipes/core/models/RecipeStep.js` | V2 | stub | schema `recipe-step.schema.js`, collection `recipeSteps` |
+| RecipeMatch | «M» | `features/recipes/core/models/RecipeMatch.js` | V2 | stub | schema `recipe-match.schema.js`, collection `recipeMatches` |
+| IngredientAvailability | «M» | `features/recipes/core/models/IngredientAvailability.js` | V2 | stub | schema `ingredient-availability.schema.js`, collection `ingredientAvailabilities` |
+| RecipeFilter | «M» | `features/recipes/core/models/RecipeFilter.js` | V2 | stub | schema `recipe-filter.schema.js`, collection `recipeFilters` |
+| RecipeRankingService | «M» | `features/recipes/core/services/RecipeRankingService.js` | V2 | stub |  |
+| AIRecipeService | «M» | `features/recipes/core/services/AIRecipeService.js` | V2 | stub | MOCK when built |
+| RecipeController | «C» | `features/recipes/core/controllers/RecipeController.js` | V2 | stub |  |
+| RecipeSuggestionView | «V» | `features/recipes/core/views/RecipeSuggestionView.js` | V2 | stub |  |
+| RecipeDetailView | «V» | `features/recipes/core/views/RecipeDetailView.js` | V2 | stub |  |
+| RecipeDatabase | «M» | `features/recipes/sources/database/services/RecipeDatabase.js` | V2 | stub |  |
+| ReelImport | «M» | `features/recipes/sources/reel-import/models/ReelImport.js` | V2 | stub | schema `reel-import.schema.js`, collection `reelImports` |
+| VideoEvidence | «M» | `features/recipes/sources/reel-import/models/VideoEvidence.js` | V2 | stub | schema `video-evidence.schema.js`, collection `videoEvidence` |
+| TranscriptionService | «M» | `features/recipes/sources/reel-import/services/TranscriptionService.js` | V2 | stub | MOCK when built |
+| ReelImportController | «C» | `features/recipes/sources/reel-import/controllers/ReelImportController.js` | V2 | stub |  |
+| ReelImportView | «V» | `features/recipes/sources/reel-import/views/ReelImportView.js` | V2 | stub |  |
+
+49 of 87 classes.
 
 ## Helpers (not on the class diagram)
 
@@ -90,3 +112,9 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/ocr/core/engines/MockEngine.js` | MOCK OCR engine that OCRService reads through | stub (MOCK) |
 | `features/ocr/scanners/receipt/scanner.js` | The receipt scanner | stub functions |
 | `features/ocr/scanners/nutrition-label/scanner.js` | The nutrition label scanner | stub functions |
+| `features/recipes/index.js` | Recipes public API: `routes`, `collections`, `sources` | working (empty) |
+| `features/recipes/core/source-contract.js` | The source contract and `check(source)` | working |
+| `features/recipes/core/sources.js` | Sources registry: database, AI generated, reel import | working |
+| `features/recipes/sources/database/source.js` | The recipe database source | stub functions |
+| `features/recipes/sources/ai-generated/source.js` | The AI generated source (uses AIRecipeService) | stub functions |
+| `features/recipes/sources/reel-import/source.js` | The reel import source | stub functions |
