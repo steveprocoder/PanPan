@@ -10,6 +10,9 @@ import { UserProfileSchema } from '../schema/user-profile.schema.js';
  *   ◆── NutritionLog [1 to 0..1] (composition) owns
  *   ◆── MacroGoal [1 to 0..1] (composition) sets
  */
+/** The preference flags updatePreference may set (diagram V3). */
+const PREFERENCES = ['reducedMotion', 'foodCardsEnabled', 'undoPromptEnabled', 'macroTrackingEnabled'];
+
 export class UserProfile extends Model {
   static schema = UserProfileSchema;
   static collection = 'userProfiles';
@@ -34,8 +37,10 @@ export class UserProfile extends Model {
     throw new Error('Not built yet: UserProfile.pairHeadset');
   }
 
-  /** +updatePreference(String key, bool value) void */
+  /** +updatePreference(String key, bool value) void · one of the four V3 preference flags (Settings) */
   updatePreference(key, value) {
-    throw new Error('Not built yet: UserProfile.updatePreference');
+    if (!PREFERENCES.includes(key)) throw new Error(`'${key}' is not a preference (${PREFERENCES.join(', ')})`);
+    if (typeof value !== 'boolean') throw new Error(`${key} must be true or false`);
+    this[key] = value;
   }
 }
