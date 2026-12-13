@@ -1,4 +1,4 @@
-/* DataSource «M» · diagram V3 · feature: core/data · status: stub */
+/* DataSource «M» · diagram V3 · feature: core/data · status: built */
 
 /**
  * «interface»: every data source implements get, list, save and remove, all async.
@@ -6,25 +6,28 @@
  * Note on diagram: Hardcoded seed data for now. A database source replaces HardcodedDataSource later without changing LocalRepository.
  * Links on the diagram:
  *   <|- - HardcodedDataSource (realization)
+ *
+ * Records are plain JSON objects with the schema's field names. A source never hands out or keeps a caller's object:
+ * it copies records in and out, so nothing outside can change what it stores.
  */
 export class DataSource {
-  /** +get(String collection, String id) Object */
+  /** +get(String collection, String id) Object · the record, or null */
   async get(collection, id) {
-    throw new Error('Not built yet: DataSource.get');
+    throw new Error('DataSource is an interface: use a source in core/data/sources/');
   }
 
   /** +list(String collection) List<Object> */
   async list(collection) {
-    throw new Error('Not built yet: DataSource.list');
+    throw new Error('DataSource is an interface: use a source in core/data/sources/');
   }
 
-  /** +save(String collection, Object record) bool */
+  /** +save(String collection, Object record) bool · adds or replaces the record with that id */
   async save(collection, record) {
-    throw new Error('Not built yet: DataSource.save');
+    throw new Error('DataSource is an interface: use a source in core/data/sources/');
   }
 
-  /** +remove(String collection, String id) bool */
+  /** +remove(String collection, String id) bool · false if there was no such record */
   async remove(collection, id) {
-    throw new Error('Not built yet: DataSource.remove');
+    throw new Error('DataSource is an interface: use a source in core/data/sources/');
   }
 }
