@@ -1,9 +1,10 @@
 /* Helper, not on class diagram · the scanner contract: what every OCR scanner (receipt, nutrition label) provides; check(scanner) throws if a field is missing */
+import { EMOJI } from '../../../design-system/icons/icons.js';
 
 /**
  * @typedef {Object} Scanner
  * @property {string}   id           short name, e.g. 'receipt'
- * @property {string}   icon         a PanPan.Emoji name
+ * @property {string}   icon         a PanPan.Emoji name (must be in design-system/icons/icons.js)
  * @property {string}   route        the name of its scan screen, e.g. 'scan-receipt'
  * @property {Function} scanView     its scan view class (extends core/views/ScanView.js)
  * @property {Function} reviewView   its review view class
@@ -31,5 +32,6 @@ export function check(scanner) {
       throw new Error(`OCR scanner '${scanner?.id ?? '?'}' needs ${field} (${type})`);
     }
   }
+  if (!Object.hasOwn(EMOJI, scanner.icon)) throw new Error(`OCR scanner '${scanner.id}' icon '${scanner.icon}' is not an icon in icons.js`);
   return scanner;
 }

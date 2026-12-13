@@ -1,9 +1,10 @@
 /* Helper, not on class diagram · the kind contract: what every inventory kind (food, cookware) provides; check(kind) throws if a field is missing */
+import { EMOJI } from '../../../design-system/icons/icons.js';
 
 /**
  * @typedef {Object} Kind
  * @property {string}   id          short name, e.g. 'food'
- * @property {string}   icon        a PanPan.Emoji name
+ * @property {string}   icon        a PanPan.Emoji name (must be in design-system/icons/icons.js)
  * @property {Function} model       the entity model class this kind stores (extends core/base/Model.js)
  * @property {Object}   schema      that model's schema
  * @property {string}   collection  that model's collection, e.g. 'foodBatches'
@@ -28,5 +29,6 @@ export function check(kind) {
     const ok = type === 'array' ? Array.isArray(value) : typeof value === type && value !== null;
     if (!ok) throw new Error(`Inventory kind '${kind?.id ?? '?'}' needs ${field} (${type})`);
   }
+  if (!Object.hasOwn(EMOJI, kind.icon)) throw new Error(`Inventory kind '${kind.id}' icon '${kind.icon}' is not an icon in icons.js`);
   return kind;
 }

@@ -1,9 +1,10 @@
 /* Helper, not on class diagram · the mode contract: what every cooking mode (phone, AR, headset) provides; check(mode) throws if a field is missing */
+import { EMOJI } from '../../../design-system/icons/icons.js';
 
 /**
  * @typedef {Object} Mode
  * @property {string} id      short name, e.g. 'phone'
- * @property {string} icon    a PanPan.Emoji name
+ * @property {string} icon    a PanPan.Emoji name (must be in design-system/icons/icons.js)
  * @property {string} route   the name of its cooking screen, e.g. 'cook-phone'
  * @property {(session: CookingSession) => void} start   start guiding this cooking session
  * @property {() => void} stop                          stop guiding
@@ -29,5 +30,6 @@ export function check(mode) {
   if (!mode || !('fallback' in mode) || (mode.fallback !== null && typeof mode.fallback !== 'string')) {
     throw new Error(`Cooking mode '${mode?.id ?? '?'}' needs fallback (a mode id, or null)`);
   }
+  if (!Object.hasOwn(EMOJI, mode.icon)) throw new Error(`Cooking mode '${mode.id}' icon '${mode.icon}' is not an icon in icons.js`);
   return mode;
 }

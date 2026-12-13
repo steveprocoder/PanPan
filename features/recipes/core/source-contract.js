@@ -1,9 +1,10 @@
 /* Helper, not on class diagram · the source contract: what every recipe source (database, AI generated, reel import) provides; check(source) throws if a field is missing */
+import { EMOJI } from '../../../design-system/icons/icons.js';
 
 /**
  * @typedef {Object} Source
  * @property {string} id     short name, e.g. 'database'
- * @property {string} icon   a PanPan.Emoji name
+ * @property {string} icon   a PanPan.Emoji name (must be in design-system/icons/icons.js)
  * @property {() => boolean} isAvailable                 false when the source cannot be used right now
  * @property {(filter: RecipeFilter) => Recipe[]} listRecipes   the recipes this source offers for a filter
  * @property {(id: string) => Recipe} getRecipe         one recipe by its id
@@ -25,5 +26,6 @@ export function check(source) {
       throw new Error(`Recipe source '${source?.id ?? '?'}' needs ${field} (${type})`);
     }
   }
+  if (!Object.hasOwn(EMOJI, source.icon)) throw new Error(`Recipe source '${source.id}' icon '${source.icon}' is not an icon in icons.js`);
   return source;
 }
