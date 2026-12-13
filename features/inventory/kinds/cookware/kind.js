@@ -1,0 +1,14 @@
+/* Helper, not on class diagram · the cookware kind: plugs CookwareItem and the My Inventory screen into the inventory master */
+import { CookwareItem } from './models/CookwareItem.js';
+import { CookwareItemSchema } from './schema/cookware-item.schema.js';
+import { CookwareView } from './views/CookwareView.js';
+
+export default {
+  id: 'cookware',
+  icon: 'frying pan',
+  model: CookwareItem,
+  schema: CookwareItemSchema,
+  collection: CookwareItem.collection,
+  views: { CookwareView },
+  routes: [], // Phase 2: My Inventory
+};

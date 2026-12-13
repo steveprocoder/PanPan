@@ -28,7 +28,22 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 | UserProfile | «M» | `shared/user/models/UserProfile.js` | V3 | stub | changed in V3; schema `user-profile.schema.js`, collection `userProfiles` |
 | NotificationService | «M» | `shared/notifications/services/NotificationService.js` | V2 | stub | MOCK when built |
 
-10 of 87 classes.
+### Inventory master (`features/inventory/`)
+
+| Class | Stereotype | File | Diagram | Status | Notes |
+|---|---|---|---|---|---|
+| InventoryStore | «M» | `features/inventory/core/models/InventoryStore.js` | V2 | stub | schema `inventory-store.schema.js`, collection `inventoryStores` |
+| StorageLocation | «M» | `features/inventory/core/models/StorageLocation.js` | V2 | stub | schema `storage-location.schema.js`, collection `storageLocations` |
+| InventoryTransaction | «M» | `features/inventory/core/models/InventoryTransaction.js` | V2 | stub | schema `inventory-transaction.schema.js`, collection `inventoryTransactions` |
+| InventoryController | «C» | `features/inventory/core/controllers/InventoryController.js` | V3 | stub | changed in V3 |
+| FoodBatch | «M» | `features/inventory/kinds/food/models/FoodBatch.js` | V2 | stub | schema `food-batch.schema.js`, collection `foodBatches` |
+| ExpiryEstimationService | «M» | `features/inventory/kinds/food/services/ExpiryEstimationService.js` | V2 | stub |  |
+| KitchenView | «V» | `features/inventory/kinds/food/views/KitchenView.js` | V2 | stub |  |
+| InventoryView | «V» | `features/inventory/kinds/food/views/InventoryView.js` | V2 | stub |  |
+| CookwareItem | «M» | `features/inventory/kinds/cookware/models/CookwareItem.js` | V3 | stub | changed in V3; schema `cookware-item.schema.js`, collection `cookwareItems` |
+| CookwareView | «V» | `features/inventory/kinds/cookware/views/CookwareView.js` | V3 | stub | new in V3 |
+
+20 of 87 classes.
 
 ## Helpers (not on the class diagram)
 
@@ -46,3 +61,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `core/util/ids.js` | `newId(prefix)` | working |
 | `core/data/config.js` | Which DataSource to use: `'hardcoded'` | working |
 | `core/data/seed-helpers.js` | `inDays(n)`, `newId(prefix)` | working |
+| `features/inventory/index.js` | Inventory public API: `routes`, `collections`, `kinds` | working (empty) |
+| `features/inventory/core/kind-contract.js` | The kind contract and `check(kind)` | working |
+| `features/inventory/core/kinds.js` | Kinds registry: food, cookware | working |
+| `features/inventory/kinds/food/kind.js` | The food kind | stub functions |
+| `features/inventory/kinds/cookware/kind.js` | The cookware kind | stub functions |
