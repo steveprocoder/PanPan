@@ -1,0 +1,171 @@
+/* #############################################################################
+   !!! READ THIS FIRST. RULES FOR ANYONE, HUMAN OR AI, CHANGING THIS FILE !!!
+   #############################################################################
+
+   design-system/screens.css holds styles that ONE screen alone uses. It is the second of
+   PanPan's only two style files. design-system/panpan.css is the first: it holds
+   everything shared and EVERY token, and its contract applies here too.
+   Read the top of design-system/panpan.css before changing anything here.
+
+   YOU MUST:
+   M1. Use only tokens from design-system/panpan.css, var(--name), for colours, fonts,
+       font sizes, shadows, borders, radii and spacing.
+   M2. Put each style under a one-line comment naming its screen and what it
+       does, for example "Receipt summary: the paper receipt flies in and out".
+       Keep blocks in the app's screen order: Kitchen, Cupboard, Fridge,
+       Shopping, Receipts, Cook, Recipe, Cooking, Macros, Saved, Settings,
+       then the design system specimen page last.
+   M3. Move a style into design-system/panpan.css (and delete it here, in the same edit)
+       as soon as a second screen uses it.
+   M4. Name classes and animations pp-something (kebab-case).
+   M5. Give every new animation a reduced-motion version (section 10 of
+       design-system/panpan.css, or here with prefers-reduced-motion and
+       [data-motion="reduced"]).
+
+   YOU MUST NOT:
+   N1. Define tokens (:root or --custom-property: value). New tokens go in
+       section 1 of design-system/panpan.css.
+   N2. Type a hex or rgb() colour, font name, font size, box shadow or border
+       radius. Layout numbers (a width, a position) are fine.
+   N3. Restyle shared components here (.pp-button, .pp-tile, .pp-card ...).
+       Change them in design-system/panpan.css, for the whole app.
+   N4. Use @media (width/height). Use @container pp-phone with the size
+       classes in section 5 of design-system/panpan.css.
+   N5. Use !important or #id selectors, or create another CSS file.
+
+   FORMATTING: the same as design-system/panpan.css (two-space indent, short rules on one
+   line, one comment above every block).
+   ############################################################################# */
+
+/* Home: the small strip above the buttons (use-soon alert, shared recipe, today's calories) */
+.pp-home-strip { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-8); padding-bottom: var(--space-12); }
+.pp-home-strip:empty { display: none; }
+.pp-home-chip { min-height: 36px; gap: var(--space-4); cursor: pointer; }
+.pp-home-meter { flex: none; width: 40px; height: 8px; }
+
+/* Fridge and Cupboard: the screen zooms out of the kitchen */
+@keyframes pp-fridge-zoom { from { transform: scale(.3); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+
+/* Fridge door shelf: badges sit in front of the shelf rail */
+.pp-side-shelf .pp-tile-count, .pp-side-shelf .pp-tile-warning { z-index: 2; }
+
+/* Receipt summary: the paper receipt flies in and out */
+@keyframes pp-receipt-in { from { transform: translateY(70px) rotate(-9deg); opacity: 0 } to { transform: rotate(-2deg); opacity: 1 } }
+@keyframes pp-receipt-out { from { transform: rotate(-2deg); opacity: 1 } to { transform: translate(150%,-60px) rotate(24deg); opacity: 0 } }
+
+
+/* Cook with AR (all MOCK): an illustrated counter stands in for the camera, and the step panel stands on it.
+   Finding the counter: dots, a sweeping line and a breathing ring. The panel lands, and can sit left, middle or right, near or far */
+@keyframes pp-ring { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.04) } }
+@keyframes pp-ar-sweep { from { top: 58% } to { top: 90% } }
+@keyframes pp-ar-land { 0% { transform: translateY(-30%) scale(.7); opacity: 0 } 70% { transform: translateY(2%) scale(1.02); opacity: 1 } 100% { transform: none; opacity: 1 } }
+.pp-ar-view { position: relative; flex: 1; min-height: 160px; overflow: hidden; border: var(--outline); border-radius: var(--radius-panel); box-shadow: var(--shadow-base); background: repeating-linear-gradient(90deg, var(--milk) 0 18px, var(--wall-stripe) 18px 36px); }
+.pp-ar-counter { position: absolute; left: 0; right: 0; bottom: 0; height: 44%; background: var(--caramel); border-top: var(--outline); }
+.pp-ar-counter::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: var(--walnut); border-top: var(--outline-thin); }
+.pp-ar-prop { position: absolute; bottom: 20%; display: flex; }
+.pp-ar-top { position: absolute; top: var(--space-8); left: var(--space-8); right: var(--space-8); z-index: 3; display: flex; align-items: center; gap: var(--space-8); }
+.pp-ar-status { gap: 6px; padding: 2px 10px 2px 4px; }
+.pp-ar-sim { min-height: 32px; border-style: dashed; border-color: var(--amber-ink); color: var(--amber-ink); cursor: pointer; }
+.pp-ar-scan { position: absolute; inset: 0; z-index: 2; }
+.pp-ar-dots { position: absolute; left: 0; right: 0; bottom: 22%; height: 22%; background-image: radial-gradient(var(--milk) 2px, transparent 3px); background-size: 18px 18px; }
+.pp-ar-sweep { position: absolute; left: 0; right: 0; top: 58%; height: 4px; background: var(--milk); border-top: var(--outline-thin); border-bottom: var(--outline-thin); }
+.pp-ar-reticle { position: absolute; left: 50%; top: 67%; width: 120px; height: 56px; margin: -28px 0 0 -60px; border: 4px dashed var(--milk); border-radius: var(--radius-round); }
+.pp-ar-hint { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); gap: 6px; padding: 2px 10px 2px 4px; white-space: nowrap; }
+.pp-ar-stage { position: absolute; left: var(--space-8); right: var(--space-8); top: 52px; bottom: var(--space-12); z-index: 2; display: flex; align-items: flex-end; justify-content: center; }
+.pp-ar-stage[data-pos="left"] { justify-content: flex-start; }
+.pp-ar-stage[data-pos="right"] { justify-content: flex-end; }
+.pp-ar-place { width: 84%; max-height: 100%; display: flex; flex-direction: column; transform-origin: 50% 100%; transition: transform var(--duration-move) var(--easing-glide); }
+.pp-ar-place[data-far="true"] { transform: scale(.8); }
+.pp-ar-panel { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-8); padding: 10px 12px; background: var(--milk); border: var(--outline); border-radius: var(--radius-tile); box-shadow: var(--shadow-raised); }
+.pp-ar-view[data-hs="true"] .pp-ar-panel { outline: var(--border-large) solid var(--lime); outline-offset: var(--border-small); }
+.pp-ar-ing { gap: 4px; padding: 2px 6px 2px 4px; cursor: pointer; }
+.pp-ar-ing[aria-pressed="true"] { background: var(--mint); }
+.pp-ar-cover { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; padding: var(--space-16); background: var(--scrim); }
+.pp-ar-cover-card { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-8); padding: var(--space-16); text-align: center; background: var(--milk); border: var(--outline); border-radius: var(--radius-panel); box-shadow: var(--shadow-raised); }
+.pp-ar-card { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
+.pp-ar-card-head { display: flex; align-items: center; gap: var(--space-8); }
+.pp-ar-read { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
+.pp-ar-ok { display: inline-flex; align-items: center; gap: var(--space-4); font: var(--type-caption); font-weight: 600; color: var(--leaf); }
+.pp-ar-fill { transition: width var(--duration-quick) linear; }
+.pp-ar-seg { display: flex; gap: var(--space-8); }
+.pp-ar-seg > .pp-pill-button { flex: 1; min-width: 0; }
+.pp-ar-glyph { font: var(--type-heading); }
+.pp-ar-bar { flex: none; display: flex; align-items: center; gap: var(--space-8); }
+.pp-ar-bar > .pp-icon-button[aria-pressed="true"] { background: var(--mint); }
+@media (prefers-reduced-motion: reduce) { .pp-ar-fill, .pp-ar-place { transition: none; } }
+[data-motion="reduced"] .pp-ar-fill, [data-motion="reduced"] .pp-ar-place { transition: none; }
+
+/* Macros: add food (search, type, scan), the week strip and the eaten list (tap an entry to change how much) */
+.pp-add-row { flex: none; display: flex; gap: var(--space-8); }
+.pp-add-row > .pp-pill-button { flex: 1; min-width: 0; padding: 0 var(--space-8); }
+.pp-num-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); }
+.pp-num { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
+.pp-num > .caption { flex: none; }
+.pp-num-input { flex: 1; min-width: 0; padding: 0 var(--space-12); text-align: right; -moz-appearance: textfield; appearance: textfield; }
+.pp-num-input::-webkit-inner-spin-button, .pp-num-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.pp-week-day { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: var(--space-4); height: 92px; padding: var(--space-4) 0; border: var(--outline-thin); border-radius: var(--radius-tile); color: var(--brownie); cursor: pointer; }
+.pp-week-day:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+.pp-week-bar { display: block; width: 14px; border: var(--outline-thin); border-radius: var(--radius-pill); }
+.pp-meal-row { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-4) 0; }
+.pp-meal-item + .pp-meal-item { border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-meal-item > .pp-step-row { padding: var(--space-4) 0 var(--space-8); }
+.pp-meal-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-8); padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pp-meal-open:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); border-radius: var(--radius-tile); }
+
+/* Intro (Intro.dc.html): first-run setup of the kitchen, macros and recipes ----------- */
+.pp-intro-progress { flex: none; display: flex; gap: var(--space-8); }
+.pp-intro-progress > span { flex: 1; height: 8px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); }
+.pp-intro-progress > span[data-on="true"] { background: var(--caramel); }
+.pp-intro-row { display: flex; align-items: center; gap: var(--space-12); }
+.pp-intro-num { flex: none; display: grid; place-items: center; width: 28px; height: 28px; background: var(--caramel); border: var(--outline-thin); border-radius: var(--radius-pill); font: var(--type-caption); font-weight: 700; }
+.pp-intro-tabs { flex: none; display: flex; gap: var(--space-8); overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
+.pp-intro-tab { flex: none; min-height: 40px; gap: 6px; padding: 2px 12px 2px 6px; cursor: pointer; }
+.pp-intro-tab[aria-selected="true"] { background: var(--mint); }
+.pp-intro-tab:focus-visible, .pp-intro-chip:focus-visible, .pp-intro-shutter:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+.pp-intro-cam { flex: none; position: relative; height: 188px; overflow: hidden; background-color: var(--cocoa); border: var(--outline); border-radius: var(--radius-panel); box-shadow: var(--shadow-base); }
+.pp-intro-frame { position: absolute; top: 14%; bottom: 34%; left: 12%; right: 12%; border: 4px dashed var(--beige); border-radius: var(--radius-tile); }
+.pp-intro-cam-hint { position: absolute; top: var(--space-8); right: var(--space-8); padding: 2px 10px; background: var(--beige); border: var(--outline-thin); border-radius: var(--radius-pill); }
+.pp-intro-shutter { position: absolute; left: 50%; bottom: var(--space-12); display: grid; place-items: center; width: 56px; height: 56px; margin-left: -28px; padding: 0; background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); cursor: pointer; }
+.pp-intro-shutter:active:not(:disabled) { transform: translateY(2px); box-shadow: var(--shadow-none); }
+.pp-intro-shutter:disabled { opacity: var(--opacity-disabled); cursor: default; }
+.pp-intro-flash { position: absolute; inset: 0; background: var(--milk); pointer-events: none; }
+.pp-intro-guess { display: flex; flex-wrap: wrap; gap: var(--space-8); padding: var(--space-8) 0 var(--space-8) 40px; border-bottom: var(--border-divider) solid var(--beige-pressed); }
+.pp-intro-sugg { display: flex; gap: var(--space-8); overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; }
+.pp-intro-aims { flex: none; display: flex; gap: var(--space-8); }
+.pp-intro-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); }
+.pp-intro-kit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8); }
+.pp-intro-foot { flex: none; display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-8) var(--screen-margin) var(--screen-margin); }
+.pp-intro-area { height: auto; min-height: 96px; padding: var(--space-12) var(--space-16); border-radius: var(--radius-tile); font: var(--type-body); resize: none; user-select: text; -webkit-user-select: text; }
+.pp-intro-chip { gap: 4px; padding: 2px 10px 2px 4px; cursor: pointer; }
+.pp-intro-key { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-8); }
+.pp-intro-key > code { flex: none; font-family: var(--font-mono); }
+@media (prefers-reduced-motion: reduce) { .pp-intro-shutter:active:not(:disabled) { transform: none; } }
+[data-motion="reduced"] .pp-intro-shutter:active:not(:disabled) { transform: none; }
+
+/* Design system specimen page (rendered by design-system/specimen.html) ------------ */
+.pp-gallery { display: flex; flex-direction: column; gap: var(--space-24); max-width: 342px; margin: 0 auto; padding: var(--space-8) 0; }
+.pp-gallery.is-sheet { display: block; max-width: none; column-width: 342px; column-gap: var(--space-32); padding: 0; }
+.pp-gallery.is-sheet .pp-section { break-inside: avoid; margin: 0 0 var(--space-32); padding-top: var(--space-8); }
+.pp-section { display: flex; flex-direction: column; gap: var(--space-16); }
+.pp-section-title { margin: 0; color: var(--brownie); }
+.pp-spec { display: flex; flex-direction: column; gap: var(--space-8); }
+.pp-spec-label { color: var(--coffee); }
+.pp-spec-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-24); }
+.pp-spec-tall { padding-top: 40px; }
+.pp-captions { display: flex; justify-content: space-around; padding: 0 var(--space-8); }
+.pp-captions span { width: var(--tile-size); text-align: center; color: var(--coffee); }
+.pp-swatch { display: flex; align-items: center; gap: var(--space-12); }
+.pp-swatch-chip { flex: none; width: var(--tile-size); height: var(--tile-size); border: var(--border-small) solid var(--brownie); border-radius: var(--radius-tile); }
+.pp-meta { color: var(--coffee); overflow-wrap: anywhere; }
+.pp-token-row { display: flex; align-items: center; gap: var(--space-12); }
+.pp-token-name { flex: none; width: 112px; color: var(--coffee); }
+.pp-space-bar { height: var(--space-16); background: var(--caramel); border: var(--border-small) solid var(--brownie); border-radius: var(--space-4); }
+.pp-shape-box { display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; background: var(--beige); border: var(--border-small) solid var(--brownie); }
+.pp-emoji-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-12) var(--space-8); }
+.pp-emoji-cell { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); text-align: center; color: var(--coffee); min-width: 0; }
+.pp-table { width: 100%; border-collapse: collapse; color: var(--brownie); }
+.pp-table td { padding: var(--space-8) 0; border-top: var(--border-divider) solid var(--coffee); vertical-align: top; }
+.pp-table tr:first-child td { border-top: 0; }
+.pp-table td:last-child { text-align: right; white-space: nowrap; padding-left: var(--space-12); }
+.pp-toggle { display: flex; align-items: center; gap: var(--space-12); }
+.pp-motion-stage { display: flex; align-items: center; justify-content: space-around; min-height: 72px; }

@@ -1,0 +1,322 @@
+# PanPan architecture
+
+Read this before creating, moving or renaming any file. It says where every class lives, how features plug together, how data works and how the app is built in phases. The rules you must follow are in `CLAUDE.md`; this file is the map.
+
+## 1. The big picture
+
+- **MVC, exactly as the class diagram.** The diagram (`_reference/class-diagram/class-diagram.md`, V3) tags every class «M» model, «V» view or «C» controller. «M» covers both entities (data with rules) and services (logic with no data of its own).
+- **One class per file**, named exactly as on the diagram: `FoodBatch` lives in `FoodBatch.js`.
+- **Feature folders.** Each feature owns its models, views, controllers, services, schemas, seed data and tests. Shared things live in `core/` (framework) and `shared/` (used by 3 or more features).
+- **Masters and plug-ins.** Four features hold a shared core that small plug-ins extend:
+
+| Master | Plug-ins are called | Plug-ins today | Add one by |
+|---|---|---|---|
+| `inventory` | kinds | `food`, `cookware` | copy `inventory/_template/`, fill `kind.js`, add a line to `core/kinds.js` |
+| `ocr` | scanners | `receipt`, `nutrition-label` | copy `ocr/_template/`, fill `scanner.js`, add a line to `core/scanners.js` |
+| `recipes` | sources | `database`, `ai-generated`, `reel-import` | copy `recipes/_template/`, fill `source.js`, add a line to `core/sources.js` |
+| `cooking` | modes | `phone`, `ar`, `headset` | copy `cooking/_template/`, fill `mode.js`, add a line to `core/modes.js` |
+
+- **Folders follow the team.** Each person's area is a folder, so most work stays inside one person's folders:
+
+| Area | Owner | Folders |
+|---|---|---|
+| Inventory | Arjan | `features/inventory/`, `shared/catalogue/` |
+| OCR | Yaksh | `features/ocr/` |
+| Recipes | Aleena | `features/recipes/`, `features/cooking/` |
+| Storage and date tracking | Jevon | `core/data/`, `features/expiry/`, `shared/notifications/` |
+| UI and PanPan interaction | Zayn | `design-system/`, `core/` (except `core/data/`), `features/home/`, `features/settings/` |
+| Shared | everyone | `features/shopping/`, `features/macros/`, `shared/user/`, `tools/` |
+
+  These are the README's proposed areas, not strict ownership. A change to someone else's folder goes through a pull request they review.
+
+- **Hardcoded data now, a database later.** Only `LocalRepository` touches data, through one `DataSource`. Today that is `HardcodedDataSource` (seed files in memory). A database is a new `DataSource`, switched in `core/data/config.js`. Nothing else changes.
+- **Mocks behind adapters.** Anything not real yet (OCR engine, AI, video transcription, AR tracking, notifications) sits behind an adapter with a `Mock...` implementation, the same way data does.
+
+## 2. File structure
+
+Notation: `models: A, B` means `models/A.js` and `models/B.js`. Every feature and every plug-in folder also has `README.md`. Add `schema/`, `data/` and `tests/` wherever that folder has entity models, seed data or logic to test. Every feature has an `index.js`: its public API, and the only file other features may import.
+
+```
+panpan/
+├─ index.html                  loads the 2 CSS files and core/app.js (type="module")
+├─ CLAUDE.md                   rules (read first, every session)
+├─ AGENTS.md                   points other AI tools at CLAUDE.md
+├─ ARCHITECTURE.md             this file
+├─ CLASS-MAP.md                every diagram class → file → status
+├─ SCREEN-MAP.md               every prototype screen → view → feature
+├─ _reference/                 READ ONLY. Never imported by the app.
+│  ├─ class-diagram/           class-diagram.md (V3 as text)
+│  └─ prototype/               the Claude Design prototype (see _reference/README.md)
+│
+├─ design-system/              LOCKED. The only place the look is defined.
+│  ├─ CLAUDE.md                design rules for JavaScript
+│  ├─ panpan.css               tokens, shared styles, components (its header is the CSS contract)
+│  ├─ screens.css              styles one screen alone uses
+│  ├─ assets/panpan-logo.png
+│  ├─ components/
+│  │  ├─ index.js              exports the PanPan namespace: the only import path for components
+│  │  ├─ PrimaryButton.js  TitlePill.js  BackButton.js  Panel.js  EmojiTile.js
+│  │  ├─ NameLabel.js  ListRow.js  TextInput.js  RecipeCard.js  Shelf.js
+│  │  ├─ Plate.js  Bin.js  PickBar.js  StepTimer.js  Emoji.js
+│  │  └─ CATALOGUE.md          every component, its options and one usage example
+│  ├─ icons/icons.js           the PanPan.Emoji SVG drawings (ported from the prototype's bundle.js)
+│  └─ specimen.html            renders every component, to compare with the prototype by eye
+│
+├─ core/                       the framework. No PanPan feature logic in here.
+│  ├─ app.js                   boots the app: loads features, data, then the Home screen
+│  ├─ feature-registry.js      one line per feature
+│  ├─ router.js                screen stack, go(name) and back(), card-shuffle transitions
+│  ├─ event-bus.js             emit / on / off, events named 'feature:thing-happened'
+│  ├─ dom.js                   h(tag, attrs, ...children) and clear(el): the only way views build DOM
+│  ├─ base/  Model.js  View.js  Controller.js
+│  ├─ data/
+│  │  ├─ LocalRepository.js    «M» diagram class: the only code that touches data
+│  │  ├─ DataSource.js         «M» «interface» diagram class: get / list / save / remove, all async
+│  │  ├─ config.js             which DataSource to use: 'hardcoded' today
+│  │  ├─ seed-helpers.js       inDays(n), newId(prefix)
+│  │  └─ sources/HardcodedDataSource.js   «M» diagram class
+│  └─ util/  dates.js  ids.js
+│
+├─ shared/
+│  ├─ catalogue/     models: FoodFamily, FoodItem
+│  │                 services: FoodCatalogue, UnitConversionService, FoodMatchingService
+│  ├─ user/          models: UserProfile
+│  └─ notifications/ services: NotificationService   (MOCK)
+│
+├─ features/
+│  ├─ _template/                  copy to start a new feature
+│  │
+│  ├─ inventory/                  MASTER, plug-ins are "kinds"
+│  │  ├─ _template/
+│  │  ├─ core/   models: InventoryStore, StorageLocation, InventoryTransaction
+│  │  │          controllers: InventoryController
+│  │  │          kind-contract.js  kinds.js
+│  │  └─ kinds/
+│  │     ├─ food/      models: FoodBatch
+│  │     │             services: ExpiryEstimationService
+│  │     │             views: KitchenView, InventoryView   (+ views/parts/ for cupboard, fridge, food card)
+│  │     │             kind.js
+│  │     └─ cookware/  models: CookwareItem
+│  │                   views: CookwareView
+│  │                   kind.js
+│  │
+│  ├─ ocr/                        MASTER, plug-ins are "scanners"
+│  │  ├─ _template/
+│  │  ├─ core/   services: OCRService
+│  │  │          views: ScanView                 (parent of every scanner's scan view)
+│  │  │          engines/MockEngine.js           (MOCK; a real engine is added beside it later)
+│  │  │          CameraCapture.js  scanner-contract.js  scanners.js
+│  │  └─ scanners/
+│  │     ├─ receipt/          models: Receipt, ReceiptLine
+│  │     │                    services: ReceiptParser
+│  │     │                    controllers: ReceiptController
+│  │     │                    views: ReceiptScanView, ReceiptReviewView
+│  │     │                    scanner.js
+│  │     └─ nutrition-label/  services: NutritionLabelParser
+│  │                          controllers: LabelScanController
+│  │                          views: LabelScanView, LabelReviewView
+│  │                          scanner.js
+│  │
+│  ├─ recipes/                    MASTER, plug-ins are "sources"
+│  │  ├─ _template/
+│  │  ├─ core/   models: Recipe, RecipeIngredient, RecipeStep, RecipeMatch,
+│  │  │                  IngredientAvailability, RecipeFilter
+│  │  │          services: RecipeRankingService, AIRecipeService   (AIRecipeService is MOCK)
+│  │  │          controllers: RecipeController
+│  │  │          views: RecipeSuggestionView, RecipeDetailView
+│  │  │          source-contract.js  sources.js
+│  │  └─ sources/
+│  │     ├─ database/      services: RecipeDatabase
+│  │     │                 source.js
+│  │     ├─ ai-generated/  source.js   (uses AIRecipeService)
+│  │     └─ reel-import/   models: ReelImport, VideoEvidence
+│  │                       services: TranscriptionService   (MOCK)
+│  │                       controllers: ReelImportController
+│  │                       views: ReelImportView
+│  │                       source.js
+│  │
+│  ├─ cooking/                    MASTER, plug-ins are "modes"
+│  │  ├─ _template/
+│  │  ├─ core/   models: CookingSession, CookingTimer
+│  │  │          controllers: CookingController
+│  │  │          mode-contract.js  modes.js
+│  │  └─ modes/
+│  │     ├─ phone/    views: CookingView
+│  │     │            mode.js
+│  │     ├─ ar/       models: ARSession, ARQuantityEstimate
+│  │     │            services: ARTrackingService, ARQuantityService   (MOCK)
+│  │     │            controllers: ARController
+│  │     │            views: ARCookingView, ARMeasureView
+│  │     │            mode.js
+│  │     └─ headset/  models: HeadsetConnection
+│  │                  services: HeadsetSyncService   (MOCK)
+│  │                  views: HeadsetPanelView
+│  │                  mode.js
+│  │
+│  ├─ shopping/   models: ShoppingList, ShoppingListEntry, ReplenishmentSuggestion
+│  │              controllers: ShoppingListController
+│  │              views: ShoppingListView
+│  ├─ expiry/     models: ExpiryAlert
+│  │              controllers: ExpiryController
+│  │              views: ExpiryAlertView
+│  ├─ macros/     models: MacroValues, MacroGoal, MealLogEntry, NutritionLog,
+│  │                      DailyMacroSummary, NutritionProfile, MacroEstimate
+│  │              services: NutritionService, NutritionDatabase
+│  │              controllers: MacroController
+│  │              views: MacroDashboardView, MealLogView, MacroGoalView
+│  ├─ home/       views: HomeView
+│  └─ settings/   controllers: SettingsController
+│                 views: SettingsView
+│
+└─ tools/
+   ├─ design-check.html        lists every break of the design rules; must show 0 problems
+   ├─ test-runner.html         runs every test listed in tools/tests.js
+   ├─ tests.js                 one line per test file
+   └─ assert.js                tiny assert helpers for tests
+```
+
+That is 87 diagram classes: 3 in `core/data`, 7 in `shared`, 77 in `features`. Everything else is a helper and says so in its header.
+
+## 3. How the parts talk
+
+```
+View  ──user action──>  Controller  ──calls──>  Models and services
+  ^                         │                         │
+  └──── show...(data) ──────┘                  LocalRepository ──> DataSource
+```
+
+- **Views** build DOM and nothing else. They render with `h()` from `core/dom.js` and `PanPan.*` components. The diagram's `show...()` methods are the view's public methods. Click handlers call the view's controller. Views never call models, services or the repository.
+- **Controllers** hold the screen logic. They call models and services, save through `LocalRepository`, then call `view.show...()`. A controller may call another feature's controller through that feature's `index.js`, as the diagram's controller-to-controller lines show.
+- **Models** hold data and rules (`FoodBatch.daysUntilExpiry()`). They never touch the page or the repository.
+- **Services** are logic with no state of their own (`UnitConversionService`, `RecipeRankingService`).
+- **Events.** When data changes, the controller emits on `core/event-bus.js` (`'inventory:changed'`), so other open views can refresh. Events never carry DOM.
+- **Routing.** Each feature's `index.js` exports `routes`: `[{ name: 'kitchen', view: KitchenView, controller: InventoryController }]`. `router.go('kitchen')` and `router.back()` move between screens with the card-shuffle transition from the prototype (keyframes already in `panpan.css` section 8).
+
+### Imports (enforced by tools/design-check.html)
+
+| From | May import |
+|---|---|
+| any file | `core/`, `shared/`, `design-system/components/index.js`, `design-system/icons/icons.js` |
+| a feature | its own files, and other features' `index.js` only |
+| a plug-in | its own files and its master's `core/`, never another plug-in |
+| `design-system/` | `core/dom.js` only |
+| nothing | `_reference/` |
+
+## 4. Data
+
+### Schemas: every entity model has one
+
+An entity model (anything under `models/`) extends `core/base/Model.js` and has a schema in `schema/<kebab-name>.schema.js`. The schema is the single list of its fields: the model, validation, seed loading and any future database table all read it.
+
+```js
+// features/inventory/kinds/food/schema/food-batch.schema.js
+export const FoodBatchSchema = {
+  batchId:        { type: 'id' },
+  itemId:         { type: 'ref', to: 'FoodItem', required: true, fromRelationship: true },
+  locationId:     { type: 'ref', to: 'StorageLocation', required: true, fromRelationship: true },
+  amount:         { type: 'number', min: 0, required: true },
+  purchaseDate:   { type: 'date' },
+  bestBeforeDate: { type: 'date' },
+  opened:         { type: 'bool', default: false },
+  entrySource:    { type: 'enum', values: ['receipt', 'manual', 'cooked'], default: 'manual' },
+  // NEW DATAPOINT: add one line here.
+};
+```
+
+```js
+// features/inventory/kinds/food/models/FoodBatch.js
+import { Model } from '../../../../../core/base/Model.js';
+import { FoodBatchSchema } from '../schema/food-batch.schema.js';
+export class FoodBatch extends Model {
+  static schema = FoodBatchSchema;
+  static collection = 'foodBatches';
+  daysUntilExpiry(today) { /* rule */ }
+}
+```
+
+- **Types:** `id`, `text`, `int`, `number`, `bool`, `date`, `datetime`, `enum` (with `values`), `ref` (with `to`), `list` (with `of`), `map`, `object`.
+- **From the diagram:** `String` is `text` (or `id` for the class's own id, `ref` for another class's id), `int` is `int`, `float` is `number`, `bool` is `bool`, `Date` is `date`, `DateTime` is `datetime`, `List<X>` is `list`, `Map` is `map`.
+- **Relationships become fields.** The diagram shows links as lines, not attributes. A model on the "many" side of a link stores the other side's id as a `ref` with `fromRelationship: true` (FoodBatch gets `itemId` and `locationId`).
+- **Options:** `required`, `default`, `min`, `max`, `values`, `to`, `of`, and `card: true` to show the field on the food card or detail panel.
+
+### Adding a datapoint
+
+1. Add one line to the schema.
+2. Optionally add values in the seed file. Rows without it get the `default`.
+3. Set `card: true` if it should be shown on screen.
+
+Nothing else changes. If something else would need to change, the model or view is breaking the rules.
+
+### Seeds and collections
+
+- One collection per entity model, named after it in camelCase plural: `FoodBatch` → `foodBatches`.
+- One seed file per collection: `data/<collection>.seed.js` exporting `default [ ...rows ]`.
+- Rows are plain objects with exactly the schema's field names, string ids (`'batch-001'`) and relative dates (`inDays(3)`, `inDays(-1)` for expired), so the demo never goes stale.
+- Each feature's `index.js` exports `collections: { foodBatches: () => import('./kinds/food/data/foodBatches.seed.js') }`. `HardcodedDataSource` loads them through the feature registry.
+- Seed content is ported from the prototype: `FAM`, `IT`, `SEED`, `RECIPE_DATA`, `RECIPE_INFO`, `MACRO_100`, `GOALS`, `seedLog`, `CUP_SHELVES`, `SHELF_LABELS`, `FRIDGE_SPOTS` in `_reference/prototype/prototype-logic.js`.
+
+### The data layer
+
+- `DataSource` contract: `get(collection, id)`, `list(collection)`, `save(collection, record)`, `remove(collection, id)`. Every method is `async`.
+- `LocalRepository` keeps the diagram's methods (`loadInventory()`, `saveShoppingList()` ...) and implements them on top of its one `DataSource`.
+- `HardcodedDataSource` holds the seeds in memory. Like the prototype, data resets on reload.
+- Later: `LocalStorageDataSource` (data survives reloads) or a real database, as a new file in `core/data/sources/` and one change in `config.js`.
+
+## 5. Plug-in contracts
+
+Each master's `*-contract.js` documents the shape (JSDoc) and exports a `check(plugin)` that throws if a field is missing. Each registry imports its plug-ins and checks them at start-up.
+
+```js
+// features/ocr/scanners/receipt/scanner.js
+export default {
+  id: 'receipt',
+  icon: 'receipt',                     // a PanPan.Emoji name
+  route: 'scan-receipt',
+  scanView: ReceiptScanView,           // extends ocr/core/views/ScanView
+  reviewView: ReceiptReviewView,
+  controller: ReceiptController,
+  parse: (rawText) => ReceiptParser.parse(rawText),   // OCR text → structured result
+  mockSamples: () => import('./data/mock-receipts.js'),
+};
+```
+
+| Contract | Required fields |
+|---|---|
+| kind | `id`, `icon`, `model`, `schema`, `collection`, `views`, `routes` |
+| scanner | `id`, `icon`, `route`, `scanView`, `reviewView`, `controller`, `parse`, `mockSamples` |
+| source | `id`, `icon`, `isAvailable()`, `listRecipes(filter)`, `getRecipe(id)` |
+| mode | `id`, `icon`, `route`, `start(session)`, `stop()`, `fallback` (the mode to use if this one fails) |
+
+## 6. Views and the design system
+
+- Views use only `PanPan.*` components (`design-system/components/index.js`) and plain elements, which `panpan.css` styles by default (`<button>`, `<section>`, `<h2>`, `<p>`...).
+- The components are plain-JS versions of the prototype's React components in `_reference/prototype/ds/bundle.js`. They keep the same names (`PanPan.PrimaryButton`), the same markup and the same class names, so `panpan.css` styles them unchanged. Each is a function `(props) → HTMLElement`.
+- Screen structure is the one in the header of `panpan.css` ("A NEW SCREEN"): `.pp-screen` > `.pp-screen-head` + `.pp-screen-body`.
+- All design rules: `design-system/CLAUDE.md` and the top of `design-system/panpan.css`.
+
+## 7. Tests
+
+- Logic is tested in the browser, with no installs: tests sit in a `tests/` folder beside the code, `<Name>.test.js`, and each is listed in `tools/tests.js`.
+- A test file exports named functions; `tools/test-runner.html` runs them and shows pass or fail. Use the tiny `assert` helpers in `tools/assert.js`.
+- Test every rule ported from the prototype: unit conversion, soonest-to-expire first, partial use in halves, serving scaling, "only enough for N", recipe scoring, undo.
+
+## 8. Docs Claude Code keeps up to date
+
+- **CLASS-MAP.md:** a table of all 87 classes: class, stereotype, file path, diagram version (V2 or V3), status (`stub`, `built`, `mock`). Then a table of helpers.
+- **SCREEN-MAP.md:** every prototype screen (25 in `PanPan Prototype.dc.html`, 5 in `Intro.dc.html`): screen label, prototype key, view class, feature, phase. A screen with no view is flagged `NO VIEW ON DIAGRAM`.
+- **Feature README.md cards:** Purpose · Screens · Diagram classes · Public API (what `index.js` exports) · Collections owned · Events emitted and listened to · Mocks · How to add a datapoint · How to add a plug-in (masters only) · Status.
+
+## 9. Build phases
+
+Do only the phase you are asked for. Each phase ends with design-check at 0 problems, all tests passing and no console errors.
+
+| Phase | Scope |
+|---|---|
+| 0 | Scaffold: folders, 87 class stubs, schemas, core framework, contracts, registries, docs, tools. No feature logic. |
+| 1 | Core and design system: router and transitions, data layer, Model base; port the 15 components and the icons to plain JS; `specimen.html` matching the prototype; Home screen and navigation. |
+| 2 | Catalogue and inventory: food kind (kitchen, cupboard, fridge, food card, bin and plate, history and undo, add or edit food) and cookware kind (My Inventory). |
+| 3 | OCR: OCRService with MockEngine, ScanView; receipt scanner (scan, review, confirm into inventory, old receipts); nutrition label scanner. |
+| 4 | Shopping (Shopping Day, My List), expiry (Use soon, alerts with mock notifications), settings. |
+| 5 | Recipes (ideas, recipe page with scaling and cookware, saved) and cooking in phone mode. |
+| 6 | Macros (My Macros, food macros, meal done, goals) and label scan logging. |
+| 7 | Reel import, AI recipes, AR and headset modes, all as mocks. |
