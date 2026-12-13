@@ -6,7 +6,7 @@ Read this before creating, moving or renaming any file. It says where every clas
 
 - **MVC, exactly as the class diagram.** The diagram (`_reference/class-diagram/class-diagram.md`, V3) tags every class «M» model, «V» view or «C» controller. «M» covers both entities (data with rules) and services (logic with no data of its own).
 - **One class per file**, named exactly as on the diagram: `FoodBatch` lives in `FoodBatch.js`.
-- **Feature folders.** Each feature owns its models, views, controllers, services, schemas, seed data and tests. Shared things live in `core/` (framework) and `shared/` (used by 3 or more features).
+- **Feature folders.** Each feature owns its models, views, controllers, services, schemas, seed data and tests. Shared things live in `core/` (framework) and `shared/`. `shared/` holds classes no single feature owns. A class that one feature owns but others use (FoodBatch, Recipe, NutritionProfile) stays in its feature and is exported from that feature's `index.js`.
 - **Masters and plug-ins.** Four features hold a shared core that small plug-ins extend:
 
 | Master | Plug-ins are called | Plug-ins today | Add one by |
