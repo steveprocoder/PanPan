@@ -158,6 +158,9 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 
 | File | What it does | Status |
 |---|---|---|
+| `index.html` | The app page: loads the two CSS files and `core/app.js`; holds the `.pp-phone` frame | working |
+| `core/app.js` | Boots the app: mounts the router, registers every feature's routes, opens Home once it exists | working |
+| `core/feature-registry.js` | Every feature, one import line each | working |
 | `core/router.js` | Screen stack: `go(name)`, `back()` (transitions in Phase 1) | working |
 | `core/event-bus.js` | `on` / `off` / `emit`, events named `feature:thing-happened` | working |
 | `core/dom.js` | `h(tag, attrs, ...children)` and `clear(el)` | working |
