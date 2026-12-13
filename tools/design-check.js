@@ -230,7 +230,9 @@ const pluginOf = (path) => {
 export function importRule(from, to) {
   if (to.startsWith('_reference/')) return 'imports _reference/ (read only, never imported)';
   if (from.startsWith('design-system/')) {
-    return to.startsWith('design-system/') || to === 'core/dom.js' ? null : 'design-system/ may import only core/dom.js';
+    if (to.startsWith('design-system/') || to === 'core/dom.js') return null;
+    if (from.includes('/tests/') && to === 'tools/assert.js') return null; // tests use the assert helpers
+    return 'design-system/ may import only core/dom.js';
   }
   if (to.startsWith('design-system/') && !to.endsWith('.css') && !DESIGN_SYSTEM_ENTRY.includes(to)) {
     return 'imports design-system/ internals (use components/index.js or icons/icons.js)';

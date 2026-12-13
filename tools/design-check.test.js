@@ -82,6 +82,11 @@ export async function catchesAMissingListedFile() {
   assert(result.problems.some((p) => p.rule === 'listed file missing' && p.text === 'features/home/views/Gone.js'), JSON.stringify(result.problems));
 }
 
+export function designSystemTestsMayUseTheAssertHelpers() {
+  deepEqual(rulesFor('design-system/components/tests/x.test.js', "import { equal } from '../../../tools/assert.js';"), []);
+  caught('design-system/components/x.js', "import { equal } from '../../tools/assert.js';", 'design-system/ may import only core/dom.js');
+}
+
 export function aCleanSampleHasNoProblems() {
   const clean = [
     "import { h } from '../../../core/dom.js';",
