@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<!-- Helper, not on class diagram · watch the card shuffle: two plain test screens in the phone mock-up, using the real router and CSS, with forward and back buttons and a reduced motion switch. A tool, not part of the app -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PanPan transition check</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../design-system/panpan.css">
+  <link rel="stylesheet" href="../design-system/screens.css">
+</head>
+<body>
+  <div class="pp-shell">
+    <div class="pp-phone"></div>
+  </div>
+  <script type="module">
+    import { h } from '../core/dom.js';
+    import { Router } from '../core/router.js';
+    import { View } from '../core/base/View.js';
+    import { PanPan } from '../design-system/components/index.js';
+
+    const phone = document.querySelector('.pp-phone');
+    const router = new Router();
+    router.mount(phone);
+
+    /** A plain test screen: a title, a note, and buttons to go forward and back. */
+    function screen(title, next) {
+      return class extends View {
+        render() {
+          const reduced = h('input', { type: 'checkbox', checked: phone.dataset.motion === 'reduced', onChange: (e) => {
+            if (e.target.checked) phone.dataset.motion = 'reduced';
+            else delete phone.dataset.motion;
+          } });
+          this.el = h('div', { class: 'pp-screen' },
+            h('div', { class: 'pp-screen-head' },
+              router.stack.length ? PanPan.BackButton({ onClick: () => router.back() }) : null,
+              h('div', { class: 'pp-screen-title' }, PanPan.TitlePill({ children: title }))),
+            h('div', { class: 'pp-screen-body' },
+              h('section', {},
+                h('h2', {}, 'Card shuffle'),
+                h('p', {}, 'Forward: this card slides out and tucks behind while the next rises from the deck. Back: the reverse.'),
+                h('p', {}, h('label', {}, reduced, ' Reduced motion (no shuffle)'))),
+              PanPan.PrimaryButton({ onClick: () => router.go(next), children: [PanPan.Emoji({ name: 'cooking', size: 26, alt: '' }), h('span', {}, 'Forward')] }),
+              router.stack.length ? PanPan.PrimaryButton({ onClick: () => router.back(), children: [PanPan.Emoji({ name: 'back', size: 26, alt: '' }), h('span', {}, 'Back')] }) : null));
+          return this.el;
+        }
+      };
+    }
+
+    router.register([
+      { name: 'one', view: screen('Screen one', 'two') },
+      { name: 'two', view: screen('Screen two', 'one') },
+    ]);
+    router.go('one');
+  </script>
+</body>
+</html>
