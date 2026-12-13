@@ -124,14 +124,14 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
 | MacroValues | «M» | `features/macros/models/MacroValues.js` | V2 | stub | schema `macro-values.schema.js`, collection `macroValues` |
-| MacroGoal | «M» | `features/macros/models/MacroGoal.js` | V2 | stub | schema `macro-goal.schema.js`, collection `macroGoals` |
+| MacroGoal | «M» | `features/macros/models/MacroGoal.js` | V2 | stub | schema `macro-goal.schema.js`, collection `macroGoals`; validate() must call super.validate() first (Phase 6) |
 | MealLogEntry | «M» | `features/macros/models/MealLogEntry.js` | V2 | stub | schema `meal-log-entry.schema.js`, collection `mealLogEntries` |
 | NutritionLog | «M» | `features/macros/models/NutritionLog.js` | V2 | stub | schema `nutrition-log.schema.js`, collection `nutritionLogs` |
 | DailyMacroSummary | «M» | `features/macros/models/DailyMacroSummary.js` | V2 | stub | schema `daily-macro-summary.schema.js`, collection `dailyMacroSummaries` |
 | NutritionProfile | «M» | `features/macros/models/NutritionProfile.js` | V2 | stub | schema `nutrition-profile.schema.js`, collection `nutritionProfiles` |
 | MacroEstimate | «M» | `features/macros/models/MacroEstimate.js` | V2 | stub | schema `macro-estimate.schema.js`, collection `macroEstimates` |
 | NutritionService | «M» | `features/macros/services/NutritionService.js` | V2 | stub |  |
-| NutritionDatabase | «M» | `features/macros/services/NutritionDatabase.js` | V2 | stub |  |
+| NutritionDatabase | «M» | `features/macros/services/NutritionDatabase.js` | V2 | stub | sample nutrition data, not a mock technology; built in Phase 6 |
 | MacroController | «C» | `features/macros/controllers/MacroController.js` | V2 | stub |  |
 | MacroDashboardView | «V» | `features/macros/views/MacroDashboardView.js` | V2 | stub |  |
 | MealLogView | «V» | `features/macros/views/MealLogView.js` | V2 | stub |  |
