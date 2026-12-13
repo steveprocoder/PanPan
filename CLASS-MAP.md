@@ -82,7 +82,26 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 | ReelImportController | «C» | `features/recipes/sources/reel-import/controllers/ReelImportController.js` | V2 | stub |  |
 | ReelImportView | «V» | `features/recipes/sources/reel-import/views/ReelImportView.js` | V2 | stub |  |
 
-49 of 87 classes.
+### Cooking master (`features/cooking/`)
+
+| Class | Stereotype | File | Diagram | Status | Notes |
+|---|---|---|---|---|---|
+| CookingSession | «M» | `features/cooking/core/models/CookingSession.js` | V2 | stub | schema `cooking-session.schema.js`, collection `cookingSessions` |
+| CookingTimer | «M» | `features/cooking/core/models/CookingTimer.js` | V2 | stub | schema `cooking-timer.schema.js`, collection `cookingTimers` |
+| CookingController | «C» | `features/cooking/core/controllers/CookingController.js` | V2 | stub |  |
+| CookingView | «V» | `features/cooking/modes/phone/views/CookingView.js` | V2 | stub |  |
+| ARSession | «M» | `features/cooking/modes/ar/models/ARSession.js` | V2 | stub | schema `ar-session.schema.js`, collection `arSessions` |
+| ARQuantityEstimate | «M» | `features/cooking/modes/ar/models/ARQuantityEstimate.js` | V2 | stub | schema `ar-quantity-estimate.schema.js`, collection `arQuantityEstimates` |
+| ARTrackingService | «M» | `features/cooking/modes/ar/services/ARTrackingService.js` | V2 | stub | MOCK when built |
+| ARQuantityService | «M» | `features/cooking/modes/ar/services/ARQuantityService.js` | V2 | stub | MOCK when built |
+| ARController | «C» | `features/cooking/modes/ar/controllers/ARController.js` | V2 | stub |  |
+| ARCookingView | «V» | `features/cooking/modes/ar/views/ARCookingView.js` | V2 | stub |  |
+| ARMeasureView | «V» | `features/cooking/modes/ar/views/ARMeasureView.js` | V2 | stub |  |
+| HeadsetConnection | «M» | `features/cooking/modes/headset/models/HeadsetConnection.js` | V2 | stub | schema `headset-connection.schema.js`, collection `headsetConnections` |
+| HeadsetSyncService | «M» | `features/cooking/modes/headset/services/HeadsetSyncService.js` | V2 | stub | MOCK when built |
+| HeadsetPanelView | «V» | `features/cooking/modes/headset/views/HeadsetPanelView.js` | V2 | stub |  |
+
+63 of 87 classes.
 
 ## Helpers (not on the class diagram)
 
@@ -118,3 +137,9 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/recipes/sources/database/source.js` | The recipe database source | stub functions |
 | `features/recipes/sources/ai-generated/source.js` | The AI generated source (uses AIRecipeService) | stub functions |
 | `features/recipes/sources/reel-import/source.js` | The reel import source | stub functions |
+| `features/cooking/index.js` | Cooking public API: `routes`, `collections`, `modes` | working (empty) |
+| `features/cooking/core/mode-contract.js` | The mode contract and `check(mode)` | working |
+| `features/cooking/core/modes.js` | Modes registry: phone, AR, headset | working |
+| `features/cooking/modes/phone/mode.js` | Phone mode | stub functions |
+| `features/cooking/modes/ar/mode.js` | AR mode (falls back to phone) | stub functions |
+| `features/cooking/modes/headset/mode.js` | Headset mode (falls back to phone) | stub functions |
