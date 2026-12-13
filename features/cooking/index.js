@@ -4,5 +4,5 @@ export { modes } from './core/modes.js';
 /** Screens: { name, view, controller }. Empty until Phase 5. */
 export const routes = [];
 
-/** Seed files by collection. Empty until seed data is ported. */
+/** Collections with their model and seed file ({ name: { model, seed } }, ARCHITECTURE.md section 4). Empty until seed data is ported. */
 export const collections = {};

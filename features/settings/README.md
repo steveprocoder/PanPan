@@ -13,7 +13,7 @@ SettingsController «C» · SettingsView «V». It manages UserProfile (`shared/
 ## Public API (`index.js`)
 
 - `routes`: empty until Phase 4
-- `collections`: empty (UserProfile's `userProfiles` collection is seeded through `shared/user/` when ported)
+- `collections`: empty (UserProfile's `userProfiles` collection is registered and seeded in `shared/collections.js`)
 
 ## Collections owned
 

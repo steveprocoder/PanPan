@@ -5,5 +5,5 @@
 /** Screens: { name, view, controller }. */
 export const routes = [];
 
-/** Seed files by collection: { things: () => import('./data/things.seed.js') }. */
+/** Collections with their model and seed file: { things: { model: Thing, seed: () => import('./data/things.seed.js') } }. */
 export const collections = {};
