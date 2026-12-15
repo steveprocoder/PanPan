@@ -9,6 +9,7 @@ export default [
   '../shared/user/tests/UserProfile.test.js',
   '../design-system/components/tests/components.test.js',
   '../shared/catalogue/tests/catalogue.test.js',
+  '../shared/catalogue/tests/FoodMatchingService.test.js',
   '../features/inventory/core/tests/kind-contract.test.js',
   '../features/inventory/core/tests/inventory-models.test.js',
   '../features/inventory/core/tests/InventoryController.test.js',
@@ -21,6 +22,7 @@ export default [
   '../features/macros/tests/nutrition.test.js',
   '../features/ocr/core/tests/scanner-contract.test.js',
   '../features/ocr/core/tests/ocr-engine.test.js',
+  '../features/ocr/scanners/receipt/tests/receipt-models.test.js',
   '../features/recipes/core/tests/source-contract.test.js',
   '../features/cooking/core/tests/mode-contract.test.js',
 ];
