@@ -1,6 +1,7 @@
 /* LocalRepository «M» · diagram V3 · feature: core/data · status: stub */
 import { DATA_SOURCE } from './config.js';
 import { HardcodedDataSource } from './sources/HardcodedDataSource.js';
+import { FoodCatalogue } from '../../shared/catalogue/services/FoodCatalogue.js';
 
 /** The DataSource for each name config.js may give. */
 const SOURCES = { hardcoded: HardcodedDataSource };
@@ -15,7 +16,8 @@ const SOURCES = { hardcoded: HardcodedDataSource };
  * after validate(). Which model a collection holds comes from the collection registry ({ name: { model, seed } }),
  * so core/ never imports a feature's models.
  *
- * Built so far: loadUserProfile, saveUserProfile. The rest are built in the phase that needs them.
+ * Built so far: loadUserProfile, saveUserProfile (Phase 1); loadInventory, saveInventory, saveTransaction, loadCatalogue,
+ * loadStorageLocations, saveStorageLocation (Phase 2). The rest are built in the phase that needs them.
  *
  * repository                                       the app's one shared instance
  * new LocalRepository({ source, collections })     another one (tests)
@@ -35,14 +37,40 @@ export class LocalRepository {
     this.#collections = collections;
   }
 
-  /** +loadInventory() InventoryStore */
+  /**
+   * +loadInventory() InventoryStore · the kitchen, or null if there is none. Filled with its batches (used-up ones too, so undo
+   * can restore them), its transactions (newest first), the cookware it lists and the food catalogue.
+   */
   async loadInventory() {
-    throw new Error('Not built yet: LocalRepository.loadInventory');
+    const [store] = await this.#list('inventoryStores');
+    if (!store) return null;
+    const mine = (record) => record.inventoryId === store.inventoryId;
+    const [batches, transactions, cookware, catalogue] = await Promise.all([
+      this.#list('foodBatches'), this.#list('inventoryTransactions'), this.#list('cookwareItems'), this.loadCatalogue()]);
+    store.batches = batches.filter(mine);
+    store.transactions = transactions.filter(mine).reverse().sort((a, b) => String(b.occurredAt ?? '').localeCompare(String(a.occurredAt ?? '')));
+    store.cookware = store.cookwareIds.map((id) => cookware.find((item) => item.cookwareId === id)).filter(Boolean);
+    store.catalogue = catalogue;
+    return store;
   }
 
-  /** +saveInventory(InventoryStore inventory) bool */
+  /**
+   * +saveInventory(InventoryStore inventory) bool · saves the store, its batches and its cookware, and removes the records
+   * that are no longer in it. Throws, saving nothing, if any of them is not valid. Transactions are saved by saveTransaction().
+   */
   async saveInventory(inventory) {
-    throw new Error('Not built yet: LocalRepository.saveInventory');
+    const parts = [['inventoryStores', inventory], ...inventory.batches.map((batch) => ['foodBatches', batch]), ...inventory.cookware.map((item) => ['cookwareItems', item])];
+    for (const [collection, model] of parts) this.#check(collection, model);
+    const batchIds = new Set(inventory.batches.map((batch) => batch.batchId));
+    for (const record of await this.source.list('foodBatches')) {
+      if (record.inventoryId === inventory.inventoryId && !batchIds.has(record.batchId)) await this.source.remove('foodBatches', record.batchId);
+    }
+    const before = await this.source.get('inventoryStores', inventory.inventoryId);
+    for (const id of before?.cookwareIds ?? []) {
+      if (!inventory.cookwareIds.includes(id)) await this.source.remove('cookwareItems', id);
+    }
+    for (const [collection, model] of parts) await this.#save(collection, model);
+    return true;
   }
 
   /** +loadShoppingList() ShoppingList */
@@ -65,9 +93,9 @@ export class LocalRepository {
     throw new Error('Not built yet: LocalRepository.saveRecipe');
   }
 
-  /** +saveTransaction(InventoryTransaction item) bool */
+  /** +saveTransaction(InventoryTransaction item) bool · throws if it is not valid */
   async saveTransaction(item) {
-    throw new Error('Not built yet: LocalRepository.saveTransaction');
+    return this.#save('inventoryTransactions', item);
   }
 
   /** +saveConfirmedImport(ReelImport reelImport, Recipe recipe) bool */
@@ -115,6 +143,24 @@ export class LocalRepository {
     return this.#save('userProfiles', profile);
   }
 
+  /** +loadCatalogue() FoodCatalogue · every food family with its items · not on diagram V3 (V4 candidate) */
+  async loadCatalogue() {
+    const [families, items] = await Promise.all([this.#list('foodFamilies'), this.#list('foodItems')]);
+    const byId = new Map(families.map((family) => [family.familyId, family]));
+    for (const item of items) byId.get(item.familyId)?.addItem(item);
+    return new FoodCatalogue(families);
+  }
+
+  /** +loadStorageLocations() List<StorageLocation> · every place food is kept, in display order · not on diagram V3 (V4 candidate) */
+  async loadStorageLocations() {
+    return (await this.#list('storageLocations')).sort((a, b) => a.displayOrder - b.displayOrder);
+  }
+
+  /** +saveStorageLocation(StorageLocation location) bool · for renaming a shelf · not on diagram V3 (V4 candidate) */
+  async saveStorageLocation(location) {
+    return this.#save('storageLocations', location);
+  }
+
   /* ---- Private helpers: every load and save goes through these ---- */
 
   /** The collection registry, from core/feature-registry.js unless one was given. */
@@ -138,10 +184,21 @@ export class LocalRepository {
     return record ? Model.fromJSON(record) : null;
   }
 
-  /** Validate a model and save it as a JSON record. */
-  async #save(collection, model) {
+  /** Every record of a collection, as models. */
+  async #list(collection) {
+    const Model = await this.#modelOf(collection);
+    return (await this.source.list(collection)).map((record) => Model.fromJSON(record));
+  }
+
+  /** Throws, with every problem, if a model is not valid. */
+  #check(collection, model) {
     const errors = model.validate();
     if (errors.length) throw new Error(`Can't save to ${collection}: ${errors.join('; ')}`);
+  }
+
+  /** Validate a model and save it as a JSON record. */
+  async #save(collection, model) {
+    this.#check(collection, model);
     return this.source.save(collection, model.toJSON());
   }
 }
