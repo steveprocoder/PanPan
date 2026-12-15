@@ -232,6 +232,8 @@
   --type-tag: 600 11px/13px var(--font-fredoka);        /* tiny signs on the kitchen's furniture */
   --type-card-title: 600 15px/18px var(--font-fredoka); /* the food card's title */
   --type-card-small: 500 11px/14px var(--font-fredoka); /* the food card's small print */
+  --type-tile-name: 500 12px/16px var(--font-fredoka);  /* the name under a tile (My Inventory) */
+  --type-plus: 700 24px/1 var(--font-fredoka);          /* the + on a big add button (My Inventory) */
 
   /* Space */
   --space-4: 4px; --space-8: 8px; --space-12: 12px; --space-16: 16px; --space-24: 24px; --space-32: 32px;
@@ -287,6 +289,7 @@
   --shadow-fridge-rail: inset 0 3px 0 0 rgba(255,255,255,0.8);         /* the gloss on a fridge shelf */
   --shadow-freezer: inset 0 6px 0 0 var(--ice-light), inset 0 -5px 0 0 var(--ice-shade);   /* the freezer box */
   --shadow-drawer: inset 0 -6px 0 0 var(--beige-pressed);              /* the veg drawer */
+  --shadow-plate-mark: inset 0 0 0 4px var(--beige);                   /* the rim of the tiny plate in the history */
   --shadow-wood-raised: var(--shadow-wood), var(--shadow-base);        /* a wooden case that also has the sticker shadow */
 
   /* Sizes */
@@ -920,6 +923,32 @@
 .pp-food-card-bar.is-soon > span { background: var(--amber); }
 .pp-food-card-bar.is-urgent > span { background: var(--tomato); }
 
+/* 21. Dragging food (My Kitchen, Fridge, Cupboard): the box around a Plate or Bin swells as food comes near and squashes when it lands, the bin's lid tips open,
+   the food left behind fades, and its ghost follows the finger. food-drag.js sets the classes and the ghost's position */
+.pp-drop-target { transform-origin: 50% 100%; transition: transform var(--duration-release) var(--easing-spring); }
+.pp-drop-target.is-plate.is-hot { transform: scale(1.18); }
+.pp-drop-target.is-bin.is-hot { transform: scale(1.15); }
+.pp-drop-target.is-plate.is-bumped { transform: scale(1.12, .84); }
+.pp-drop-target.is-bin.is-bumped { transform: scale(1.08, .92); }
+.pp-drop-target .pp-bin-mouth { opacity: 0; }
+.pp-drop-target.is-open .pp-bin-mouth { opacity: 1; }
+.pp-drop-target.is-open .pp-bin-lid { transform: translateY(-4px) rotate(-58deg); }
+.pp-food-tile.is-lifted { opacity: .25; }
+.pp-drag-ghost { position: absolute; z-index: 70; width: 40px; height: 40px; margin: -20px 0 0 -20px; filter: var(--filter-lift); transform: scale(var(--scale-lift)); pointer-events: none; }
+.pp-drag-ghost.is-dropping {
+  transform: scale(0);
+  opacity: 0;
+  transition: left var(--duration-drop) var(--easing-out), top var(--duration-drop) var(--easing-out), transform var(--duration-drop) var(--easing-out), opacity var(--duration-drop) var(--easing-out);
+}
+
+/* 22. The message after a change pops in (My Kitchen, Fridge, Cupboard) */
+.pp-change-toast { animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
+.pp-change-toast > .pp-pill-button { flex: none; }
+
+/* 23. What to do in Edit mode (Fridge, Cupboard) */
+.pp-edit-hint { flex: none; display: flex; justify-content: center; }
+.pp-edit-hint:empty { display: none; }
+
 
 /* 8. MOTION ------------------------------------------------------------------- */
 @keyframes pp-pop { 0% { transform: scale(.3); opacity: 0 } 70% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
@@ -1012,3 +1041,12 @@
 }
 [data-motion="reduced"] .pp-veil, [data-motion="reduced"] .pp-zoom, [data-motion="reduced"] .pp-food-card, [data-motion="reduced"] .pp-pick-slot:not(:empty) { animation: none; }
 [data-motion="reduced"] .pp-food-tile.is-going-off { box-shadow: var(--ring-urgent); }
+/* Dragging food, the message after a change and the history: no swell, squash, flight or pop */
+@media (prefers-reduced-motion: reduce) {
+  .pp-drop-target, .pp-drop-target .pp-bin-lid, .pp-drag-ghost.is-dropping { transition: none; }
+  .pp-drop-target.is-bumped, .pp-drop-target.is-hot { transform: none; }
+  .pp-change-toast, .pp-history-panel { animation: none; }
+}
+[data-motion="reduced"] .pp-drop-target, [data-motion="reduced"] .pp-drop-target .pp-bin-lid, [data-motion="reduced"] .pp-drag-ghost.is-dropping { transition: none; }
+[data-motion="reduced"] .pp-drop-target.is-bumped, [data-motion="reduced"] .pp-drop-target.is-hot { transform: none; }
+[data-motion="reduced"] .pp-change-toast, [data-motion="reduced"] .pp-history-panel { animation: none; }

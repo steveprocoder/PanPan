@@ -139,6 +139,35 @@
 .pp-kitchen-history { position: absolute; left: 156px; top: 318px; z-index: 3; }
 @media (prefers-reduced-motion: reduce) { .pp-kitchen-cupboard-door, .pp-kitchen-fridge-door { transition: none; } }
 [data-motion="reduced"] .pp-kitchen-cupboard-door, [data-motion="reduced"] .pp-kitchen-fridge-door { transition: none; }
+/* Kitchen: the count on the history button, and the hint over the bin until the first drop */
+.pp-kitchen-history-count { position: absolute; top: -8px; right: -8px; }
+.pp-kitchen-drop-hint { position: absolute; left: 112px; top: 250px; z-index: 4; transform: translateX(-50%); pointer-events: none; }
+/* Kitchen: the history pop-up, a row for each change with its Undo; undone rows are faded */
+.pp-history { position: absolute; inset: 0; z-index: 61; display: flex; align-items: center; justify-content: center; padding: var(--space-24); }
+.pp-history-scrim { position: absolute; inset: 0; width: 100%; margin: 0; padding: 0; background: var(--scrim); border: 0; cursor: pointer; }
+.pp-history-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 320px;
+  max-height: 75%;
+  overflow: hidden;
+  background: var(--beige);
+  border: var(--outline);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-base);
+  animation: pp-fade var(--duration-quick) ease both;
+}
+.pp-history-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-12) var(--space-12) var(--space-8) var(--space-16); }
+.pp-history-rows { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-8); padding: 0 var(--space-12) var(--space-12); }
+.pp-history-row { flex: none; display: flex; align-items: center; gap: var(--space-10); padding: var(--space-4) var(--space-4) var(--space-4) var(--space-10); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-tile); }
+.pp-history-row.is-undone { opacity: var(--opacity-disabled); }
+.pp-history-time { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+.pp-history-plate { flex: none; display: inline-block; width: 28px; height: 14px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-round); box-shadow: var(--shadow-plate-mark); }
+.pp-history-undo, .pp-history-done { flex: none; display: grid; place-items: center; width: 48px; height: var(--tap-min); }
+.pp-history-undo { padding: 0; background: var(--beige); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--brownie); font: var(--type-stepper); cursor: pointer; }
+.pp-history-empty { display: flex; align-items: center; justify-content: center; gap: var(--space-16); padding: var(--space-16) var(--space-4) var(--space-10); opacity: var(--opacity-disabled); }
 
 /* Cupboard: the wooden case and its six labelled shelves, which scroll */
 .pp-cupboard-wrap { flex: 1; min-height: 0; display: flex; padding: var(--space-12) var(--space-16) var(--space-16); }
@@ -150,6 +179,15 @@
 .pp-cupboard-empty { align-self: center; }
 .pp-cupboard .pp-edit-row { padding-top: var(--space-2); }
 .pp-cupboard-picks { padding: 0 var(--space-16) var(--space-16); }
+/* Cupboard: Edit mode: a dashed edge round each place food can go, and a field over the rail to rename a shelf (its tap area is bigger than it looks) */
+.pp-cupboard-shelves[hidden] { display: none; }
+.pp-cupboard-hint { margin-bottom: calc(var(--space-10) * -1); }
+.pp-cupboard-shelf.is-editing { outline: var(--border-small) dashed var(--brownie); outline-offset: -3px; border-radius: var(--radius-8); }
+.pp-cupboard-shelf.is-target { cursor: pointer; }
+.pp-cupboard-shelf.is-target:focus-visible { outline: var(--border-large) solid var(--brownie); }
+.pp-shelf-name { position: absolute; left: 50%; bottom: -24px; z-index: 3; transform: translateX(-50%); display: flex; padding: 7px 0 13px; }
+.pp-shelf-name-input { width: 130px; height: 24px; padding: 0 var(--space-4); background: var(--milk); border: var(--border-small) dashed var(--brownie); border-radius: var(--radius-6); color: var(--brownie); font: var(--type-caption); text-align: center; }
+.pp-shelf-name-input:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: 0; }
 
 /* Fridge: the open fridge: freezer, four shelves and the veg drawer (they scroll), with the door's shelves on the right */
 .pp-fridge-wrap { flex: 1; min-height: 0; display: flex; padding: var(--space-12) var(--space-24) calc(var(--space-16) + var(--space-4)); }
@@ -170,6 +208,21 @@
 .pp-fridge-pocket-rail { position: relative; z-index: 1; width: 100%; height: 18px; margin-top: -14px; background: var(--milk); border: var(--outline); border-radius: var(--radius-pocket); pointer-events: none; }
 .pp-fridge-wrap + .pp-edit-row { padding: 0 var(--space-24) var(--space-12); }
 .pp-fridge-picks { padding: 0 var(--space-24) var(--space-16); }
+/* Fridge: what to do in Edit mode, under the header */
+.pp-fridge-hint { padding: var(--space-8) var(--space-24) 0; }
+
+/* Add or edit food: the search with its suggestions, then the food with its steppers, Move and Macros */
+.pp-food-form { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
+.pp-suggest-row { display: flex; gap: var(--space-8); overflow-x: auto; padding: var(--space-2) var(--space-2) var(--space-6); scrollbar-width: none; }
+.pp-suggest-row:empty { display: none; }
+.pp-food-form-head { display: flex; align-items: center; gap: var(--space-12); }
+.pp-food-form-names { flex: 1; min-width: 0; }
+.pp-food-form-names > h2 { margin: 0; }
+.pp-food-form-more { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.pp-food-form-errors { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
+.pp-food-form-errors:empty { display: none; }
+.pp-food-form-errors .pp-badge { background: var(--amber); }
+.pp-food-form-save { flex: none; width: 100%; }
 
 /* Fridge and Cupboard: the screen zooms out of the kitchen */
 @keyframes pp-fridge-zoom { from { transform: scale(.3); opacity: 0 } to { transform: scale(1); opacity: 1 } }
@@ -239,6 +292,29 @@
 .pp-meal-item > .pp-step-row { padding: var(--space-4) 0 var(--space-8); }
 .pp-meal-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-8); padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .pp-meal-open:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); border-radius: var(--radius-tile); }
+
+/* My Inventory: the cookware to tick (faded until you own it), your own under it, and the field to add more */
+.pp-cookware { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.pp-cookware-head { display: flex; align-items: baseline; justify-content: space-between; padding: var(--space-16) var(--space-16) var(--space-6); }
+.pp-cookware-head > h2 { margin: 0; }
+.pp-cookware-list { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-4) var(--space-12) var(--space-12); }
+.pp-cookware-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-10) var(--space-4); }
+.pp-cookware-item { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-width: 0; opacity: .55; }
+.pp-cookware-item.is-owned { opacity: 1; }
+.pp-cookware-tile { position: relative; display: flex; }
+.pp-cookware-tile > .pp-tile { background: var(--beige-pressed); }
+.pp-cookware-item.is-owned .pp-tile { background: var(--milk); }
+.pp-cookware-tick { position: absolute; top: calc(var(--space-4) * -1); right: calc(var(--space-6) * -1); display: flex; pointer-events: none; }
+.pp-cookware-name { display: block; max-width: 100%; font: var(--type-tile-name); text-align: center; }
+.pp-cookware-own { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-top: var(--space-12); }
+.pp-cookware-own:empty { display: none; }
+.pp-cookware-chip { display: flex; align-items: center; gap: var(--space-6); height: 36px; padding: 0 var(--space-4) 0 var(--space-6); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); font: var(--type-chip); }
+.pp-cookware-remove { position: relative; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; background: var(--beige); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--brownie); font: var(--type-badge); cursor: pointer; }
+.pp-cookware-remove::after { content: ""; position: absolute; inset: -10px; }
+.pp-cookware-add-row { flex: none; display: flex; gap: var(--space-8); padding: var(--space-10) var(--space-12) var(--space-12); border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-cookware-add-row > .pp-input { flex: 1; min-width: 0; }
+.pp-cookware-add { flex: none; display: grid; place-items: center; width: 52px; height: var(--input-height); padding: 0; background: var(--caramel); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--brownie); font: var(--type-plus); cursor: pointer; }
+.pp-cookware-add:active { transform: translateY(3px); box-shadow: var(--shadow-none); }
 
 /* Intro (Intro.dc.html): first-run setup of the kitchen, macros and recipes ----------- */
 .pp-intro-progress { flex: none; display: flex; gap: var(--space-8); }
