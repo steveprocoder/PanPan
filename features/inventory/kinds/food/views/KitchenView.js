@@ -1,4 +1,4 @@
-/* KitchenView «V» · diagram V2 · feature: inventory/food · status: stub */
+/* KitchenView «V» · diagram V4 · feature: inventory/food · status: stub */
 import { View } from '../../../../../core/base/View.js';
 import { clear, h } from '../../../../../core/dom.js';
 import { on } from '../../../../../core/event-bus.js';
@@ -15,9 +15,9 @@ import { placeText } from './parts/kitchen-layout.js';
 const SCENES = { kitchen: KitchenScene, fridge: FridgeScene, cupboard: CupboardScene };
 
 /**
+ * Diagram: (changed in V4)
  * Links on the diagram:
- *   ───> InventoryController (association) manages kitchen stock
- *   ───> MacroController (association) logs food eaten
+ *   ───> InventoryController (association) manages kitchen stock, eats and bins food
  *
  * My Kitchen, Fridge and Cupboard: three routes, each with its own KitchenView. The scene from the controller says which place
  * to draw; parts/ holds one file per place. The fridge and cupboard lie over the kitchen, which stays in the page behind them.
@@ -61,7 +61,7 @@ export class KitchenView extends View {
 
   /**
    * +showKitchen(List<FoodBatch> batches) void
-   * scene: not on diagram V3 (V4 candidate). What to draw, worked out by InventoryController (see #sceneOf there): the place,
+   * scene: not on diagram V4 (a change for the team to agree). What to draw, worked out by InventoryController (see #sceneOf there): the place,
    * the place names, a tile for each family in each place with its food card, and the user's preferences.
    * The first call builds the screen; later ones change only the food, so the zoom and the doors don't start again.
    */

@@ -13,5 +13,6 @@ export default [
     foodCardsEnabled: true,
     undoPromptEnabled: true,
     macroTrackingEnabled: true,
+    introSeen: false,
   },
 ];

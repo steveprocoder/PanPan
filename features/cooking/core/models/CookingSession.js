@@ -1,14 +1,15 @@
-/* CookingSession «M» · diagram V2 · feature: cooking · status: stub */
+/* CookingSession «M» · diagram V4 · feature: cooking · status: stub */
 import { Model } from '../../../../core/base/Model.js';
 import { CookingSessionSchema } from '../schema/cooking-session.schema.js';
 
 /**
+ * Diagram: (changed in V4)
  * Fields: CookingSessionSchema in ../schema/cooking-session.schema.js (a new field is one line there).
  * Links on the diagram:
  *   ───> Recipe [0..* to 1] (association) follows
  *   ◆── CookingTimer [1 to 0..*] (composition) owns
  *   ◇── ARSession [1 to 0..1] (aggregation) may use
- *   ◇── HeadsetConnection [1 to 0..1] (aggregation) may use
+ *   ◇── HeadsetConnection [0..* to 0..1] (aggregation) may use
  */
 export class CookingSession extends Model {
   static schema = CookingSessionSchema;

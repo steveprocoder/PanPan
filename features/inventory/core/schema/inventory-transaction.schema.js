@@ -8,7 +8,7 @@ export const InventoryTransactionSchema = {
   // From the diagram's lines (relationships become fields)
   inventoryId:     { type: 'ref', to: 'InventoryStore', required: true, fromRelationship: true },   // InventoryStore ◆── InventoryTransaction [1 to 0..*] logs
   batchId:         { type: 'ref', to: 'FoodBatch', required: true, fromRelationship: true },   // InventoryTransaction ───> FoodBatch [0..* to 1] changes
-  // not on diagram V3 (V4 candidate): the batch as it was (itemId, amount, bestBeforeDate, opened, locationId), so undo can put it back; null for 'add'
+  // The diagram's Map before: the batch as it was (itemId, amount, bestBeforeDate, opened, locationId), so undo can put it back; null for 'add'
   before:          { type: 'object' },
   // NEW DATAPOINT: add one line here.
 };

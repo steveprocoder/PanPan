@@ -1,9 +1,9 @@
-/* UserProfile «M» · diagram V3 · feature: shared/user · status: stub */
+/* UserProfile «M» · diagram V4 · feature: shared/user · status: stub */
 import { Model } from '../../../core/base/Model.js';
 import { UserProfileSchema } from '../schema/user-profile.schema.js';
 
 /**
- * Diagram: (changed in V3)
+ * Diagram: (changed in V3 and V4)
  * Fields: UserProfileSchema in ../schema/user-profile.schema.js (a new field is one line there).
  * Links on the diagram:
  *   ───> ExpiryAlert [1 to 0..*] (association) receives

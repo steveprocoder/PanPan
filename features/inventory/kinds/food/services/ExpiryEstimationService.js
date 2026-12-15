@@ -1,4 +1,4 @@
-/* ExpiryEstimationService «M» · diagram V2 · feature: inventory/food · status: built */
+/* ExpiryEstimationService «M» · diagram V4 · feature: inventory/food · status: built */
 import { addDays, today as todayISO } from '../../../../../core/util/dates.js';
 
 /** Opened food keeps this many days at most, by food type (the prototype's OPEN_DAYS); any other type keeps 5 */
@@ -8,6 +8,7 @@ const OPEN_DAYS_OTHER = 5;
 const FROZEN_DAYS = 90;
 
 /**
+ * Diagram: (changed in V4)
  * Best-before dates: from an item's shelf life, shortened once opened, lengthened in the freezer.
  * Dates are 'YYYY-MM-DD' strings.
  */
@@ -20,7 +21,7 @@ export class ExpiryEstimationService {
 
   /**
    * +adjustForOpened(Date date, String foodType) Date
-   * foodType: not on diagram V3 (V4 candidate). The prototype's rule needs it: opened food keeps OPEN_DAYS for its type
+   * The prototype's rule: opened food keeps OPEN_DAYS for its type
    * (5 days for any other type), so the date becomes the earlier of the old date and today plus that.
    */
   adjustForOpened(date, foodType) {

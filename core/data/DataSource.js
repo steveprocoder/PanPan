@@ -1,11 +1,13 @@
-/* DataSource «M» · diagram V3 · feature: core/data · status: built */
+/* DataSource «M» · diagram V4 · feature: core/data · status: built */
 
 /**
  * «interface»: every data source implements get, list, save and remove, all async.
- * Diagram: (new in V3)
- * Note on diagram: Hardcoded seed data for now. A database source replaces HardcodedDataSource later without changing LocalRepository.
+ * Diagram: (new in V3, changed in V4)
+ * Note on diagram: Hardcoded seed data for now. LocalStorageDataSource keeps data between visits. A database source replaces
+ * either later without changing LocalRepository.
  * Links on the diagram:
  *   <|- - HardcodedDataSource (realization)
+ *   <|- - LocalStorageDataSource (realization)
  *
  * Records are plain JSON objects with the schema's field names. A source never hands out or keeps a caller's object:
  * it copies records in and out, so nothing outside can change what it stores.

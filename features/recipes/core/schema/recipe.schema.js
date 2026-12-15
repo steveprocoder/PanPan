@@ -10,6 +10,6 @@ export const RecipeSchema = {
   cookingMinutes:     { type: 'int' },
   saved:              { type: 'bool' },
   // From the diagram's lines (relationships become fields)
-  cookwareIds:        { type: 'list', of: 'ref', to: 'CookwareItem', fromRelationship: true },   // Recipe ◇── CookwareItem [1 to 0..*] needs (aggregation: the whole lists its parts)
+  cookwareIds:        { type: 'list', of: 'ref', to: 'CookwareItem', fromRelationship: true },   // Recipe ◇── CookwareItem [0..* to 0..*] needs (aggregation: the whole lists its parts)
   // NEW DATAPOINT: add one line here.
 };

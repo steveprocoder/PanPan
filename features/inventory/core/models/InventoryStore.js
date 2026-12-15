@@ -17,7 +17,7 @@ const MEAL_PREP = 'Meal prep';
  *   batches        every FoodBatch, including used-up ones at amount 0 (kept for undo)
  *   transactions   every InventoryTransaction, newest first
  *   cookware       the CookwareItems listed in cookwareIds
- *   catalogue      the FoodCatalogue, to know each batch's item and family (not on diagram V3: V4 candidate dependency
+ *   catalogue      the FoodCatalogue, to know each batch's item and family (not on diagram V4, a change for the team to agree: the dependency
  *                  InventoryStore - - > FoodCatalogue; getBatchesByFamily, consume, getAvailableGrams and getRunningLow need it)
  * Ported rules: soonest to expire first, units taken in halves (takeG), usable = not expired.
  */

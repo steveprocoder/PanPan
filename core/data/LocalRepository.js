@@ -1,4 +1,4 @@
-/* LocalRepository «M» · diagram V3 · feature: core/data · status: stub */
+/* LocalRepository «M» · diagram V4 · feature: core/data · status: stub */
 import { DATA_SOURCE } from './config.js';
 import { HardcodedDataSource } from './sources/HardcodedDataSource.js';
 import { FoodCatalogue } from '../../shared/catalogue/services/FoodCatalogue.js';
@@ -7,9 +7,10 @@ import { FoodCatalogue } from '../../shared/catalogue/services/FoodCatalogue.js'
 const SOURCES = { hardcoded: HardcodedDataSource };
 
 /**
- * Diagram: (changed in V3)
+ * Diagram: (changed in V3 and V4)
  * Links on the diagram:
  *   ───> DataSource [1 to 1] (association) reads and writes through
+ *   - - > FoodCatalogue (dependency) loads the food catalogue
  *
  * The only code that touches data (CLAUDE.md rule 6). It reads and writes JSON records through its one DataSource,
  * and hands out models: a record becomes a model through Model.fromJSON, and a model is saved through toJSON
@@ -143,7 +144,7 @@ export class LocalRepository {
     return this.#save('userProfiles', profile);
   }
 
-  /** +loadCatalogue() FoodCatalogue · every food family with its items · not on diagram V3 (V4 candidate) */
+  /** +loadCatalogue() FoodCatalogue · every food family with its items */
   async loadCatalogue() {
     const [families, items] = await Promise.all([this.#list('foodFamilies'), this.#list('foodItems')]);
     const byId = new Map(families.map((family) => [family.familyId, family]));
@@ -151,12 +152,12 @@ export class LocalRepository {
     return new FoodCatalogue(families);
   }
 
-  /** +loadStorageLocations() List<StorageLocation> · every place food is kept, in display order · not on diagram V3 (V4 candidate) */
+  /** +loadStorageLocations() List<StorageLocation> · every place food is kept, in display order */
   async loadStorageLocations() {
     return (await this.#list('storageLocations')).sort((a, b) => a.displayOrder - b.displayOrder);
   }
 
-  /** +saveStorageLocation(StorageLocation location) bool · for renaming a shelf · not on diagram V3 (V4 candidate) */
+  /** +saveStorageLocation(StorageLocation location) bool · for renaming a shelf */
   async saveStorageLocation(location) {
     return this.#save('storageLocations', location);
   }

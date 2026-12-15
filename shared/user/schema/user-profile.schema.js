@@ -10,5 +10,6 @@ export const UserProfileSchema = {
   foodCardsEnabled:     { type: 'bool' },
   undoPromptEnabled:    { type: 'bool' },
   macroTrackingEnabled: { type: 'bool' },
+  introSeen:            { type: 'bool' },
   // NEW DATAPOINT: add one line here.
 };

@@ -1,21 +1,20 @@
-/* HomeView «V» · diagram V2 · feature: home · status: stub */
+/* HomeView «V» · diagram V4 · feature: home · status: stub */
 import { View } from '../../../core/base/View.js';
 import { h } from '../../../core/dom.js';
 import { router } from '../../../core/router.js';
 import { PanPan } from '../../../design-system/components/index.js';
 
 /**
+ * Diagram: (changed in V4)
  * Links on the diagram:
- *   ───> ExpiryController (association) shows expiring items
- *   ───> ReelImportController (association) opens video import
- *   ───> MacroController (association) shows daily macros
+ *   ───> HomeController (association) loads the home summary
  *
  * The start screen, as the prototype's Home: the settings button, the logo and wordmark, the chip strip
  * (empty until Phases 4 to 7 fill it; .pp-home-strip:empty hides it) and the five main buttons.
  * Built: showNavigation. The other show...() methods come with their data (Phases 4 to 7).
  *
- * Home has no controller on the diagram. Navigation reads and changes no data, so the view calls the router
- * itself (CLAUDE.md rule 2). If the team adds a HomeController, #open() and #macrosOn move into it.
+ * HomeController is a stub until Phase 4, so the home route has no controller yet. Navigation reads and changes no data,
+ * so the view calls the router itself (CLAUDE.md rule 2); #macrosOn comes from HomeController once it reads the preferences.
  */
 
 /** The logo, wherever the page that shows Home lives. */
@@ -39,7 +38,7 @@ const EMOJI_PER_BTN = 0.36;       // each button's icon, in button heights (the 
 const PHONE_H = 844;              // if the phone's height can't be read
 
 export class HomeView extends View {
-  #macrosOn = true; // the prototype's default; hidden when tracking is off once Home has a controller
+  #macrosOn = true; // the prototype's default; hidden when tracking is off once HomeController is built
   #buttons = null;
   #logo = null;
   #onResize = () => this.#size();

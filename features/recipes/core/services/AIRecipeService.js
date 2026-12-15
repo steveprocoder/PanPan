@@ -1,13 +1,14 @@
-/* AIRecipeService «M» · diagram V2 · feature: recipes · status: stub */
+/* AIRecipeService «M» · diagram V4 · feature: recipes · status: stub */
 
 /**
  * MOCK when built (ARCHITECTURE.md section 2): fakes technology the app does not have yet.
+ * Diagram: (changed in V4)
  * Links on the diagram:
  *   - - > Recipe (dependency) structures ingredients and steps
  */
 export class AIRecipeService {
-  /** +generateRecipe(List<FoodFamily> families, RecipeFilter filter) Recipe */
-  generateRecipe(families, filter) {
+  /** +generateRecipe(List<FoodFamily> families, List<CookwareItem> cookware, RecipeFilter filter) Recipe */
+  generateRecipe(families, cookware, filter) {
     throw new Error('Not built yet: AIRecipeService.generateRecipe');
   }
 

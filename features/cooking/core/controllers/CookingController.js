@@ -1,7 +1,8 @@
-/* CookingController «C» · diagram V2 · feature: cooking · status: stub */
+/* CookingController «C» · diagram V4 · feature: cooking · status: stub */
 import { Controller } from '../../../../core/base/Controller.js';
 
 /**
+ * Diagram: (changed in V4)
  * Links on the diagram:
  *   ───> CookingSession (association) manages
  *   - - > InventoryController (dependency) deducts used ingredients
@@ -31,5 +32,10 @@ export class CookingController extends Controller {
   /** +completeSession(bool updateInventory) void */
   completeSession(updateInventory) {
     throw new Error('Not built yet: CookingController.completeSession');
+  }
+
+  /** +listModes() List<String> */
+  listModes() {
+    throw new Error('Not built yet: CookingController.listModes');
   }
 }

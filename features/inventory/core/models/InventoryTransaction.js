@@ -1,4 +1,4 @@
-/* InventoryTransaction «M» · diagram V2 · feature: inventory · status: built */
+/* InventoryTransaction «M» · diagram V4 · feature: inventory · status: built */
 import { Model } from '../../../../core/base/Model.js';
 import { InventoryTransactionSchema } from '../schema/inventory-transaction.schema.js';
 
@@ -6,12 +6,14 @@ import { InventoryTransactionSchema } from '../schema/inventory-transaction.sche
 const DESCRIPTION = { bin: 'Binned', plate: 'Ate', used: 'Used up', add: 'Added', edit: 'Changed' };
 
 /**
+ * Diagram: (changed in V4)
+ * Note on diagram: before keeps the batch as it was (amount, best-before date, opened, place), so undo can put it back.
  * Fields: InventoryTransactionSchema in ../schema/inventory-transaction.schema.js (a new field is one line there).
  * Links on the diagram:
  *   ───> FoodBatch [0..* to 1] (association) changes
  *
  * One change to the kitchen, kept so it can be undone: transactionType is 'bin', 'plate' (eaten), 'used', 'add' or 'edit'.
- * amount is how much changed, in the item's own measure. before (not on diagram V3, V4 candidate) keeps the batch as it was.
+ * amount is how much changed, in the item's own measure. before also keeps the itemId, so the history can show the food.
  * InventoryController.undo() puts the batch back, then calls reverse().
  */
 export class InventoryTransaction extends Model {

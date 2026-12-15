@@ -1,4 +1,4 @@
-/* InventoryController «C» · diagram V3 · feature: inventory · status: stub */
+/* InventoryController «C» · diagram V4 · feature: inventory · status: stub */
 import { Controller } from '../../../../core/base/Controller.js';
 import { repository } from '../../../../core/data/LocalRepository.js';
 import { NutritionService } from '../../../macros/index.js';
@@ -9,13 +9,14 @@ import { foodCardData } from '../../kinds/food/services/food-card-data.js';
 const USER_ID = 'user-1';
 
 /**
- * Diagram: (changed in V3)
+ * Diagram: (changed in V3 and V4)
  * Links on the diagram:
  *   ───> InventoryStore (association) manages
  *   - - > LocalRepository (dependency) loads and saves
  *   - - > UnitConversionService (dependency) validates amounts
  *   - - > FoodCatalogue (dependency) finds items
- * Not drawn on diagram V3 (V4 candidate): - - > NutritionService, for the macros on the food card.
+ *   - - > NutritionService (dependency) shows macros on the food card
+ *   - - > ExpiryEstimationService (dependency) shortens dates when food is opened
  *
  * One controller class for every inventory screen; each open screen has its own instance. The route's params say which
  * place it shows ({ place: 'kitchen' | 'fridge' | 'cupboard' }).
@@ -54,8 +55,8 @@ export class InventoryController extends Controller {
     return store;
   }
 
-  /** +addItem(String itemId, float amount, Date bestBefore) bool */
-  addItem(itemId, amount, bestBefore) {
+  /** +addItem(String itemId, float amount, Date bestBefore, String locationId, bool opened) bool */
+  addItem(itemId, amount, bestBefore, locationId, opened) {
     throw new Error('Not built yet: InventoryController.addItem');
   }
 
@@ -72,6 +73,11 @@ export class InventoryController extends Controller {
   /** +markUsedUp(String batchId) bool */
   markUsedUp(batchId) {
     throw new Error('Not built yet: InventoryController.markUsedUp');
+  }
+
+  /** +eatPortion(String batchId) bool */
+  eatPortion(batchId) {
+    throw new Error('Not built yet: InventoryController.eatPortion');
   }
 
   /** +consumeForRecipe(CookingSession session) bool */
