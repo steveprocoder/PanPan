@@ -39,7 +39,7 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 | FoodBatch | «M» | `features/inventory/kinds/food/models/FoodBatch.js` | V2 | built | schema `food-batch.schema.js`, collection `foodBatches`. Seed `kinds/food/data/foodBatches.seed.js` |
 | ExpiryEstimationService | «M» | `features/inventory/kinds/food/services/ExpiryEstimationService.js` | V2 | built | `adjustForOpened` has a second argument, `foodType`, not on V3 (V4 candidate) |
 | KitchenView | «V» | `features/inventory/kinds/food/views/KitchenView.js` | V2 | stub | Built: `showKitchen`, `showFoodCard`, `showCookBar` (Phase 2, Part A); `showHistory` is Part B. `showKitchen` has a second argument, `scene`, not on V3 (V4 candidate). Drawn with `views/parts/` |
-| InventoryView | «V» | `features/inventory/kinds/food/views/InventoryView.js` | V2 | stub |  |
+| FoodFormView | «V» | `features/inventory/kinds/food/views/FoodFormView.js` | V4 | stub | V4: renamed from InventoryView. Add or edit food (Phase 2, Part B) |
 | CookwareItem | «M» | `features/inventory/kinds/cookware/models/CookwareItem.js` | V3 | built | changed in V3; schema `cookware-item.schema.js`, collection `cookwareItems`. Seed `kinds/cookware/data/cookwareItems.seed.js` |
 | CookwareView | «V» | `features/inventory/kinds/cookware/views/CookwareView.js` | V3 | stub | new in V3 |
 

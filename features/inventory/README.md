@@ -11,7 +11,7 @@ My Kitchen, Fridge, Cupboard, Add or edit food (kind `food`) · My Inventory (ki
 | Where | Classes |
 |---|---|
 | `core/` | InventoryStore, StorageLocation, InventoryTransaction «M» · InventoryController «C» |
-| `kinds/food/` | FoodBatch, ExpiryEstimationService «M» · KitchenView, InventoryView «V» |
+| `kinds/food/` | FoodBatch, ExpiryEstimationService «M» · KitchenView, FoodFormView «V» |
 | `kinds/cookware/` | CookwareItem «M» · CookwareView «V» |
 
 ## Public API (`index.js`)

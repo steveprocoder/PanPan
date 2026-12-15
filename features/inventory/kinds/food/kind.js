@@ -2,7 +2,7 @@
 import { FoodBatch } from './models/FoodBatch.js';
 import { FoodBatchSchema } from './schema/food-batch.schema.js';
 import { KitchenView } from './views/KitchenView.js';
-import { InventoryView } from './views/InventoryView.js';
+import { FoodFormView } from './views/FoodFormView.js';
 import { InventoryController } from '../../core/controllers/InventoryController.js';
 
 /** The fridge and cupboard are see-through screens over the kitchen: no card shuffle, and the kitchen stays in the page */
@@ -14,7 +14,7 @@ export default {
   model: FoodBatch,
   schema: FoodBatchSchema,
   collection: FoodBatch.collection,
-  views: { KitchenView, InventoryView },
+  views: { KitchenView, FoodFormView },
   routes: [ // Phase 2, Part B adds Add or edit food
     { name: 'kitchen', view: KitchenView, controller: InventoryController, params: { place: 'kitchen' } },
     { name: 'fridge', view: KitchenView, controller: InventoryController, params: { place: 'fridge' }, ...OVER_KITCHEN },

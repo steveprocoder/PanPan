@@ -22,7 +22,7 @@ Every screen in the prototype (`_reference/prototype/`), the view on the class d
 | 9 | Old receipts | `receipts` | **NO VIEW ON DIAGRAM** | ocr/receipt | 3 | a list of past receipts; `LocalRepository.loadReceipts()` exists, but no view shows a list. Closest: ReceiptReviewView |
 | 10 | Receipt summary | `receipt` | ReceiptReviewView | ocr/receipt | 3 | |
 | 11 | Recipe ideas | `recipes` | RecipeSuggestionView | recipes | 5 | "Make something up" uses the `ai-generated` source (Phase 7) |
-| 12 | My Inventory | `inventory` | CookwareView | inventory/cookware | 2 | the cookware you own (not InventoryView) |
+| 12 | My Inventory | `inventory` | CookwareView | inventory/cookware | 2 | the cookware you own (not FoodFormView) |
 | 13 | Settings | `settings` | SettingsView | settings | 4 | the daily goals inside it are MacroGoalView (macros, Phase 6) |
 | 14 | Recipe | `recipe` | RecipeDetailView | recipes | 5 | |
 | 15 | How to cook | `cookhow` | **NO VIEW ON DIAGRAM** | cooking | 5 | picks the mode (AR or phone). Closest: `ReelImportView.showCookOptions`, RecipeDetailView |
@@ -34,7 +34,7 @@ Every screen in the prototype (`_reference/prototype/`), the view on the class d
 | 21 | Meal done | `meal` | CookingView | cooking/phone | 6 | `showCompletion`, `showLogMealPrompt`; logs through MacroController |
 | 22 | Use soon | `expiring` | ExpiryAlertView | expiry | 4 | |
 | 23 | Check recipe | `draft` | ReelImportView | recipes/reel-import | 7 | `showRecipeEditor`, `showMissingQuantityPrompt` |
-| 24 | Add or edit food | `foodedit` | InventoryView | inventory/food | 2 | `showAddItemForm`, `showEditForm` |
+| 24 | Add or edit food | `foodedit` | FoodFormView | inventory/food | 2 | `showAddItemForm`, `showEditForm` |
 | 25 | Coming soon | `soon` | **NO VIEW ON DIAGRAM** | none | none | a placeholder screen |
 
 ## Intro screens (`Intro.dc.html`, 5)

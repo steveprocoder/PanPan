@@ -4,15 +4,15 @@
 
 ## Screens
 
-My Kitchen, Fridge, Cupboard (KitchenView, with `views/parts/` for the cupboard, fridge and food card) · Add or edit food (InventoryView).
+My Kitchen, Fridge, Cupboard (KitchenView, with `views/parts/` for the cupboard, fridge and food card) · Add or edit food (FoodFormView).
 
 ## Diagram classes
 
-FoodBatch, ExpiryEstimationService «M» · KitchenView, InventoryView «V». Its controller is the master's InventoryController.
+FoodBatch, ExpiryEstimationService «M» · KitchenView, FoodFormView «V». Its controller is the master's InventoryController.
 
 ## Plug-in object (`kind.js`)
 
-`id: 'food'`, `icon: 'apple'`, `model: FoodBatch`, `schema: FoodBatchSchema`, `collection: 'foodBatches'`, `views: { KitchenView, InventoryView }`, `routes`: `kitchen`, `fridge`, `cupboard` (all KitchenView with InventoryController, each with its own `{ place }`), `collections: { foodBatches }`.
+`id: 'food'`, `icon: 'apple'`, `model: FoodBatch`, `schema: FoodBatchSchema`, `collection: 'foodBatches'`, `views: { KitchenView, FoodFormView }`, `routes`: `kitchen`, `fridge`, `cupboard` (all KitchenView with InventoryController, each with its own `{ place }`), `collections: { foodBatches }`.
 
 ## How the screens fit together
 
@@ -40,4 +40,4 @@ Add one line to `schema/food-batch.schema.js`. Set `card: true` to show it on th
 
 ## Status
 
-Phase 2, Part A: FoodBatch, ExpiryEstimationService and the three kitchen screens work (food card, picks, pick bar). Part B: the bin, plate and history, Edit mode, and Add or edit food (InventoryView is still a stub). Cook opens What Do I Cook? in Phase 5.
+Phase 2, Part A: FoodBatch, ExpiryEstimationService and the three kitchen screens work (food card, picks, pick bar). Part B: the bin, plate and history, Edit mode, and Add or edit food (FoodFormView is still a stub). Cook opens What Do I Cook? in Phase 5.
