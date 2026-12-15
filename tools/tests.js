@@ -23,6 +23,8 @@ export default [
   '../features/ocr/core/tests/scanner-contract.test.js',
   '../features/ocr/core/tests/ocr-engine.test.js',
   '../features/ocr/scanners/receipt/tests/receipt-models.test.js',
+  '../features/ocr/scanners/receipt/tests/ReceiptController.test.js',
+  '../features/ocr/scanners/receipt/tests/receipt-screens.test.js',
   '../features/recipes/core/tests/source-contract.test.js',
   '../features/cooking/core/tests/mode-contract.test.js',
 ];
