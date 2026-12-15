@@ -18,6 +18,7 @@ import { h } from './dom.js';
  * --duration-move + 40ms, as the prototype's timer), only the top screen stays in the page, with the one below it
  * when the top route says keepBelow. A screen left in the page below another is inert.
  * After back(), the controller of the screen on top again gets resume().
+ * go(name, params, { replace, below }) can take the current screen's place and put screens under the new one (see go()).
  * No shuffle for the first screen, a route with transition: 'none', or reduced motion
  * (prefers-reduced-motion, or data-motion="reduced" on .pp-phone or above it).
  */
@@ -61,26 +62,45 @@ export class Router {
   /**
    * Open a screen on top of the current one. Waits for the controller's enter(params) before the shuffle starts.
    * Resolves true, or false if it was ignored because another change is still running.
+   * options (both optional, for a screen that takes the place of the one it was opened from):
+   *   replace  true to take the current screen off the stack, so Back doesn't return to it (it is closed after the shuffle)
+   *   below    screens [{ name, params }] to put on the stack under the new one, bottom first, each entered as usual. Back from the
+   *            new screen lands on the last of them. A receipt scan uses both: [home, scan-receipt] becomes [home, receipts, receipt].
+   * One shuffle runs, from the screen that was on top to the new one.
    */
-  async go(name, params = {}) {
-    const route = this.#routes.get(name);
-    if (!route) throw new Error(`No screen called '${name}'`);
+  async go(name, params = {}, { replace = false, below = [] } = {}) {
+    if (!this.#routes.has(name)) throw new Error(`No screen called '${name}'`);
+    for (const under of below) if (!this.#routes.has(under.name)) throw new Error(`No screen called '${under.name}'`);
     if (!this.#root) throw new Error('Router is not mounted');
     if (this.#busy) return false;
     this.#busy = true;
     try {
-      const controller = route.controller ? new route.controller() : null;
-      const view = new route.view(controller);
-      controller?.attach(view);
-      const door = h('div', { class: 'pp-door', 'data-door': 'n' }, h('div', { class: 'pp-door-face' }), view.render());
-      await controller?.enter({ ...route.params, ...params });
+      const unders = [];
+      for (const { name: underName, params: underParams = {} } of below) unders.push(await this.#open(underName, underParams));
+      const entry = await this.#open(name, params);
       const from = this.#stack.at(-1) ?? null;
-      this.#stack.push({ name, route, view, controller, door });
-      await this.#change(from?.door ?? null, door, true, route);
+      const replaced = replace && from ? this.#stack.pop() : null;
+      this.#stack.push(...unders, entry);
+      await this.#change(from?.door ?? null, entry.door, true, entry.route);
+      if (replaced) {
+        replaced.controller?.leave();
+        replaced.view.destroy();
+      }
       return true;
     } finally {
       this.#busy = false;
     }
+  }
+
+  /** A screen made and entered, not yet on the stack: its controller and view, and the door it sits in. */
+  async #open(name, params) {
+    const route = this.#routes.get(name);
+    const controller = route.controller ? new route.controller() : null;
+    const view = new route.view(controller);
+    controller?.attach(view);
+    const door = h('div', { class: 'pp-door', 'data-door': 'n' }, h('div', { class: 'pp-door-face' }), view.render());
+    await controller?.enter({ ...route.params, ...params });
+    return { name, route, view, controller, door };
   }
 
   /** Close the top screen. Resolves false when there is nothing to go back to, or another change is still running. */

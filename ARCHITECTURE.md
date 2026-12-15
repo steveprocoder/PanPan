@@ -207,6 +207,8 @@ View  ──user action──>  Controller  ──calls──>  Models and servi
   - `params` are given to every visit, under the ones passed to `go()`. The `kitchen`, `fridge` and `cupboard` routes share KitchenView and InventoryController, each with its own `{ place }`.
   - `keepBelow: true` leaves the screen below in the page, behind this one and `inert`. The fridge and cupboard are see-through, so the kitchen shows behind them. The router takes it away again as soon as the screen on top doesn't keep it.
   - After `back()`, the router calls `resume()` on the controller of the screen that is on top again, so it can show what changed.
+  - `go(name, params, { replace, below })`: `replace: true` takes the current screen off the stack, so Back doesn't return to it (the router closes it after the shuffle; a scan screen stops its camera there). `below: [{ name, params }]` puts screens under the new one, bottom first, each entered as usual. One shuffle runs. A receipt scan uses both: `[home, scan-receipt]` becomes `[home, receipts, receipt]`, so Back from the new receipt lands on Old receipts (which gets `resume()`), and Back again on Home.
+  - `index.html?start=<route>` opens that route on top of Home at start-up (the prototype's `startScreen`), for screens nothing opens yet. The other query parameters go to the screen as its params (`?start=scan-label&mode=food`).
 - **Navigation alone.** A view may call `router.go()` and `router.back()` itself when the step reads and changes no data (CLAUDE.md rule 2).
 
 ### Imports (enforced by tools/design-check.html)

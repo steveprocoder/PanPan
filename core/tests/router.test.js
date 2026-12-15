@@ -198,3 +198,67 @@ export async function leavingAKeepBelowScreenForANormalOneAndBack() {
     deepEqual(router.stack, ['base']);
   }
 }
+
+export async function replaceTakesTheCurrentScreenOffTheStack() {
+  for (const reduced of [true, false]) {
+    log.length = 0;
+    const { router, phone } = setUp({ reduced });
+    await router.go('base');
+    await router.go('a');
+    const old = phone.lastChild;
+    equal(await router.go('c', {}, { replace: true }), true);
+    deepEqual(router.stack, ['base', 'c'], 'c took the place of a');
+    equal(phone.children.length, 1);
+    assert(!phone.contains(old), 'the replaced screen left the page');
+    equal(await router.back(), true);
+    deepEqual(router.stack, ['base'], 'back goes past the replaced screen');
+  }
+}
+
+export async function replaceClosesTheReplacedScreen() {
+  log.length = 0;
+  const { router } = setUp({ reduced: true });
+  await router.go('base');
+  await router.go('b', { n: 1 });
+  log.length = 0;
+  await router.go('c', {}, { replace: true });
+  deepEqual(log, ['leave'], 'the replaced controller is told (a camera stops there)');
+}
+
+export async function belowPutsScreensUnderTheNewOneAndBackLandsOnThem() {
+  for (const reduced of [true, false]) {
+    log.length = 0;
+    const { router, phone } = setUp({ reduced });
+    await router.go('a');
+    await router.go('c');
+    await router.go('base', { name: 'new' }, { replace: true, below: [{ name: 'base', params: { name: 'under' } }] });
+    deepEqual(router.stack, ['a', 'base', 'base'], '[a, c] became [a, under, new]');
+    equal(phone.children.length, 1, 'only the top one is in the page');
+    assert(log.indexOf('enter {"name":"under","size":1}') < log.indexOf('enter {"name":"new","size":1}'), 'the one below is entered first');
+    log.length = 0;
+    await router.back();
+    deepEqual(log, ['leave new', 'resume under'], 'back lands on the one below, which can show what changed');
+    deepEqual(router.stack, ['a', 'base']);
+    equal(phone.children.length, 1);
+    await router.back();
+    deepEqual(router.stack, ['a'], 'then on where it was opened from');
+  }
+}
+
+export async function belowWithoutReplaceStacksOnTopOfTheCurrentScreen() {
+  const { router } = setUp({ reduced: true });
+  await router.go('a');
+  await router.go('c', {}, { below: [{ name: 'b', params: { n: 2 } }] });
+  deepEqual(router.stack, ['a', 'b', 'c']);
+}
+
+export async function replaceAndBelowAreIgnoredWhileAScreenChangesAndRefuseUnknownScreens() {
+  const { router } = setUp();
+  await router.go('a');
+  const first = router.go('b', { n: 1 });
+  equal(await router.go('c', {}, { replace: true, below: [{ name: 'a' }] }), false, 'busy: ignored');
+  await first;
+  deepEqual(router.stack, ['a', 'b'], 'nothing changed');
+  await rejects(() => router.go('c', {}, { below: [{ name: 'nowhere' }] }), 'an unknown screen below is refused');
+  deepEqual(router.stack, ['a', 'b']);
+}
