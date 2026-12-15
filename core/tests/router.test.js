@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · tests for core/router.js: the screen stack, go and back, unknown screens, taps during a shuffle, the shuffle classes and reduced motion (needs a page: runs in the browser, or in Node with a DOM) */
+/* Helper, not on class diagram · tests for core/router.js: the screen stack, go and back, unknown screens, taps during a shuffle, the shuffle classes, reduced motion, route params, resume() and keepBelow (needs a page: runs in the browser, or in Node with a DOM) */
 import { Router } from '../router.js';
 import { View } from '../base/View.js';
 import { Controller } from '../base/Controller.js';
@@ -23,12 +23,26 @@ class SlowController extends Controller {
     log.push('leave');
   }
 }
+class LogController extends Controller {
+  enter(params) {
+    this.name = params.name ?? '?';
+    log.push('enter ' + JSON.stringify(params));
+  }
+  resume() {
+    log.push('resume ' + this.name);
+  }
+  leave() {
+    log.push('leave ' + this.name);
+  }
+}
 
 const ROUTES = [
   { name: 'a', view: AView },
   { name: 'b', view: BView, controller: SlowController },
   { name: 'c', view: AView },
   { name: 'zoom', view: BView, transition: 'none' },
+  { name: 'base', view: AView, controller: LogController, params: { name: 'base', size: 1 } },
+  { name: 'over', view: BView, controller: LogController, params: { name: 'over' }, transition: 'none', keepBelow: true },
 ];
 
 /** A router on its own phone, so tests don't touch the app's. */
@@ -131,4 +145,56 @@ export async function aRouteCanTurnTheShuffleOff() {
   equal(phone.querySelectorAll('[class*="is-card-"]').length, 0, "transition: 'none'");
   await going;
   equal(router.current, 'zoom');
+}
+
+export async function routeParamsSitUnderTheOnesGiven() {
+  log.length = 0;
+  const { router } = setUp({ reduced: true });
+  await router.go('base');
+  await router.go('base', { size: 2, extra: true });
+  deepEqual(log, ['enter {"name":"base","size":1}', 'enter {"name":"base","size":2,"extra":true}']);
+}
+
+export async function backResumesTheScreenBelow() {
+  log.length = 0;
+  const { router } = setUp({ reduced: true });
+  await router.go('base');
+  await router.go('over');
+  log.length = 0;
+  await router.back();
+  deepEqual(log, ['leave over', 'resume base'], 'the closing screen leaves first');
+  await router.go('a');
+  await router.go('c');
+  equal(await router.back(), true, 'a screen without a controller is fine');
+}
+
+export async function keepBelowLeavesTheScreenBelowInThePage() {
+  const { router, phone } = setUp();
+  await router.go('base');
+  const below = phone.firstChild;
+  await router.go('over');
+  equal(phone.children.length, 2);
+  assert(phone.firstChild === below, 'the screen below is still there, underneath');
+  assert(below.hasAttribute('inert'), 'and takes no taps or focus');
+  assert(!phone.lastChild.hasAttribute('inert'), 'the top one does');
+  await router.back();
+  equal(phone.children.length, 1, 'back only takes the top one away');
+  assert(phone.firstChild === below && !below.hasAttribute('inert'), 'the screen below works again');
+}
+
+export async function leavingAKeepBelowScreenForANormalOneAndBack() {
+  for (const reduced of [true, false]) {
+    const { router, phone } = setUp({ reduced });
+    await router.go('base');
+    await router.go('over');
+    const [below, over] = phone.children;
+    await router.go('a');
+    equal(phone.children.length, 1, 'a normal screen stands alone');
+    await router.back();
+    equal(phone.children.length, 2, 'both are back');
+    assert(phone.children[0] === below && phone.children[1] === over, 'in the same order');
+    await router.back();
+    equal(phone.children.length, 1);
+    deepEqual(router.stack, ['base']);
+  }
 }

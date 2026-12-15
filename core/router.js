@@ -1,18 +1,23 @@
 /* Helper, not on class diagram · the screen stack: go(name) opens a screen and back() returns to the one before, with the prototype's card shuffle between them */
-import { h, clear } from './dom.js';
+import { h } from './dom.js';
 
 /**
- * A route is { name, view, controller, transition }:
+ * A route is { name, view, controller, params, transition, keepBelow }:
  *   view        a View class
  *   controller  a Controller class (optional)
+ *   params      params every visit to this screen gets, under the ones passed to go() (so three routes can share one view
+ *               and controller: kitchen, fridge and cupboard each give their own place)
  *   transition  'none' to skip the card shuffle for this screen (the kitchen to fridge zoom does its own)
+ *   keepBelow   true to leave the screen below in the page, behind this one (the kitchen behind the see-through fridge)
  * Features list their routes in index.js; app.js registers them all.
  *
  * Each screen sits in a door, as in the prototype: .pp-door[data-door] > .pp-door-face + the view's element.
  * Card shuffle (panpan.css section 8): forward, the leaving door gets .is-card-out and the new one .is-card-up;
  * back, the leaving door gets .is-card-down and the returning one .is-card-back. While they move, both doors are
  * data-door="y" and inert, and go() and back() do nothing (taps are ignored). When the animation ends (or after
- * --duration-move + 40ms, as the prototype's timer), only the top screen stays in the page.
+ * --duration-move + 40ms, as the prototype's timer), only the top screen stays in the page, with the one below it
+ * when the top route says keepBelow. A screen left in the page below another is inert.
+ * After back(), the controller of the screen on top again gets resume().
  * No shuffle for the first screen, a route with transition: 'none', or reduced motion
  * (prefers-reduced-motion, or data-motion="reduced" on .pp-phone or above it).
  */
@@ -68,7 +73,7 @@ export class Router {
       const view = new route.view(controller);
       controller?.attach(view);
       const door = h('div', { class: 'pp-door', 'data-door': 'n' }, h('div', { class: 'pp-door-face' }), view.render());
-      await controller?.enter(params);
+      await controller?.enter({ ...route.params, ...params });
       const from = this.#stack.at(-1) ?? null;
       this.#stack.push({ name, route, view, controller, door });
       await this.#change(from?.door ?? null, door, true, route);
@@ -88,34 +93,51 @@ export class Router {
       await this.#change(leaving.door, returning.door, false, leaving.route);
       leaving.controller?.leave();
       leaving.view.destroy();
+      await returning.controller?.resume?.();
       return true;
     } finally {
       this.#busy = false;
     }
   }
 
+  /** The doors that belong in the page now, bottom first: the top screen, and the ones below it while each says keepBelow. */
+  #shown() {
+    let i = this.#stack.length - 1;
+    while (i > 0 && this.#stack[i].route.keepBelow) i -= 1;
+    return this.#stack.slice(i).map((entry) => entry.door);
+  }
+
+  /** Leave only the doors that belong in the page, in order, without moving one already there (that would restart its CSS motion). */
+  #settle() {
+    const shown = this.#shown();
+    for (const child of [...this.#root.children]) if (!shown.includes(child)) child.remove();
+    shown.forEach((door, i) => {
+      if (this.#root.children[i] !== door) this.#root.insertBefore(door, this.#root.children[i] ?? null);
+      door.toggleAttribute('inert', i < shown.length - 1);
+    });
+  }
+
   /** Swap the leaving door for the arriving one, with the card shuffle unless it is off. */
   async #change(leaving, arriving, forward, route) {
     const root = this.#root;
     if (!leaving || route.transition === 'none' || this.#reduced()) {
-      clear(root);
-      root.append(arriving);
+      this.#settle();
       return;
     }
     const moves = forward ? [[leaving, 'is-card-out'], [arriving, 'is-card-up']] : [[leaving, 'is-card-down'], [arriving, 'is-card-back']];
-    root.append(arriving);
+    root.append(...(forward ? [] : this.#shown().filter((door) => door !== arriving)), arriving);
     for (const [door, name] of moves) {
       door.dataset.door = 'y';
       door.classList.add(name);
       door.setAttribute('inert', '');
     }
     await this.#animationEnd(arriving);
-    leaving.remove();
     for (const [door, name] of moves) {
       door.dataset.door = 'n';
       door.classList.remove(name);
       door.removeAttribute('inert');
     }
+    this.#settle();
   }
 
   /** Resolves when the door's own animation ends, or after --duration-move + 40ms if that never comes. */
