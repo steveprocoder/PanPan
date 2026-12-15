@@ -12,20 +12,25 @@ MacroValues, MacroGoal, MealLogEntry, NutritionLog, DailyMacroSummary, Nutrition
 
 ## Public API (`index.js`)
 
+- `NutritionService`: `forFood(item, grams)` gives a MacroEstimate (its other methods come in Phase 6)
 - `routes`: empty until Phase 6
-- `collections`: empty until seed data is ported
+- `collections`: empty until Phase 6
 
 ## Collections owned
 
-`macroValues`, `macroGoals`, `mealLogEntries`, `nutritionLogs`, `dailyMacroSummaries`, `nutritionProfiles`, `macroEstimates`. No seed files yet (Phase 6 ports `MACRO_100`, `GOALS` and `seedLog`).
+`macroValues`, `macroGoals`, `mealLogEntries`, `nutritionLogs`, `dailyMacroSummaries`, `nutritionProfiles`, `macroEstimates`. No seed files yet (Phase 6 ports `GOALS` and `seedLog`). `nutritionProfiles` never gets one: profiles come from the nutrition source.
+
+## Nutrition source
+
+NutritionDatabase asks one source, named in `services/nutrition-config.js`. Today that is `sample`: `data/nutrition-sample.js` holds values per 100 g for every seeded food, found by `profileId`. They were worked out once in the prototype's order: `MACRO_100` for the item, then for its family, then `MACRO_TYPE` for its food type, then 100 kcal, 3 g protein, 15 g carbs and 3 g fat. To add a real source, follow `services/nutrition-source-contract.js` (ARCHITECTURE.md section 4).
 
 ## Events
 
-None yet.
+None yet. Phase 6 listens for `inventory:food-eaten` and `inventory:undone`.
 
 ## Mocks
 
-None marked in ARCHITECTURE.md. The prototype's `MOCKS` lists "Food database values", which NutritionDatabase will stand in for (see the Phase 0 report).
+None. The nutrition values are sample data, not a mock.
 
 ## How to add a datapoint
 
@@ -33,4 +38,4 @@ Add one line to the model's schema (for example `schema/meal-log-entry.schema.js
 
 ## Status
 
-Phase 0: every class is a stub.
+Phase 2 built the nutrition seam for the food card: MacroValues, NutritionProfile, MacroEstimate, NutritionDatabase and `NutritionService.forFood`. Everything else is a stub until Phase 6.

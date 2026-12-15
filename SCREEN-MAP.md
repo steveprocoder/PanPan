@@ -5,16 +5,16 @@ Every screen in the prototype (`_reference/prototype/`), the view on the class d
 - **Screen** is the prototype's `data-screen-label`; **key** is its screen name in `prototype-logic.js` (`SCREENS`).
 - A screen with no view on the class diagram is flagged **NO VIEW ON DIAGRAM**. It is not built until the team adds a view to the diagram (CLAUDE.md rule 15).
 - **Key** is also the route name: `router.go('kitchen')` opens My Kitchen once it is built (Home's buttons use these keys).
-- Status today: Home is built (Phase 1). Every other view is a stub.
+- Status today: Home is built (Phase 1), and My Kitchen, Fridge and Cupboard (Phase 2, Part A). Every other view is a stub.
 
 ## App screens (`PanPan Prototype.dc.html`, 25)
 
 | # | Screen | Key | View | Feature | Phase | Notes |
 |---|---|---|---|---|---|---|
 | 1 | Home | `home` | HomeView | home | 1 | **built** (Phase 1): navigation; the chip strip and list bubble come with their data (Phases 4 to 7) |
-| 2 | My Kitchen | `kitchen` | KitchenView | inventory/food | 2 | |
-| 3 | Fridge | `fridge` | KitchenView | inventory/food | 2 | zooms out of the kitchen; drawn with `views/parts/` |
-| 4 | Cupboard | `cupboard` | KitchenView | inventory/food | 2 | zooms out of the kitchen; drawn with `views/parts/` |
+| 2 | My Kitchen | `kitchen` | KitchenView | inventory/food | 2 | **built** (Part A): the scene, food card, picks and pick bar; the bin, plate and history are drawn and work in Part B |
+| 3 | Fridge | `fridge` | KitchenView | inventory/food | 2 | **built** (Part A): zooms out of the kitchen, which stays behind it; drawn with `views/parts/`. Bin, plate, Edit and + work in Part B |
+| 4 | Cupboard | `cupboard` | KitchenView | inventory/food | 2 | **built** (Part A): as Fridge |
 | 5 | Shopping Day | `shopping` | ShoppingListView | shopping | 4 | picking what to buy: `showSuggestions` |
 | 6 | My List | `list` | ShoppingListView | shopping | 4 | the list itself: `showList`, `showGroupedEntries`, `showBasketProgress` |
 | 7 | Scan Receipt | `scan` | ReceiptScanView | ocr/receipt | 3 | the same screen in label or food mode ("Scan label", "Scan food") is LabelScanView (ocr/nutrition-label), extends ScanView |

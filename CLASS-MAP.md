@@ -12,7 +12,7 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| LocalRepository | «M» | `core/data/LocalRepository.js` | V3 | stub | changed in V3; async. Built: `loadUserProfile`, `saveUserProfile` (Phase 1). Private helpers: `#registry()`, `#modelOf(collection)`, `#load(collection, id)`, `#save(collection, model)`. Exports the app's one instance, `repository` |
+| LocalRepository | «M» | `core/data/LocalRepository.js` | V3 | stub | changed in V3; async. Built: `loadUserProfile`, `saveUserProfile` (Phase 1); `loadInventory`, `saveInventory`, `saveTransaction`, and `loadCatalogue`, `loadStorageLocations`, `saveStorageLocation`, which are not on V3 (V4 candidates) (Phase 2). Private helpers: `#registry()`, `#modelOf(collection)`, `#load(collection, id)`, `#list(collection)`, `#check(collection, model)`, `#save(collection, model)`. Exports the app's one instance, `repository` |
 | DataSource | «M» | `core/data/DataSource.js` | V3 | built | «interface»; new in V3; async. Its methods throw "DataSource is an interface" |
 | HardcodedDataSource | «M» | `core/data/sources/HardcodedDataSource.js` | V3 | built | new in V3; implements DataSource; async. Seeds from the collection registry; copies records in and out |
 
@@ -20,10 +20,10 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| FoodFamily | «M» | `shared/catalogue/models/FoodFamily.js` | V2 | stub | schema `food-family.schema.js`, collection `foodFamilies` |
-| FoodItem | «M» | `shared/catalogue/models/FoodItem.js` | V2 | stub | schema `food-item.schema.js`, collection `foodItems` |
-| FoodCatalogue | «M» | `shared/catalogue/services/FoodCatalogue.js` | V2 | stub |  |
-| UnitConversionService | «M» | `shared/catalogue/services/UnitConversionService.js` | V2 | stub |  |
+| FoodFamily | «M» | `shared/catalogue/models/FoodFamily.js` | V2 | built | schema `food-family.schema.js`, collection `foodFamilies`. Seed `shared/catalogue/data/foodFamilies.seed.js`. Its items are held in memory (`items`) |
+| FoodItem | «M» | `shared/catalogue/models/FoodItem.js` | V2 | built | schema `food-item.schema.js`, collection `foodItems`. Seed `shared/catalogue/data/foodItems.seed.js` |
+| FoodCatalogue | «M» | `shared/catalogue/services/FoodCatalogue.js` | V2 | built | built by `LocalRepository.loadCatalogue()`; `search` is the prototype's `suggestFoods` (no meal prep, no item twice) |
+| UnitConversionService | «M» | `shared/catalogue/services/UnitConversionService.js` | V2 | built |  |
 | FoodMatchingService | «M» | `shared/catalogue/services/FoodMatchingService.js` | V2 | stub |  |
 | UserProfile | «M» | `shared/user/models/UserProfile.js` | V3 | stub | changed in V3; schema `user-profile.schema.js`, collection `userProfiles` (seed `shared/user/data/userProfiles.seed.js`). Built: `updatePreference` (Phase 1) |
 | NotificationService | «M» | `shared/notifications/services/NotificationService.js` | V2 | stub | MOCK when built |
@@ -32,15 +32,15 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| InventoryStore | «M» | `features/inventory/core/models/InventoryStore.js` | V2 | stub | schema `inventory-store.schema.js`, collection `inventoryStores` |
-| StorageLocation | «M» | `features/inventory/core/models/StorageLocation.js` | V2 | stub | schema `storage-location.schema.js`, collection `storageLocations` |
-| InventoryTransaction | «M» | `features/inventory/core/models/InventoryTransaction.js` | V2 | stub | schema `inventory-transaction.schema.js`, collection `inventoryTransactions` |
-| InventoryController | «C» | `features/inventory/core/controllers/InventoryController.js` | V3 | stub | changed in V3 |
-| FoodBatch | «M» | `features/inventory/kinds/food/models/FoodBatch.js` | V2 | stub | schema `food-batch.schema.js`, collection `foodBatches` |
-| ExpiryEstimationService | «M» | `features/inventory/kinds/food/services/ExpiryEstimationService.js` | V2 | stub |  |
-| KitchenView | «V» | `features/inventory/kinds/food/views/KitchenView.js` | V2 | stub |  |
+| InventoryStore | «M» | `features/inventory/core/models/InventoryStore.js` | V2 | built | schema `inventory-store.schema.js`, collection `inventoryStores`. Seed `core/data/inventoryStores.seed.js`. Runtime fields `batches`, `transactions`, `cookware`, `catalogue`; uses FoodCatalogue, which is not on V3 (V4 candidate) |
+| StorageLocation | «M» | `features/inventory/core/models/StorageLocation.js` | V2 | built | schema `storage-location.schema.js`, collection `storageLocations`. Seed `core/data/storageLocations.seed.js` |
+| InventoryTransaction | «M» | `features/inventory/core/models/InventoryTransaction.js` | V2 | built | schema `inventory-transaction.schema.js`, collection `inventoryTransactions`. Schema line `before` is not on V3 (V4 candidate). Seed `core/data/inventoryTransactions.seed.js` (empty) |
+| InventoryController | «C» | `features/inventory/core/controllers/InventoryController.js` | V3 | stub | changed in V3. Built: `loadInventory` (Phase 2, Part A), with the scene KitchenView draws. Uses NutritionService through the macros feature, which is not on V3 (V4 candidate) |
+| FoodBatch | «M» | `features/inventory/kinds/food/models/FoodBatch.js` | V2 | built | schema `food-batch.schema.js`, collection `foodBatches`. Seed `kinds/food/data/foodBatches.seed.js` |
+| ExpiryEstimationService | «M» | `features/inventory/kinds/food/services/ExpiryEstimationService.js` | V2 | built | `adjustForOpened` has a second argument, `foodType`, not on V3 (V4 candidate) |
+| KitchenView | «V» | `features/inventory/kinds/food/views/KitchenView.js` | V2 | stub | Built: `showKitchen`, `showFoodCard`, `showCookBar` (Phase 2, Part A); `showHistory` is Part B. `showKitchen` has a second argument, `scene`, not on V3 (V4 candidate). Drawn with `views/parts/` |
 | InventoryView | «V» | `features/inventory/kinds/food/views/InventoryView.js` | V2 | stub |  |
-| CookwareItem | «M» | `features/inventory/kinds/cookware/models/CookwareItem.js` | V3 | stub | changed in V3; schema `cookware-item.schema.js`, collection `cookwareItems` |
+| CookwareItem | «M» | `features/inventory/kinds/cookware/models/CookwareItem.js` | V3 | built | changed in V3; schema `cookware-item.schema.js`, collection `cookwareItems`. Seed `kinds/cookware/data/cookwareItems.seed.js` |
 | CookwareView | «V» | `features/inventory/kinds/cookware/views/CookwareView.js` | V3 | stub | new in V3 |
 
 ### OCR master (`features/ocr/`)
@@ -123,15 +123,15 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| MacroValues | «M» | `features/macros/models/MacroValues.js` | V2 | stub | schema `macro-values.schema.js`, collection `macroValues` |
+| MacroValues | «M» | `features/macros/models/MacroValues.js` | V2 | built | schema `macro-values.schema.js`, collection `macroValues` |
 | MacroGoal | «M» | `features/macros/models/MacroGoal.js` | V2 | stub | schema `macro-goal.schema.js`, collection `macroGoals`; validate() must call super.validate() first (Phase 6) |
 | MealLogEntry | «M» | `features/macros/models/MealLogEntry.js` | V2 | stub | schema `meal-log-entry.schema.js`, collection `mealLogEntries` |
 | NutritionLog | «M» | `features/macros/models/NutritionLog.js` | V2 | stub | schema `nutrition-log.schema.js`, collection `nutritionLogs` |
 | DailyMacroSummary | «M» | `features/macros/models/DailyMacroSummary.js` | V2 | stub | schema `daily-macro-summary.schema.js`, collection `dailyMacroSummaries` |
-| NutritionProfile | «M» | `features/macros/models/NutritionProfile.js` | V2 | stub | schema `nutrition-profile.schema.js`, collection `nutritionProfiles` |
-| MacroEstimate | «M» | `features/macros/models/MacroEstimate.js` | V2 | stub | schema `macro-estimate.schema.js`, collection `macroEstimates` |
-| NutritionService | «M» | `features/macros/services/NutritionService.js` | V2 | stub |  |
-| NutritionDatabase | «M» | `features/macros/services/NutritionDatabase.js` | V2 | stub | sample nutrition data, not a mock technology; built in Phase 6 |
+| NutritionProfile | «M» | `features/macros/models/NutritionProfile.js` | V2 | built | schema `nutrition-profile.schema.js`, collection `nutritionProfiles`. Its records come from the nutrition source, so it has no seed file |
+| MacroEstimate | «M» | `features/macros/models/MacroEstimate.js` | V2 | built | schema `macro-estimate.schema.js`, collection `macroEstimates` |
+| NutritionService | «M» | `features/macros/services/NutritionService.js` | V2 | stub | Built: `forFood` (Phase 2). The rest are Phase 6 |
+| NutritionDatabase | «M» | `features/macros/services/NutritionDatabase.js` | V2 | built | asks the source named in `nutrition-config.js`: sample data, not a mock |
 | MacroController | «C» | `features/macros/controllers/MacroController.js` | V2 | stub |  |
 | MacroDashboardView | «V» | `features/macros/views/MacroDashboardView.js` | V2 | stub |  |
 | MealLogView | «V» | `features/macros/views/MealLogView.js` | V2 | stub |  |
@@ -161,29 +161,53 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `index.html` | The app page: loads the two CSS files and `core/app.js`; holds the `.pp-phone` frame on the `.pp-shell` desk; `?device=se` for the iPhone SE size | working |
 | `core/app.js` | Boots the app: marks `?device=se`, mounts the router, registers every feature's routes, loads the seeds, opens Home | working |
 | `core/feature-registry.js` | Every feature, one import line each; `collections`: shared/'s and every feature's, merged | working |
-| `shared/collections.js` | The collections shared/ owns (`userProfiles`), as `{ model, seed }` | working |
+| `shared/collections.js` | The collections shared/ owns (`userProfiles`, `foodFamilies`, `foodItems`), as `{ model, seed }` | working |
 | `shared/user/data/userProfiles.seed.js` | Seed: the demo user with the prototype's default settings | working |
 | `shared/user/tests/UserProfile.test.js` | Tests for `UserProfile.updatePreference` | working |
-| `core/router.js` | Screen stack: async `go(name, params)` and `back()`, with the card shuffle; ignores taps during a change | working |
+| `shared/catalogue/data/foodFamilies.seed.js` | Seed: 82 food families, from the prototype's FAM, one-item families and icon families | working |
+| `shared/catalogue/data/foodItems.seed.js` | Seed: their 104 items | working |
+| `shared/catalogue/tests/catalogue.test.js` | Tests for the catalogue, conversions and search, and that every seeded food hangs together | working |
+| `core/router.js` | Screen stack: async `go(name, params)` and `back()`, with the card shuffle; ignores taps during a change. A route may set `params` and `keepBelow`; after `back()` it calls the controller's `resume()` | working |
 | `core/tests/router.test.js` | Tests for the router | working |
 | `core/event-bus.js` | `on` / `off` / `emit`, events named `feature:thing-happened` | working |
 | `core/dom.js` | `h(tag, attrs, ...children)`, `svg(tag, attrs, ...children)` and `clear(el)` | working |
 | `core/base/Model.js` | Base of every entity model: schema defaults, `validate`, `toJSON`, `fromJSON` | working |
 | `core/base/View.js` | Base of every view: holds its controller, `render`, `destroy` | working |
-| `core/base/Controller.js` | Base of every controller: `attach`, `enter`, `leave` hooks for the router | working |
+| `core/base/Controller.js` | Base of every controller: `attach`, `enter`, `resume`, `leave` hooks for the router | working |
 | `core/base/tests/Model.test.js` | Sample test for `Model` | working |
 | `core/util/dates.js` | `today`, `toISODate`, `addDays`, `isISODate`, `isISODateTime` | working |
 | `core/util/ids.js` | `newId(prefix)` | working |
 | `core/data/config.js` | Which DataSource to use: `'hardcoded'` | working |
 | `core/data/seed-helpers.js` | `inDays(n)`, `newId(prefix)` | working |
 | `core/data/tests/HardcodedDataSource.test.js` | Tests for HardcodedDataSource | working |
-| `core/data/tests/LocalRepository.test.js` | Tests for LocalRepository, with the one-line datapoint test | working |
-| `features/inventory/index.js` | Inventory public API: `routes`, `collections`, `kinds` | working (empty) |
+| `core/data/tests/LocalRepository.test.js` | Tests for LocalRepository: the profile, the kitchen, places, and the one-line datapoint test | working |
+| `features/inventory/index.js` | Inventory public API: `routes`, `collections`, `kinds`, `FoodCard`, `placeCard`, `cookPicks` | working |
 | `features/inventory/core/kind-contract.js` | The kind contract and `check(kind)` | working |
 | `features/inventory/core/kinds.js` | Kinds registry: food, cookware | working |
 | `features/inventory/core/tests/kind-contract.test.js` | Tests for the kind contract | working |
-| `features/inventory/kinds/food/kind.js` | The food kind | stub functions |
-| `features/inventory/kinds/cookware/kind.js` | The cookware kind | stub functions |
+| `features/inventory/core/data/inventoryStores.seed.js` | Seed: the one kitchen, `inv-1` | working |
+| `features/inventory/core/data/storageLocations.seed.js` | Seed: the 16 places food is kept | working |
+| `features/inventory/core/data/inventoryTransactions.seed.js` | Seed: no history yet (empty) | working |
+| `features/inventory/core/tests/inventory-models.test.js` | Tests for InventoryStore, StorageLocation and InventoryTransaction | working |
+| `features/inventory/core/tests/InventoryController.test.js` | Tests for the scene InventoryController gives KitchenView | working |
+| `features/inventory/kinds/food/kind.js` | The food kind: routes `kitchen`, `fridge`, `cupboard`; collection `foodBatches` | working |
+| `features/inventory/kinds/food/data/foodBatches.seed.js` | Seed: the prototype's kitchen, two meal prep tubs, and honey and lemon used up | working |
+| `features/inventory/kinds/food/services/food-text.js` | How amounts and dates read: `halves`, `fmtAmt`, `amtText`, `useByText`, `shortDay` | working |
+| `features/inventory/kinds/food/services/food-tiles.js` | `tilesOf`: one tile per family per place, the most urgent batch first; `OFF_DAYS` | working |
+| `features/inventory/kinds/food/services/food-card-data.js` | `foodCardData`: what the food card says, as plain text and numbers | working |
+| `features/inventory/kinds/food/views/parts/kitchen-layout.js` | Which places each screen shows, CAPS and PREVIEW, and the scene's position from the phone's size | working |
+| `features/inventory/kinds/food/views/parts/cook-picks.js` | The foods picked to cook: one set for the session, shared by the three screens | working |
+| `features/inventory/kinds/food/views/parts/motion.js` | Is motion reduced, and how long a door swings | working |
+| `features/inventory/kinds/food/views/parts/screen-parts.js` | Pieces the three screens share: shelf rail and label, header, Edit and + row, the see-through zoom screen | working |
+| `features/inventory/kinds/food/views/parts/KitchenScene.js` | Draws My Kitchen | working; plate, bin and history do nothing until Part B |
+| `features/inventory/kinds/food/views/parts/FridgeScene.js` | Draws the Fridge | working; Edit and + do nothing until Part B |
+| `features/inventory/kinds/food/views/parts/CupboardScene.js` | Draws the Cupboard | working; Edit and + do nothing until Part B |
+| `features/inventory/kinds/food/views/parts/FoodTile.js` | A food in its place: tap to pick, hover, focus or hold for the card | working |
+| `features/inventory/kinds/food/views/parts/FoodCard.js` | The food card, and `placeCard` to put it beside a food | working |
+| `features/inventory/kinds/food/tests/food.test.js` | Tests for FoodBatch, dates, texts, tiles, the food card, and the one-line datapoint test | working |
+| `features/inventory/kinds/food/tests/KitchenView.test.js` | Tests for KitchenView, the shared picks and the layout | working |
+| `features/inventory/kinds/cookware/kind.js` | The cookware kind: collection `cookwareItems`; its route is Part B | working |
+| `features/inventory/kinds/cookware/data/cookwareItems.seed.js` | Seed: the 12 cookware icons, 8 owned | working |
 | `features/ocr/index.js` | OCR public API: `routes`, `collections`, `scanners` | working (empty) |
 | `features/ocr/core/scanner-contract.js` | The scanner contract and `check(scanner)` | working |
 | `features/ocr/core/scanners.js` | Scanners registry: receipt, nutrition label | working |
@@ -208,7 +232,12 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/cooking/modes/headset/mode.js` | Headset mode (falls back to phone) | stub functions |
 | `features/shopping/index.js` | Shopping public API | working (empty) |
 | `features/expiry/index.js` | Expiry public API | working (empty) |
-| `features/macros/index.js` | Macros public API | working (empty) |
+| `features/macros/index.js` | Macros public API: `NutritionService` (routes and collections come in Phase 6) | working |
+| `features/macros/data/nutrition-sample.js` | Sample nutrition per 100 g for every seeded food | working |
+| `features/macros/services/nutrition-config.js` | Which nutrition source to use: `sample` | working |
+| `features/macros/services/nutrition-source-contract.js` | The nutrition source contract and `check(source)` | working |
+| `features/macros/services/SampleNutritionSource.js` | The sample nutrition source | working |
+| `features/macros/tests/nutrition.test.js` | Tests for the nutrition seam | working |
 | `features/home/index.js` | Home public API: the `home` route | working |
 | `features/settings/index.js` | Settings public API | working (empty) |
 | `features/_template/index.js` | Template: copy to start a new feature | template |

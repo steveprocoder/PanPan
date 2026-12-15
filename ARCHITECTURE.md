@@ -83,6 +83,7 @@ panpan/
 │  ├─ collections.js the collections shared/ owns ({ model, seed }), merged by core/feature-registry.js
 │  ├─ catalogue/     models: FoodFamily, FoodItem
 │  │                 services: FoodCatalogue, UnitConversionService, FoodMatchingService
+│  │                 data: foodFamilies.seed.js, foodItems.seed.js
 │  ├─ user/          models: UserProfile   data: userProfiles.seed.js
 │  └─ notifications/ services: NotificationService   (MOCK)
 │
@@ -93,11 +94,12 @@ panpan/
 │  │  ├─ _template/
 │  │  ├─ core/   models: InventoryStore, StorageLocation, InventoryTransaction
 │  │  │          controllers: InventoryController
+│  │  │          data: storageLocations, inventoryStores, inventoryTransactions (.seed.js)
 │  │  │          kind-contract.js  kinds.js
 │  │  └─ kinds/
 │  │     ├─ food/      models: FoodBatch
-│  │     │             services: ExpiryEstimationService
-│  │     │             views: KitchenView, InventoryView   (+ views/parts/ for cupboard, fridge, food card)
+│  │     │             services: ExpiryEstimationService   (+ food-text.js, food-tiles.js, food-card-data.js)
+│  │     │             views: KitchenView, InventoryView   (+ views/parts/ for kitchen, cupboard, fridge, tile, food card, picks)
 │  │     │             kind.js
 │  │     └─ cookware/  models: CookwareItem
 │  │                   views: CookwareView
@@ -165,6 +167,8 @@ panpan/
 │  ├─ macros/     models: MacroValues, MacroGoal, MealLogEntry, NutritionLog,
 │  │                      DailyMacroSummary, NutritionProfile, MacroEstimate
 │  │              services: NutritionService, NutritionDatabase
+│  │                        (+ nutrition-config.js, nutrition-source-contract.js, SampleNutritionSource.js)
+│  │              data: nutrition-sample.js
 │  │              controllers: MacroController
 │  │              views: MacroDashboardView, MealLogView, MacroGoalView
 │  ├─ home/       views: HomeView
@@ -195,7 +199,10 @@ View  ──user action──>  Controller  ──calls──>  Models and servi
 - **Models** hold data and rules (`FoodBatch.daysUntilExpiry()`). They never touch the page or the repository.
 - **Services** are logic with no state of their own (`UnitConversionService`, `RecipeRankingService`).
 - **Events.** When data changes, the controller emits on `core/event-bus.js` (`'inventory:changed'`), so other open views can refresh. Events never carry DOM.
-- **Routing.** Each feature's `index.js` exports `routes`: `[{ name: 'kitchen', view: KitchenView, controller: InventoryController }]`. Route names are the prototype's screen keys (SCREEN-MAP.md). `router.go('kitchen', params)` and `router.back()` are async and move between screens with the card-shuffle transition from the prototype (the `.is-card-*` classes in `panpan.css` section 8). `go()` awaits the controller's `enter(params)` before the shuffle starts. Taps are ignored while a screen changes, and there is no shuffle when motion is reduced. A route with `transition: 'none'` skips it (the kitchen to fridge zoom).
+- **Routing.** Each feature's `index.js` exports `routes`: `[{ name: 'kitchen', view: KitchenView, controller: InventoryController }]`. Route names are the prototype's screen keys (SCREEN-MAP.md). `router.go('kitchen', params)` and `router.back()` are async and move between screens with the card-shuffle transition from the prototype (the `.is-card-*` classes in `panpan.css` section 8). `go()` awaits the controller's `enter(params)` before the shuffle starts. Taps are ignored while a screen changes, and there is no shuffle when motion is reduced. A route with `transition: 'none'` skips it (the kitchen to fridge zoom). Two more route options and one hook:
+  - `params` are given to every visit, under the ones passed to `go()`. The `kitchen`, `fridge` and `cupboard` routes share KitchenView and InventoryController, each with its own `{ place }`.
+  - `keepBelow: true` leaves the screen below in the page, behind this one and `inert`. The fridge and cupboard are see-through, so the kitchen shows behind them. The router takes it away again as soon as the screen on top doesn't keep it.
+  - After `back()`, the router calls `resume()` on the controller of the screen that is on top again, so it can show what changed.
 - **Navigation alone.** A view may call `router.go()` and `router.back()` itself when the step reads and changes no data (CLAUDE.md rule 2).
 
 ### Imports (enforced by tools/design-check.html)
@@ -274,6 +281,17 @@ Nothing else changes. If something else would need to change, the model or view 
 - `HardcodedDataSource` holds the seeds in memory and copies records in and out, so nothing outside can change what it stores. Like the prototype, data resets on reload.
 - Later: `LocalStorageDataSource` (data survives reloads) or a real database, as a new file in `core/data/sources/` and one change in `config.js`.
 
+- Three `LocalRepository` methods are not on diagram V3 (V4 candidates): `loadCatalogue()` gives a FoodCatalogue with every family and its items, `loadStorageLocations()` the places in display order, and `saveStorageLocation(location)` keeps a renamed shelf. `loadInventory()` fills the store with its batches (used-up ones too), transactions, cookware and the catalogue. `saveInventory(store)` checks everything before it saves anything, and removes the batches and cookware that left the store.
+
+### Nutrition data
+
+Nutrition values come through a seam like the data layer's, inside `features/macros/`. They are sample data, not a mock.
+
+- `NutritionDatabase.lookup(item)` asks the one source named in `services/nutrition-config.js` (`NUTRITION_SOURCE = 'sample'`) and returns a NutritionProfile, or null.
+- A source follows `services/nutrition-source-contract.js`: `sourceName`, `lookup(item)`, `isAvailable()`. `SampleNutritionSource` reads `data/nutrition-sample.js`, by the item's `profileId`.
+- A real source (CoFID, Open Food Facts) is a new file beside it, one line in `SOURCES` in `NutritionDatabase.js`, and its name in the config.
+- Other features use `NutritionService` from the macros `index.js`. `forFood(item, grams)` gives an incomplete estimate, never a zero, when the food or the amount is unknown.
+
 ## 5. Plug-in contracts
 
 Each master's `*-contract.js` documents the shape (JSDoc) and exports a `check(plugin)` that throws if a field is missing. Each registry imports its plug-ins and checks them at start-up.
@@ -294,7 +312,7 @@ export default {
 
 | Contract | Required fields |
 |---|---|
-| kind | `id`, `icon`, `model`, `schema`, `collection`, `views`, `routes` |
+| kind | `id`, `icon`, `model`, `schema`, `collection`, `views`, `routes`; optional `collections` (`{ name: { model, seed } }`), which the inventory `index.js` adds to the master's |
 | scanner | `id`, `icon`, `route`, `scanView`, `reviewView`, `controller`, `parse`, `mockSamples` |
 | source | `id`, `icon`, `isAvailable()`, `listRecipes(filter)`, `getRecipe(id)` |
 | mode | `id`, `icon`, `route`, `start(session)`, `stop()`, `fallback` (the mode to use if this one fails) |
