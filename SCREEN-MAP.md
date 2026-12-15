@@ -19,13 +19,13 @@ Every screen in the prototype (`_reference/prototype/`), the view on the class d
 | 6 | My List | `list` | ShoppingListView | shopping | 4 | the list itself: `showList`, `showGroupedEntries`, `showBasketProgress` |
 | 7 | Scan Receipt | `scan` | ReceiptScanView | ocr/receipt | 3 | the same screen in label or food mode ("Scan label", "Scan food") is LabelScanView (ocr/nutrition-label), extends ScanView |
 | 8 | What Do I Cook? | `cook` | RecipeSuggestionView | recipes | 5 | picking key ingredients: `showFilters` (RecipeFilter `prioritisedFamilyIds`) |
-| 9 | Old receipts | `receipts` | **NO VIEW ON DIAGRAM** | ocr/receipt | 3 | a list of past receipts; `LocalRepository.loadReceipts()` exists, but no view shows a list. Closest: ReceiptReviewView |
+| 9 | Old receipts | `receipts` | ReceiptHistoryView | ocr/receipt | 3 | a list of past receipts: `showReceipts`, `showEmptyMessage`; opens one in ReceiptReviewView |
 | 10 | Receipt summary | `receipt` | ReceiptReviewView | ocr/receipt | 3 | |
 | 11 | Recipe ideas | `recipes` | RecipeSuggestionView | recipes | 5 | "Make something up" uses the `ai-generated` source (Phase 7) |
 | 12 | My Inventory | `inventory` | CookwareView | inventory/cookware | 2 | the cookware you own (not FoodFormView) |
 | 13 | Settings | `settings` | SettingsView | settings | 4 | the daily goals inside it are MacroGoalView (macros, Phase 6) |
 | 14 | Recipe | `recipe` | RecipeDetailView | recipes | 5 | |
-| 15 | How to cook | `cookhow` | **NO VIEW ON DIAGRAM** | cooking | 5 | picks the mode (AR or phone). Closest: `ReelImportView.showCookOptions`, RecipeDetailView |
+| 15 | How to cook | `cookhow` | CookModeView | cooking | 5 | picks the mode (AR or phone): `showModes`, `showModeUnavailable` |
 | 16 | Cook with phone | `steps` | CookingView | cooking/phone | 5 | |
 | 17 | Cook with AR | `ar` | ARCookingView | cooking/ar | 7 | measuring is ARMeasureView; "Send to headset" is HeadsetPanelView (cooking/headset) |
 | 18 | Saved recipes | `saved` | RecipeSuggestionView | recipes | 5 | its "Upload from TikTok / Instagram" card is ReelImportView (recipes/reel-import, Phase 7) |
@@ -39,15 +39,15 @@ Every screen in the prototype (`_reference/prototype/`), the view on the class d
 
 ## Intro screens (`Intro.dc.html`, 5)
 
-The first-run Intro flow is not on the class diagram yet, so it is not built (`_reference/README.md`).
+First-run setup, on the class diagram since V4. IntroView shows all five as steps (`showStep`), so these keys are steps, not route names (`kitchen`, `macros` and `recipes` are also app screens).
 
 | # | Screen | Key | View | Feature | Phase |
 |---|---|---|---|---|---|
-| 1 | Intro: welcome | `hello` | **NO VIEW ON DIAGRAM** | none | not scheduled |
-| 2 | Intro: your kitchen | `kitchen` | **NO VIEW ON DIAGRAM** | none | not scheduled |
-| 3 | Intro: your macros | `macros` | **NO VIEW ON DIAGRAM** | none | not scheduled |
-| 4 | Intro: your recipes | `recipes` | **NO VIEW ON DIAGRAM** | none | not scheduled |
-| 5 | Intro: all set | `done` | **NO VIEW ON DIAGRAM** | none | not scheduled |
+| 1 | Intro: welcome | `hello` | IntroView | intro | 7 |
+| 2 | Intro: your kitchen | `kitchen` | IntroView | intro | 7 |
+| 3 | Intro: your macros | `macros` | IntroView | intro | 7 |
+| 4 | Intro: your recipes | `recipes` | IntroView | intro | 7 |
+| 5 | Intro: all set | `done` | IntroView | intro | 7 |
 
 ## Diagram views without a screen of their own
 

@@ -4,7 +4,7 @@ Read this before creating, moving or renaming any file. It says where every clas
 
 ## 1. The big picture
 
-- **MVC, exactly as the class diagram.** The diagram (`_reference/class-diagram/class-diagram.md`, V3) tags every class «M» model, «V» view or «C» controller. «M» covers both entities (data with rules) and services (logic with no data of its own).
+- **MVC, exactly as the class diagram.** The diagram (`_reference/class-diagram/class-diagram.md`, V4) tags every class «M» model, «V» view or «C» controller. «M» covers both entities (data with rules) and services (logic with no data of its own).
 - **One class per file**, named exactly as on the diagram: `FoodBatch` lives in `FoodBatch.js`.
 - **Feature folders.** Each feature owns its models, views, controllers, services, schemas, seed data and tests. Shared things live in `core/` (framework) and `shared/`. `shared/` holds classes no single feature owns. A class that one feature owns but others use (FoodBatch, Recipe, NutritionProfile) stays in its feature and is exported from that feature's `index.js`.
 - **Masters and plug-ins.** Four features hold a shared core that small plug-ins extend:
@@ -24,7 +24,7 @@ Read this before creating, moving or renaming any file. It says where every clas
 | OCR | Yaksh | `features/ocr/` |
 | Recipes | Aleena | `features/recipes/`, `features/cooking/` |
 | Storage and date tracking | Jevon | `core/data/`, `features/expiry/`, `shared/notifications/` |
-| UI and PanPan interaction | Zayn | `design-system/`, `core/` (except `core/data/`), `features/home/`, `features/settings/` |
+| UI and PanPan interaction | Zayn | `design-system/`, `core/` (except `core/data/`), `features/home/`, `features/settings/`, `features/intro/` |
 | Shared | everyone | `features/shopping/`, `features/macros/`, `shared/user/`, `tools/` |
 
   These are the README's proposed areas, not strict ownership. A change to someone else's folder goes through a pull request they review.
@@ -45,7 +45,7 @@ panpan/
 ├─ CLASS-MAP.md                every diagram class → file → status
 ├─ SCREEN-MAP.md               every prototype screen → view → feature
 ├─ _reference/                 READ ONLY. Never imported by the app.
-│  ├─ class-diagram/           class-diagram.md (V3 as text)
+│  ├─ class-diagram/           class-diagram.md (V4 as text)
 │  └─ prototype/               the Claude Design prototype (see _reference/README.md)
 │
 ├─ design-system/              LOCKED. The only place the look is defined.
@@ -76,7 +76,7 @@ panpan/
 │  │  ├─ DataSource.js         «M» «interface» diagram class: get / list / save / remove, all async
 │  │  ├─ config.js             which DataSource to use: 'hardcoded' today
 │  │  ├─ seed-helpers.js       inDays(n), newId(prefix)
-│  │  └─ sources/HardcodedDataSource.js   «M» diagram class
+│  │  └─ sources/              «M» diagram classes: HardcodedDataSource.js, LocalStorageDataSource.js (not built yet)
 │  └─ util/  dates.js  ids.js
 │
 ├─ shared/
@@ -115,7 +115,7 @@ panpan/
 │  │     ├─ receipt/          models: Receipt, ReceiptLine
 │  │     │                    services: ReceiptParser
 │  │     │                    controllers: ReceiptController
-│  │     │                    views: ReceiptScanView, ReceiptReviewView
+│  │     │                    views: ReceiptScanView, ReceiptReviewView, ReceiptHistoryView
 │  │     │                    scanner.js
 │  │     └─ nutrition-label/  services: NutritionLabelParser
 │  │                          controllers: LabelScanController
@@ -144,6 +144,7 @@ panpan/
 │  │  ├─ _template/
 │  │  ├─ core/   models: CookingSession, CookingTimer
 │  │  │          controllers: CookingController
+│  │  │          views: CookModeView
 │  │  │          mode-contract.js  modes.js
 │  │  └─ modes/
 │  │     ├─ phone/    views: CookingView
@@ -171,9 +172,12 @@ panpan/
 │  │              data: nutrition-sample.js
 │  │              controllers: MacroController
 │  │              views: MacroDashboardView, MealLogView, MacroGoalView
-│  ├─ home/       views: HomeView
-│  └─ settings/   controllers: SettingsController
-│                 views: SettingsView
+│  ├─ home/       controllers: HomeController
+│  │              views: HomeView
+│  ├─ settings/   controllers: SettingsController
+│  │              views: SettingsView
+│  └─ intro/      controllers: IntroController
+│                 views: IntroView
 │
 └─ tools/
    ├─ design-check.html        lists every break of the design rules; must show 0 problems
@@ -184,7 +188,7 @@ panpan/
    └─ assert.js                tiny assert helpers for tests
 ```
 
-That is 87 diagram classes: 3 in `core/data`, 7 in `shared`, 77 in `features`. Everything else is a helper and says so in its header.
+That is 93 diagram classes: 4 in `core/data`, 7 in `shared`, 82 in `features`. Everything else is a helper and says so in its header.
 
 ## 3. How the parts talk
 
@@ -279,9 +283,9 @@ Nothing else changes. If something else would need to change, the model or view 
 - `DataSource` contract: `get(collection, id)`, `list(collection)`, `save(collection, record)`, `remove(collection, id)`. Every method is `async`.
 - `LocalRepository` keeps the diagram's methods (`loadInventory()`, `saveShoppingList()` ...) and implements them on top of its one `DataSource`: records come out as models (`Model.fromJSON`) and models go in as records (`toJSON`, after `validate()`). The app shares one instance, `repository`, exported from `LocalRepository.js`; `core/app.js` loads its seeds before Home opens.
 - `HardcodedDataSource` holds the seeds in memory and copies records in and out, so nothing outside can change what it stores. Like the prototype, data resets on reload.
-- Later: `LocalStorageDataSource` (data survives reloads) or a real database, as a new file in `core/data/sources/` and one change in `config.js`.
+- Later: `LocalStorageDataSource` (data survives reloads; a stub today) or a real database. Either is a file in `core/data/sources/`, a line in `SOURCES` in `LocalRepository.js` and one change in `config.js`.
 
-- Three `LocalRepository` methods are not on diagram V3 (V4 candidates): `loadCatalogue()` gives a FoodCatalogue with every family and its items, `loadStorageLocations()` the places in display order, and `saveStorageLocation(location)` keeps a renamed shelf. `loadInventory()` fills the store with its batches (used-up ones too), transactions, cookware and the catalogue. `saveInventory(store)` checks everything before it saves anything, and removes the batches and cookware that left the store.
+- `LocalRepository` also loads the catalogue and the places: `loadCatalogue()` gives a FoodCatalogue with every family and its items, `loadStorageLocations()` the places in display order, and `saveStorageLocation(location)` keeps a renamed shelf. `loadInventory()` fills the store with its batches (used-up ones too), transactions, cookware and the catalogue. `saveInventory(store)` checks everything before it saves anything, and removes the batches and cookware that left the store.
 
 ### Nutrition data
 
@@ -332,7 +336,7 @@ export default {
 
 ## 8. Docs Claude Code keeps up to date
 
-- **CLASS-MAP.md:** a table of all 87 classes: class, stereotype, file path, diagram version (V2 or V3), status (`stub`, `built`, `mock`). Then a table of helpers.
+- **CLASS-MAP.md:** a table of all 93 classes: class, stereotype, file path, diagram version (V2, V3 or V4), status (`stub`, `built`, `mock`). Then a table of helpers.
 - **SCREEN-MAP.md:** every prototype screen (25 in `PanPan Prototype.dc.html`, 5 in `Intro.dc.html`): screen label, prototype key, view class, feature, phase. A screen with no view is flagged `NO VIEW ON DIAGRAM`.
 - **Feature README.md cards:** Purpose · Screens · Diagram classes · Public API (what `index.js` exports) · Collections owned · Events emitted and listened to · Mocks · How to add a datapoint · How to add a plug-in (masters only) · Status.
 
@@ -346,7 +350,7 @@ Do only the phase you are asked for. Each phase ends with design-check at 0 prob
 | 1 | Core and design system: router and transitions, data layer, Model base; port the 15 components and the icons to plain JS; `specimen.html` matching the prototype; Home screen and navigation. |
 | 2 | Catalogue and inventory: food kind (kitchen, cupboard, fridge, food card, bin and plate, history and undo, add or edit food) and cookware kind (My Inventory). |
 | 3 | OCR: OCRService with MockEngine, ScanView; receipt scanner (scan, review, confirm into inventory, old receipts); nutrition label scanner. |
-| 4 | Shopping (Shopping Day, My List), expiry (Use soon, alerts with mock notifications), settings. |
-| 5 | Recipes (ideas, recipe page with scaling and cookware, saved) and cooking in phone mode. |
+| 4 | Shopping (Shopping Day, My List), expiry (Use soon, alerts with mock notifications), settings, HomeController and Home's first summary. |
+| 5 | Recipes (ideas, recipe page with scaling and cookware, saved) and cooking in phone mode, with the How to cook screen. |
 | 6 | Macros (My Macros, food macros, meal done, goals) and label scan logging. |
-| 7 | Reel import, AI recipes, AR and headset modes, all as mocks. |
+| 7 | Reel import, AI recipes, AR and headset modes, all as mocks. Then Intro (first-run setup), after the features it sets up. |

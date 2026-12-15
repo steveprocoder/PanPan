@@ -4,13 +4,13 @@
 
 ## Screens
 
-How to cook (no view on the diagram) · Cook with phone, Meal done (CookingView, mode `phone`) · Cook with AR (ARCookingView, ARMeasureView and HeadsetPanelView, modes `ar` and `headset`). See `SCREEN-MAP.md`.
+How to cook (CookModeView) · Cook with phone, Meal done (CookingView, mode `phone`) · Cook with AR (ARCookingView, ARMeasureView and HeadsetPanelView, modes `ar` and `headset`). See `SCREEN-MAP.md`.
 
 ## Diagram classes
 
 | Where | Classes |
 |---|---|
-| `core/` | CookingSession, CookingTimer «M» · CookingController «C» |
+| `core/` | CookingSession, CookingTimer «M» · CookingController «C» · CookModeView «V» |
 | `modes/phone/` | CookingView «V» |
 | `modes/ar/` | ARSession, ARQuantityEstimate, ARTrackingService, ARQuantityService «M» · ARController «C» · ARCookingView, ARMeasureView «V» |
 | `modes/headset/` | HeadsetConnection, HeadsetSyncService «M» · HeadsetPanelView «V» |

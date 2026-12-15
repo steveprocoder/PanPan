@@ -9,9 +9,9 @@ The design rules are imported here so they load in every session: @design-system
 ## Rules
 
 1. **Stack.** Plain HTML, CSS and JavaScript ES modules. No React, no frameworks, no npm packages, no build step, no CDN scripts. The Fredoka font import at the top of `panpan.css` is the only external load. It must run from VS Code's Live Server and in any phone browser.
-2. **MVC as on the class diagram** (`_reference/class-diagram/class-diagram.md`, V3). Views render and pass user actions to their controller. Controllers hold the logic and call models and services. Models hold data and rules and never touch the page or the repository. A view may call `router.go()` and `router.back()` directly for navigation that reads and changes no data. Anything that reads or changes data goes through a controller.
+2. **MVC as on the class diagram** (`_reference/class-diagram/class-diagram.md`, V4). Views render and pass user actions to their controller. Controllers hold the logic and call models and services. Models hold data and rules and never touch the page or the repository. A view may call `router.go()` and `router.back()` directly for navigation that reads and changes no data. Anything that reads or changes data goes through a controller.
 3. **One class per file**, file name = class name, names and members exactly as on the diagram. Every class file starts with:
-   `/* ClassName «M|V|C» · diagram V2|V3 · feature: <feature> · status: stub|built|MOCK */`
+   `/* ClassName «M|V|C» · diagram V2|V3|V4 · feature: <feature> · status: stub|built|MOCK */`
    Anything not on the diagram starts with `/* Helper, not on class diagram · <what it does> */`.
 4. **Folder anatomy.** Inside a feature or plug-in, only these folder names: `models/ schema/ services/ controllers/ views/ data/ tests/`, plus `views/parts/` and the master files shown in `ARCHITECTURE.md`. Put each class where `ARCHITECTURE.md` says.
 5. **Imports.** A feature imports `core/`, `shared/`, `design-system/components/index.js`, `design-system/icons/icons.js` and other features' `index.js`. A plug-in may import the same, plus its own files and its master's `core/`, but never another plug-in or its master's files outside `core/`. In `core/`, only `feature-registry.js` imports features. Nothing ever imports `_reference/`.
@@ -24,7 +24,7 @@ The design rules are imported here so they load in every session: @design-system
 12. **Scope.** Do only the phase or task you are asked for (`ARCHITECTURE.md` section 9). If something outside it is broken, list it; don't fix it.
 13. **Docs move with code.** Update `CLASS-MAP.md`, `SCREEN-MAP.md` and the feature's `README.md` in the same change as the code.
 14. **Read only.** Never edit `_reference/`.
-15. **Diagram changes.** Never add, rename or remove a diagram class, attribute or operation on your own. If the code needs one, stop and list the change needed, so the team can update the class diagram first.
+15. **Diagram changes.** Never add, rename or remove a diagram class, attribute or operation that isn't in diagram V4 on your own. If the code needs one, stop and list the change needed, so the team can update the class diagram first.
 16. **No diagrams.** Never create or edit UML or design diagrams (use case, architecture, class, sequence) in any form, including Mermaid, PlantUML, draw.io or images. The module does not allow AI-generated diagrams. Tables and text docs such as `CLASS-MAP.md` are fine.
 17. **Git.** Follow the workflow in `README.md`. Never commit to `main`. Work on the branch you are given (for example `feature/phase-0-scaffold`), commit in small steps with short messages that say what changed ("Add FoodBatch schema", not "update"), and never push unless asked. Never commit secrets: keys, passwords, tokens, `.env` files.
 18. **Don't rewrite `README.md`.** It is the team's. Only add a link to `ARCHITECTURE.md` under "Target Environment" if asked.

@@ -4,11 +4,11 @@
 
 ## Screens
 
-Scan Receipt (ReceiptScanView) · Receipt summary (ReceiptReviewView) · Old receipts (no view on the diagram).
+Scan Receipt (ReceiptScanView) · Receipt summary (ReceiptReviewView) · Old receipts (ReceiptHistoryView).
 
 ## Diagram classes
 
-Receipt, ReceiptLine, ReceiptParser «M» · ReceiptController «C» · ReceiptScanView (extends ScanView), ReceiptReviewView «V».
+Receipt, ReceiptLine, ReceiptParser «M» · ReceiptController «C» · ReceiptScanView (extends ScanView), ReceiptReviewView, ReceiptHistoryView «V».
 
 ## Plug-in object (`scanner.js`)
 

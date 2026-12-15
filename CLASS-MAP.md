@@ -1,8 +1,8 @@
 # Class map
 
-Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md`) and the file it lives in. Keep this up to date in the same change as the code (CLAUDE.md rule 13).
+Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md`) and the file it lives in. Keep this up to date in the same change as the code (CLAUDE.md rule 13).
 
-- **Diagram:** V3 if the class is new, renamed or changed in V3; otherwise V2.
+- **Diagram:** the last version that added, renamed or changed the class: V4, V3 or V2.
 - **Status:** `stub` (at least one method still throws "Not built yet"; the notes say which are built), `built` (every method works), or `mock` (built, but fakes technology the app does not have yet).
 - Entity models keep their fields in their schema (`schema/<name>.schema.js`), not in the class.
 
@@ -12,9 +12,10 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| LocalRepository | «M» | `core/data/LocalRepository.js` | V3 | stub | changed in V3; async. Built: `loadUserProfile`, `saveUserProfile` (Phase 1); `loadInventory`, `saveInventory`, `saveTransaction`, and `loadCatalogue`, `loadStorageLocations`, `saveStorageLocation`, which are not on V3 (V4 candidates) (Phase 2). Private helpers: `#registry()`, `#modelOf(collection)`, `#load(collection, id)`, `#list(collection)`, `#check(collection, model)`, `#save(collection, model)`. Exports the app's one instance, `repository` |
-| DataSource | «M» | `core/data/DataSource.js` | V3 | built | «interface»; new in V3; async. Its methods throw "DataSource is an interface" |
+| LocalRepository | «M» | `core/data/LocalRepository.js` | V4 | stub | changed in V3 and V4; async. Built: `loadUserProfile`, `saveUserProfile` (Phase 1); `loadInventory`, `saveInventory`, `saveTransaction`, and `loadCatalogue`, `loadStorageLocations`, `saveStorageLocation` (Phase 2). Private helpers: `#registry()`, `#modelOf(collection)`, `#load(collection, id)`, `#list(collection)`, `#check(collection, model)`, `#save(collection, model)`. Exports the app's one instance, `repository` |
+| DataSource | «M» | `core/data/DataSource.js` | V4 | built | «interface»; new in V3, changed in V4; async. Its methods throw "DataSource is an interface" |
 | HardcodedDataSource | «M» | `core/data/sources/HardcodedDataSource.js` | V3 | built | new in V3; implements DataSource; async. Seeds from the collection registry; copies records in and out |
+| LocalStorageDataSource | «M» | `core/data/sources/LocalStorageDataSource.js` | V4 | stub | new in V4; implements DataSource; async. Keeps data between visits. Not scheduled; `config.js` still uses HardcodedDataSource |
 
 ### Shared (`shared/`)
 
@@ -25,20 +26,20 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 | FoodCatalogue | «M» | `shared/catalogue/services/FoodCatalogue.js` | V2 | built | built by `LocalRepository.loadCatalogue()`; `search` is the prototype's `suggestFoods` (no meal prep, no item twice) |
 | UnitConversionService | «M» | `shared/catalogue/services/UnitConversionService.js` | V2 | built |  |
 | FoodMatchingService | «M» | `shared/catalogue/services/FoodMatchingService.js` | V2 | stub |  |
-| UserProfile | «M» | `shared/user/models/UserProfile.js` | V3 | stub | changed in V3; schema `user-profile.schema.js`, collection `userProfiles` (seed `shared/user/data/userProfiles.seed.js`). Built: `updatePreference` (Phase 1) |
+| UserProfile | «M» | `shared/user/models/UserProfile.js` | V4 | stub | changed in V3 and V4; schema `user-profile.schema.js`, collection `userProfiles` (seed `shared/user/data/userProfiles.seed.js`). Built: `updatePreference` (Phase 1) |
 | NotificationService | «M» | `shared/notifications/services/NotificationService.js` | V2 | stub | MOCK when built |
 
 ### Inventory master (`features/inventory/`)
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| InventoryStore | «M» | `features/inventory/core/models/InventoryStore.js` | V2 | built | schema `inventory-store.schema.js`, collection `inventoryStores`. Seed `core/data/inventoryStores.seed.js`. Runtime fields `batches`, `transactions`, `cookware`, `catalogue`; uses FoodCatalogue, which is not on V3 (V4 candidate) |
+| InventoryStore | «M» | `features/inventory/core/models/InventoryStore.js` | V2 | built | schema `inventory-store.schema.js`, collection `inventoryStores`. Seed `core/data/inventoryStores.seed.js`. Runtime fields `batches`, `transactions`, `cookware`, `catalogue`; uses FoodCatalogue, which is not on V4 (a change for the team to agree) |
 | StorageLocation | «M» | `features/inventory/core/models/StorageLocation.js` | V2 | built | schema `storage-location.schema.js`, collection `storageLocations`. Seed `core/data/storageLocations.seed.js` |
-| InventoryTransaction | «M» | `features/inventory/core/models/InventoryTransaction.js` | V2 | built | schema `inventory-transaction.schema.js`, collection `inventoryTransactions`. Schema line `before` is not on V3 (V4 candidate). Seed `core/data/inventoryTransactions.seed.js` (empty) |
-| InventoryController | «C» | `features/inventory/core/controllers/InventoryController.js` | V3 | stub | changed in V3. Built: `loadInventory` (Phase 2, Part A), with the scene KitchenView draws. Uses NutritionService through the macros feature, which is not on V3 (V4 candidate) |
+| InventoryTransaction | «M» | `features/inventory/core/models/InventoryTransaction.js` | V4 | built | changed in V4. schema `inventory-transaction.schema.js`, collection `inventoryTransactions`. Seed `core/data/inventoryTransactions.seed.js` (empty) |
+| InventoryController | «C» | `features/inventory/core/controllers/InventoryController.js` | V4 | stub | changed in V3 and V4. Built: `loadInventory` (Phase 2, Part A), with the scene KitchenView draws. Uses NutritionService through the macros feature |
 | FoodBatch | «M» | `features/inventory/kinds/food/models/FoodBatch.js` | V2 | built | schema `food-batch.schema.js`, collection `foodBatches`. Seed `kinds/food/data/foodBatches.seed.js` |
-| ExpiryEstimationService | «M» | `features/inventory/kinds/food/services/ExpiryEstimationService.js` | V2 | built | `adjustForOpened` has a second argument, `foodType`, not on V3 (V4 candidate) |
-| KitchenView | «V» | `features/inventory/kinds/food/views/KitchenView.js` | V2 | stub | Built: `showKitchen`, `showFoodCard`, `showCookBar` (Phase 2, Part A); `showHistory` is Part B. `showKitchen` has a second argument, `scene`, not on V3 (V4 candidate). Drawn with `views/parts/` |
+| ExpiryEstimationService | «M» | `features/inventory/kinds/food/services/ExpiryEstimationService.js` | V4 | built | changed in V4 |
+| KitchenView | «V» | `features/inventory/kinds/food/views/KitchenView.js` | V4 | stub | changed in V4. Built: `showKitchen`, `showFoodCard`, `showCookBar` (Phase 2, Part A); `showHistory` is Part B. `showKitchen` has a second argument, `scene`, not on V4 (a change for the team to agree). Drawn with `views/parts/` |
 | FoodFormView | «V» | `features/inventory/kinds/food/views/FoodFormView.js` | V4 | stub | V4: renamed from InventoryView. Add or edit food (Phase 2, Part B) |
 | CookwareItem | «M» | `features/inventory/kinds/cookware/models/CookwareItem.js` | V3 | built | changed in V3; schema `cookware-item.schema.js`, collection `cookwareItems`. Seed `kinds/cookware/data/cookwareItems.seed.js` |
 | CookwareView | «V» | `features/inventory/kinds/cookware/views/CookwareView.js` | V3 | stub | new in V3 |
@@ -52,9 +53,10 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 | Receipt | «M» | `features/ocr/scanners/receipt/models/Receipt.js` | V2 | stub | schema `receipt.schema.js`, collection `receipts` |
 | ReceiptLine | «M» | `features/ocr/scanners/receipt/models/ReceiptLine.js` | V2 | stub | schema `receipt-line.schema.js`, collection `receiptLines` |
 | ReceiptParser | «M» | `features/ocr/scanners/receipt/services/ReceiptParser.js` | V2 | stub |  |
-| ReceiptController | «C» | `features/ocr/scanners/receipt/controllers/ReceiptController.js` | V2 | stub |  |
+| ReceiptController | «C» | `features/ocr/scanners/receipt/controllers/ReceiptController.js` | V4 | stub | changed in V4 |
 | ReceiptScanView | «V» | `features/ocr/scanners/receipt/views/ReceiptScanView.js` | V3 | stub | changed in V3; extends ScanView |
 | ReceiptReviewView | «V» | `features/ocr/scanners/receipt/views/ReceiptReviewView.js` | V2 | stub |  |
+| ReceiptHistoryView | «V» | `features/ocr/scanners/receipt/views/ReceiptHistoryView.js` | V4 | stub | new in V4; Old receipts (Phase 3) |
 | NutritionLabelParser | «M» | `features/ocr/scanners/nutrition-label/services/NutritionLabelParser.js` | V3 | stub | new in V3 |
 | LabelScanController | «C» | `features/ocr/scanners/nutrition-label/controllers/LabelScanController.js` | V3 | stub | new in V3 |
 | LabelScanView | «V» | `features/ocr/scanners/nutrition-label/views/LabelScanView.js` | V3 | stub | new in V3; extends ScanView |
@@ -64,14 +66,14 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| Recipe | «M» | `features/recipes/core/models/Recipe.js` | V2 | stub | schema `recipe.schema.js`, collection `recipes` |
+| Recipe | «M» | `features/recipes/core/models/Recipe.js` | V4 | stub | changed in V4 (a multiplicity). schema `recipe.schema.js`, collection `recipes` |
 | RecipeIngredient | «M» | `features/recipes/core/models/RecipeIngredient.js` | V2 | stub | schema `recipe-ingredient.schema.js`, collection `recipeIngredients` |
 | RecipeStep | «M» | `features/recipes/core/models/RecipeStep.js` | V2 | stub | schema `recipe-step.schema.js`, collection `recipeSteps` |
 | RecipeMatch | «M» | `features/recipes/core/models/RecipeMatch.js` | V2 | stub | schema `recipe-match.schema.js`, collection `recipeMatches` |
 | IngredientAvailability | «M» | `features/recipes/core/models/IngredientAvailability.js` | V2 | stub | schema `ingredient-availability.schema.js`, collection `ingredientAvailabilities` |
 | RecipeFilter | «M» | `features/recipes/core/models/RecipeFilter.js` | V2 | stub | schema `recipe-filter.schema.js`, collection `recipeFilters` |
 | RecipeRankingService | «M» | `features/recipes/core/services/RecipeRankingService.js` | V2 | stub |  |
-| AIRecipeService | «M» | `features/recipes/core/services/AIRecipeService.js` | V2 | stub | MOCK when built |
+| AIRecipeService | «M» | `features/recipes/core/services/AIRecipeService.js` | V4 | stub | changed in V4. MOCK when built |
 | RecipeController | «C» | `features/recipes/core/controllers/RecipeController.js` | V2 | stub |  |
 | RecipeSuggestionView | «V» | `features/recipes/core/views/RecipeSuggestionView.js` | V2 | stub |  |
 | RecipeDetailView | «V» | `features/recipes/core/views/RecipeDetailView.js` | V2 | stub |  |
@@ -86,9 +88,10 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| CookingSession | «M» | `features/cooking/core/models/CookingSession.js` | V2 | stub | schema `cooking-session.schema.js`, collection `cookingSessions` |
+| CookingSession | «M» | `features/cooking/core/models/CookingSession.js` | V4 | stub | changed in V4 (a multiplicity). schema `cooking-session.schema.js`, collection `cookingSessions` |
 | CookingTimer | «M» | `features/cooking/core/models/CookingTimer.js` | V2 | stub | schema `cooking-timer.schema.js`, collection `cookingTimers` |
-| CookingController | «C» | `features/cooking/core/controllers/CookingController.js` | V2 | stub |  |
+| CookingController | «C» | `features/cooking/core/controllers/CookingController.js` | V4 | stub | changed in V4 |
+| CookModeView | «V» | `features/cooking/core/views/CookModeView.js` | V4 | stub | new in V4; How to cook (Phase 5) |
 | CookingView | «V» | `features/cooking/modes/phone/views/CookingView.js` | V2 | stub |  |
 | ARSession | «M» | `features/cooking/modes/ar/models/ARSession.js` | V2 | stub | schema `ar-session.schema.js`, collection `arSessions` |
 | ARQuantityEstimate | «M» | `features/cooking/modes/ar/models/ARQuantityEstimate.js` | V2 | stub | schema `ar-quantity-estimate.schema.js`, collection `arQuantityEstimates` |
@@ -141,7 +144,8 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| HomeView | «V» | `features/home/views/HomeView.js` | V2 | stub | Built: `render`, `showNavigation` (Phase 1). The other show...() methods come with their data (Phases 4 to 7) |
+| HomeController | «C» | `features/home/controllers/HomeController.js` | V4 | stub | new in V4; built in Phase 4. The home route has no controller until then |
+| HomeView | «V» | `features/home/views/HomeView.js` | V4 | stub | changed in V4. Built: `render`, `showNavigation` (Phase 1). The other show...() methods come with their data (Phases 4 to 7) |
 
 ### Settings (`features/settings/`)
 
@@ -150,7 +154,14 @@ Every class on the class diagram (V3, `_reference/class-diagram/class-diagram.md
 | SettingsController | «C» | `features/settings/controllers/SettingsController.js` | V3 | stub | new in V3 |
 | SettingsView | «V» | `features/settings/views/SettingsView.js` | V3 | stub | new in V3 |
 
-87 of 87 classes.
+### Intro (`features/intro/`)
+
+| Class | Stereotype | File | Diagram | Status | Notes |
+|---|---|---|---|---|---|
+| IntroController | «C» | `features/intro/controllers/IntroController.js` | V4 | stub | new in V4; Phase 7. `scanPlace` is a MOCK when built |
+| IntroView | «V» | `features/intro/views/IntroView.js` | V4 | stub | new in V4; the five first-run screens (Phase 7) |
+
+93 of 93 classes.
 
 ## Helpers (not on the class diagram)
 
@@ -240,6 +251,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/macros/tests/nutrition.test.js` | Tests for the nutrition seam | working |
 | `features/home/index.js` | Home public API: the `home` route | working |
 | `features/settings/index.js` | Settings public API | working (empty) |
+| `features/intro/index.js` | Intro public API | working (empty) |
 | `features/_template/index.js` | Template: copy to start a new feature | template |
 | `features/inventory/_template/kind.js` | Template: a new inventory kind | template |
 | `features/ocr/_template/scanner.js` | Template: a new scanner | template |
