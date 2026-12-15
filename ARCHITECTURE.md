@@ -98,8 +98,8 @@ panpan/
 │  │  │          kind-contract.js  kinds.js
 │  │  └─ kinds/
 │  │     ├─ food/      models: FoodBatch
-│  │     │             services: ExpiryEstimationService   (+ food-text.js, food-tiles.js, food-card-data.js)
-│  │     │             views: KitchenView, FoodFormView   (+ views/parts/ for kitchen, cupboard, fridge, tile, food card, picks)
+│  │     │             services: ExpiryEstimationService   (+ food-text.js, food-tiles.js, food-card-data.js, food-form.js, food-changes.js)
+│  │     │             views: KitchenView, FoodFormView   (+ views/parts/ for kitchen, cupboard, fridge, tile, food card, picks, dragging, Edit mode, history)
 │  │     │             kind.js
 │  │     └─ cookware/  models: CookwareItem
 │  │                   views: CookwareView

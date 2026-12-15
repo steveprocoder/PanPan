@@ -36,13 +36,13 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | InventoryStore | «M» | `features/inventory/core/models/InventoryStore.js` | V2 | built | schema `inventory-store.schema.js`, collection `inventoryStores`. Seed `core/data/inventoryStores.seed.js`. Runtime fields `batches`, `transactions`, `cookware`, `catalogue`; uses FoodCatalogue, which is not on V4 (a change for the team to agree) |
 | StorageLocation | «M» | `features/inventory/core/models/StorageLocation.js` | V2 | built | schema `storage-location.schema.js`, collection `storageLocations`. Seed `core/data/storageLocations.seed.js` |
 | InventoryTransaction | «M» | `features/inventory/core/models/InventoryTransaction.js` | V4 | built | changed in V4. schema `inventory-transaction.schema.js`, collection `inventoryTransactions`. Seed `core/data/inventoryTransactions.seed.js` (empty) |
-| InventoryController | «C» | `features/inventory/core/controllers/InventoryController.js` | V4 | stub | changed in V3 and V4. Built: `loadInventory` (Phase 2, Part A), with the scene KitchenView draws. Uses NutritionService through the macros feature |
+| InventoryController | «C» | `features/inventory/core/controllers/InventoryController.js` | V4 | stub | changed in V3 and V4. Built: everything but `consumeForRecipe` (Phase 5). Makes KitchenView's `scene` and FoodFormView's `form`. Uses NutritionService through the macros feature |
 | FoodBatch | «M» | `features/inventory/kinds/food/models/FoodBatch.js` | V2 | built | schema `food-batch.schema.js`, collection `foodBatches`. Seed `kinds/food/data/foodBatches.seed.js` |
 | ExpiryEstimationService | «M» | `features/inventory/kinds/food/services/ExpiryEstimationService.js` | V4 | built | changed in V4 |
-| KitchenView | «V» | `features/inventory/kinds/food/views/KitchenView.js` | V4 | stub | changed in V4. Built: `showKitchen`, `showFoodCard`, `showCookBar` (Phase 2, Part A); `showHistory` is Part B. `showKitchen` has a second argument, `scene`, not on V4 (a change for the team to agree). Drawn with `views/parts/` |
-| FoodFormView | «V» | `features/inventory/kinds/food/views/FoodFormView.js` | V4 | stub | V4: renamed from InventoryView. Add or edit food (Phase 2, Part B) |
+| KitchenView | «V» | `features/inventory/kinds/food/views/KitchenView.js` | V4 | built | changed in V4. `showKitchen` has a second argument, `scene`, not on V4 (a change for the team to agree). Drawn with `views/parts/` |
+| FoodFormView | «V» | `features/inventory/kinds/food/views/FoodFormView.js` | V4 | stub | V4: renamed from InventoryView. Built: `showAddItemForm`, `showEditForm`, `showValidationErrors`. `showItems` and `confirmRemoval` are used by no prototype screen. `showAddItemForm` and `showEditForm` have an extra argument, `form`, not on V4 (a change for the team to agree) |
 | CookwareItem | «M» | `features/inventory/kinds/cookware/models/CookwareItem.js` | V3 | built | changed in V3; schema `cookware-item.schema.js`, collection `cookwareItems`. Seed `kinds/cookware/data/cookwareItems.seed.js` |
-| CookwareView | «V» | `features/inventory/kinds/cookware/views/CookwareView.js` | V3 | stub | new in V3 |
+| CookwareView | «V» | `features/inventory/kinds/cookware/views/CookwareView.js` | V3 | built | new in V3 |
 
 ### OCR master (`features/ocr/`)
 
@@ -201,23 +201,33 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/inventory/core/data/inventoryTransactions.seed.js` | Seed: no history yet (empty) | working |
 | `features/inventory/core/tests/inventory-models.test.js` | Tests for InventoryStore, StorageLocation and InventoryTransaction | working |
 | `features/inventory/core/tests/InventoryController.test.js` | Tests for the scene InventoryController gives KitchenView | working |
-| `features/inventory/kinds/food/kind.js` | The food kind: routes `kitchen`, `fridge`, `cupboard`; collection `foodBatches` | working |
+| `features/inventory/core/tests/stock-changes.test.js` | Tests for bin, plate, used up, add, edit, move, rename and undo, and their events | working |
+| `features/inventory/kinds/food/kind.js` | The food kind: routes `kitchen`, `fridge`, `cupboard`, `foodedit`; collection `foodBatches` | working |
 | `features/inventory/kinds/food/data/foodBatches.seed.js` | Seed: the prototype's kitchen, two meal prep tubs, and honey and lemon used up | working |
-| `features/inventory/kinds/food/services/food-text.js` | How amounts and dates read: `halves`, `fmtAmt`, `amtText`, `useByText`, `shortDay` | working |
+| `features/inventory/kinds/food/services/food-text.js` | How amounts and dates read: `halves`, `fmtAmt`, `amtText`, `useByText`, `shortDay`, `foodName`, `timeText` | working |
 | `features/inventory/kinds/food/services/food-tiles.js` | `tilesOf`: one tile per family per place, the most urgent batch first; `OFF_DAYS` | working |
 | `features/inventory/kinds/food/services/food-card-data.js` | `foodCardData`: what the food card says, as plain text and numbers | working |
+| `features/inventory/kinds/food/services/food-form.js` | `foodForm`: what Add or edit food holds before it is saved | working |
+| `features/inventory/kinds/food/services/food-changes.js` | `changeWords`: how a change reads in the history and the message after it | working |
 | `features/inventory/kinds/food/views/parts/kitchen-layout.js` | Which places each screen shows, CAPS and PREVIEW, and the scene's position from the phone's size | working |
 | `features/inventory/kinds/food/views/parts/cook-picks.js` | The foods picked to cook: one set for the session, shared by the three screens | working |
-| `features/inventory/kinds/food/views/parts/motion.js` | Is motion reduced, and how long a door swings | working |
+| `features/inventory/kinds/food/views/parts/motion.js` | Is motion reduced, and waiting as long as a duration token says | working |
 | `features/inventory/kinds/food/views/parts/screen-parts.js` | Pieces the three screens share: shelf rail and label, header, Edit and + row, the see-through zoom screen | working |
-| `features/inventory/kinds/food/views/parts/KitchenScene.js` | Draws My Kitchen | working; plate, bin and history do nothing until Part B |
-| `features/inventory/kinds/food/views/parts/FridgeScene.js` | Draws the Fridge | working; Edit and + do nothing until Part B |
-| `features/inventory/kinds/food/views/parts/CupboardScene.js` | Draws the Cupboard | working; Edit and + do nothing until Part B |
+| `features/inventory/kinds/food/views/parts/KitchenScene.js` | Draws My Kitchen | working |
+| `features/inventory/kinds/food/views/parts/FridgeScene.js` | Draws the Fridge | working |
+| `features/inventory/kinds/food/views/parts/CupboardScene.js` | Draws the Cupboard, with Edit mode's extra shelves and name fields | working |
 | `features/inventory/kinds/food/views/parts/FoodTile.js` | A food in its place: tap to pick, hover, focus or hold for the card | working |
 | `features/inventory/kinds/food/views/parts/FoodCard.js` | The food card, and `placeCard` to put it beside a food | working |
+| `features/inventory/kinds/food/views/parts/food-drag.js` | Dragging food to the bin and plate | working |
+| `features/inventory/kinds/food/views/parts/edit-mode.js` | Edit mode: is it on, and which food is being moved; shared, never saved | working |
+| `features/inventory/kinds/food/views/parts/ChangeToast.js` | The message after a change, with Undo | working |
+| `features/inventory/kinds/food/views/parts/HistoryPanel.js` | The history pop-up in My Kitchen | working |
 | `features/inventory/kinds/food/tests/food.test.js` | Tests for FoodBatch, dates, texts, tiles, the food card, and the one-line datapoint test | working |
 | `features/inventory/kinds/food/tests/KitchenView.test.js` | Tests for KitchenView, the shared picks and the layout | working |
-| `features/inventory/kinds/cookware/kind.js` | The cookware kind: collection `cookwareItems`; its route is Part B | working |
+| `features/inventory/kinds/food/tests/food-changes-screens.test.js` | Tests for dragging, undo, Edit mode and the food form on screen | working |
+| `features/inventory/kinds/food/tests/food-form.test.js` | Tests for `foodForm` | working |
+| `features/inventory/kinds/cookware/tests/cookware.test.js` | Tests for My Inventory | working |
+| `features/inventory/kinds/cookware/kind.js` | The cookware kind: route `inventory`; collection `cookwareItems` | working |
 | `features/inventory/kinds/cookware/data/cookwareItems.seed.js` | Seed: the 12 cookware icons, 8 owned | working |
 | `features/ocr/index.js` | OCR public API: `routes`, `collections`, `scanners` | working (empty) |
 | `features/ocr/core/scanner-contract.js` | The scanner contract and `check(scanner)` | working |

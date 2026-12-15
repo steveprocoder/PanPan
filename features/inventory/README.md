@@ -17,7 +17,7 @@ My Kitchen, Fridge, Cupboard, Add or edit food (kind `food`) · My Inventory (ki
 ## Public API (`index.js`)
 
 - `kinds`: the checked kind plug-ins (`food`, `cookware`)
-- `routes`: every kind's screens: `kitchen`, `fridge`, `cupboard` (`foodedit` and `inventory` come in Part B)
+- `routes`: every kind's screens: `kitchen`, `fridge`, `cupboard`, `foodedit` (params `{ mode: 'add', place: 'fridge' | 'cupboard' }` or `{ mode: 'edit', batchId }`), `inventory`
 - `collections`: the master's own, then each kind's
 - `FoodCard({ data, where, showMacros })` and `placeCard(card, food, frame)`: the food card beside a food, for any screen that shows food
 - `cookPicks`: the foods picked to cook (`list()`, `has()`, `toggle()`, `remove()`, `clear()`, by family id); What Do I Cook? reads it in Phase 5
@@ -30,13 +30,13 @@ My Kitchen, Fridge, Cupboard, Add or edit food (kind `food`) · My Inventory (ki
 
 On `core/event-bus.js`. Payloads carry ids and numbers only, never models or page elements.
 
-| Event | Payload | When | Emitted |
-|---|---|---|---|
-| `inventory:picks-changed` | `{ familyIds }` | a food is picked or unpicked to cook | now |
-| `inventory:changed` | `{ reason }` | after every saved change | from Part B; the kitchen screens already listen |
-| `inventory:food-eaten` | `{ itemId, grams, transactionId }` | food goes on the plate; Phase 6 logs its macros | from Part B |
-| `inventory:ran-out` | `{ familyId, transactionId }` | the last of a family is used; Phase 4 adds it to the shopping list | from Part B |
-| `inventory:undone` | `{ transactionId, transactionType }` | a change is undone, so Phases 4 and 6 can reverse their side | from Part B |
+| Event | Payload | When |
+|---|---|---|
+| `inventory:picks-changed` | `{ familyIds }` | a food is picked or unpicked to cook |
+| `inventory:changed` | `{ reason }` | after every saved change, last of all. `reason` is `bin`, `plate`, `used`, `add`, `edit`, `move`, `rename`, `undo` or `cookware`. Every open inventory screen listens and loads again |
+| `inventory:food-eaten` | `{ itemId, grams, transactionId }` | food goes on the plate; Phase 6 logs its macros |
+| `inventory:ran-out` | `{ familyId, transactionId }` | the last of a family is eaten, binned or used up (never meal prep); Phase 4 adds it to the shopping list |
+| `inventory:undone` | `{ transactionId, transactionType }` | a change is undone, so Phases 4 and 6 can reverse their side |
 
 ## Mocks
 
@@ -56,4 +56,10 @@ Never put kind-specific code in `core/`.
 
 ## Status
 
-Phase 2, Part A: the store, places and transactions work, with seeds, and the kitchen, fridge and cupboard show them. InventoryController has `loadInventory`; Part B builds the methods that change stock, and Phase 5 `consumeForRecipe`.
+Phase 2 is done: every screen works on seeded data, and a reload puts the seeds back. InventoryController is built except `consumeForRecipe` (Phase 5). `markUsedUp` has no button yet: Use soon calls it in Phase 4.
+
+## What changes the kitchen
+
+- Each change loads the kitchen, changes it, saves it and then sends its events. Changes wait for each other, so quick taps can't overwrite one another.
+- Bin, plate, used up, add and edit are each logged as an InventoryTransaction, whose `before` lets `undo()` put the batch back. The history shows the latest 20.
+- Moving food goes through `editBatch` and is not logged: a batch whose place alone changed is saved without a transaction, as the prototype's history leaves moves out.

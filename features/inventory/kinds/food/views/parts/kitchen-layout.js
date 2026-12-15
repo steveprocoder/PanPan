@@ -9,7 +9,7 @@ export const FRIDGE_DOOR = 'loc-door';
 export const VEG_DRAWER = 'loc-drawer';
 export const FREEZER = 'loc-freezer';
 
-/** How many foods fit in each place outside the fridge (the prototype's CAPS); moving food keeps to it (Part B) */
+/** How many foods fit in each place outside the fridge (the prototype's CAPS); moving food keeps to it */
 export const CAPS = { 'loc-shelf1': 6, 'loc-shelf2': 6, 'loc-shelf3': 6, 'loc-shelf4': 6, 'loc-shelf5': 6, 'loc-shelf6': 6, 'loc-counter': 3, 'loc-open1': 2, 'loc-open2': 2 };
 
 /** The kitchen's wall unit shows this many foods from the cupboard's top two shelves (the prototype's PREVIEW) */

@@ -12,7 +12,7 @@ CookwareItem «M» · CookwareView «V». Its controller is the master's Invento
 
 ## Plug-in object (`kind.js`)
 
-`id: 'cookware'`, `icon: 'frying pan'`, `model: CookwareItem`, `schema: CookwareItemSchema`, `collection: 'cookwareItems'`, `views: { CookwareView }`, `routes: []` (Phase 2, Part B), `collections: { cookwareItems }`.
+`id: 'cookware'`, `icon: 'frying pan'`, `model: CookwareItem`, `schema: CookwareItemSchema`, `collection: 'cookwareItems'`, `views: { CookwareView }`, `routes`: `inventory` (CookwareView with InventoryController), `collections: { cookwareItems }`.
 
 ## Collections owned
 
@@ -20,7 +20,7 @@ CookwareItem «M» · CookwareView «V». Its controller is the master's Invento
 
 ## Events
 
-None yet.
+InventoryController sends `inventory:changed` `{ reason: 'cookware' }` after every tick, addition or removal. CookwareView listens and loads again.
 
 ## Mocks
 
@@ -32,4 +32,4 @@ Add one line to `schema/cookware-item.schema.js`.
 
 ## Status
 
-Phase 2, Part A: CookwareItem and its seed. My Inventory (CookwareView) comes in Part B.
+Phase 2 is done. Typing the name of one of the 12 pictures ticks it instead of adding it again. Your own cookware is never deleted: removing it makes it not owned, and it is hidden until you add it again.
