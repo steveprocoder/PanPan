@@ -1,6 +1,19 @@
-/* Helper, not on class diagram · how food amounts and dates read on screen, ported from the prototype: halves, fmtAmt, amtText, useByText, shortDay */
+/* Helper, not on class diagram · how food amounts and dates read on screen, ported from the prototype: halves, fmtAmt, amtText, useByText, shortDay, foodName, timeText */
 
 const DAY_MS = 864e5;
+
+/** The food type of the tubs made by cooking: counted in portions */
+export const MEAL_PREP = 'Meal prep';
+
+/** A food's full name: 'Milk', 'Chicken (breast)' when its family has more than one item, or the recipe for meal prep */
+export function foodName(item, family) {
+  return family.foodType !== MEAL_PREP && family.getItems().length > 1 ? `${family.familyName} (${item.itemName})` : family.familyName;
+}
+
+/** The time of day of an ISO date-time: '14:05' */
+export function timeText(isoDateTime) {
+  return new Date(isoDateTime).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
 
 /** A number in halves: 3, 1½, ½ (anything under a quarter is dropped; nothing is '0') */
 export function halves(n) {

@@ -1,8 +1,7 @@
 /* Helper, not on class diagram · works out what the food card says about some batches of one family, as plain text and numbers (the prototype's info in renderVals) */
 import { OFF_DAYS } from './food-tiles.js';
-import { amtText, useByText } from './food-text.js';
+import { MEAL_PREP, amtText, useByText } from './food-text.js';
 
-const MEAL_PREP = 'Meal prep';
 /** The use-by bar is full at this many days left, and never shorter than 8% until the food expires */
 const BAR_DAYS = 14;
 const BAR_MIN = 8;
