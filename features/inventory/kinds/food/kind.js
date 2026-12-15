@@ -15,10 +15,11 @@ export default {
   schema: FoodBatchSchema,
   collection: FoodBatch.collection,
   views: { KitchenView, FoodFormView },
-  routes: [ // Phase 2, Part B adds Add or edit food
+  routes: [
     { name: 'kitchen', view: KitchenView, controller: InventoryController, params: { place: 'kitchen' } },
     { name: 'fridge', view: KitchenView, controller: InventoryController, params: { place: 'fridge' }, ...OVER_KITCHEN },
     { name: 'cupboard', view: KitchenView, controller: InventoryController, params: { place: 'cupboard' }, ...OVER_KITCHEN },
+    { name: 'foodedit', view: FoodFormView, controller: InventoryController }, // params: { mode: 'add', place } or { mode: 'edit', batchId }
   ],
   collections: { foodBatches: { model: FoodBatch, seed: () => import('./data/foodBatches.seed.js') } },
 };

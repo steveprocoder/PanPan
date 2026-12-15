@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · for the kitchen's doors: is motion reduced, and how long is a big move (--duration-move) */
+/* Helper, not on class diagram · for the kitchen's doors and drags: is motion reduced, and waiting for an animation that a token times */
 
 /** True when the phone or the system asks for less motion */
 export function motionReduced(el) {
@@ -6,11 +6,14 @@ export function motionReduced(el) {
   return Boolean(el?.closest('[data-motion="reduced"]'));
 }
 
-/** Wait while a door swings: --duration-move in ms (320 if the CSS can't be read), or no time at all when motion is reduced */
-export function doorSwing(el) {
+/** Wait while a door swings */
+export const doorSwing = (el) => waitFor(el, '--duration-move', 320);
+
+/** Wait as long as a duration token says, in ms (fallback if the CSS can't be read), or no time at all when motion is reduced */
+export function waitFor(el, token, fallback) {
   if (motionReduced(el)) return Promise.resolve();
-  const value = getComputedStyle(el).getPropertyValue('--duration-move').trim();
+  const value = getComputedStyle(el).getPropertyValue(token).trim();
   const n = parseFloat(value);
-  const ms = !Number.isFinite(n) ? 320 : value.endsWith('ms') ? n : value.endsWith('s') ? n * 1000 : n;
+  const ms = !Number.isFinite(n) ? fallback : value.endsWith('ms') ? n : value.endsWith('s') ? n * 1000 : n;
   return new Promise((resolve) => { setTimeout(resolve, ms); });
 }

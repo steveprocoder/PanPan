@@ -2,7 +2,7 @@
 import { h } from '../../../../../../core/dom.js';
 import { CUPBOARD_SHELVES, FRUIT_BOWL, OPEN_SHELVES, PREVIEW, phoneSize, sceneGeometry } from './kitchen-layout.js';
 import { doorSwing } from './motion.js';
-import { shelfRail, shelfTab } from './screen-parts.js';
+import { dropTarget, shelfRail, shelfTab } from './screen-parts.js';
 import { PanPan } from '../../../../../../design-system/components/index.js';
 
 /** The fruit bowl is as wide as its food: a tile each, and its rims */
@@ -12,12 +12,17 @@ const BOWL_RIMS = 8;
 const divs = (...names) => names.map((name) => h('div', { class: name }));
 
 /**
- * KitchenScene({ onBack, onOpen, onNotBuilt }) → { el, update(tilesAt, places, tiles), resize(), shut(), pickBar }
+ * KitchenScene({ onBack, onOpen, onHistory }) → { el, update(tilesAt, places, tiles), resize(), shut(), pickBar, targets, historyCount(n), dropHint(show) }
  *   onOpen('fridge' | 'cupboard')   open that screen; called once its door has swung open
+ *   onHistory()                     the history button was tapped; historyCount(n) sets the number on it
+ *   dropHint(show)                  the hint over the bin, shown until the first drop (food-drag.js)
  *   shut()                          the doors swing shut (the kitchen is on top again)
  * Doors: shut at rest, ajar on hover or focus, and open from a tap until the kitchen is back on top.
  */
-export function KitchenScene({ onBack, onOpen, onNotBuilt }) {
+export function KitchenScene({ onBack, onOpen, onHistory }) {
+  const targets = { plate: dropTarget('plate', 'pp-kitchen-plate'), bin: dropTarget('bin', 'pp-kitchen-bin') };
+  const hint = h('div', { class: 'pp-kitchen-drop-hint', hidden: true }, PanPan.NameLabel({ children: 'Drag food here' }));
+  const count = h('span', { class: 'pp-badge pp-kitchen-history-count', 'aria-hidden': true, hidden: true });
   const preview = h('div', { class: 'pp-kitchen-unit-inside' });
   const badge = h('span', { class: 'pp-kitchen-unit-badge' });
   const openFoods = OPEN_SHELVES.map(() => h('div', { class: 'pp-kitchen-open-foods' }));
@@ -86,10 +91,9 @@ export function KitchenScene({ onBack, onOpen, onNotBuilt }) {
       h('div', { class: 'pp-kitchen-fridge-inside' },
         divs('pp-kitchen-fridge-shade', 'pp-kitchen-fridge-shelf is-1', 'pp-kitchen-fridge-shelf is-2', 'pp-kitchen-fridge-shelf is-3', 'pp-kitchen-fridge-crisper'))),
     fridgeDoor, fridgeTarget, bowl,
-    h('div', { class: 'pp-kitchen-plate' }, PanPan.Plate()),
-    h('div', { class: 'pp-kitchen-bin' }, PanPan.Bin()),
-    h('button', { type: 'button', class: 'pp-icon-button pp-kitchen-history', 'aria-label': 'History of food you binned or ate', onClick: () => onNotBuilt('history') },
-      h('span', { 'aria-hidden': true }, '↺')));
+    targets.plate, targets.bin, hint,
+    h('button', { type: 'button', class: 'pp-icon-button pp-kitchen-history', 'aria-label': 'History of food you binned or ate', onClick: onHistory },
+      h('span', { 'aria-hidden': true }, '↺'), count));
 
   const el = h('div', { class: 'pp-kitchen', 'data-screen-label': 'My Kitchen' },
     divs('pp-kitchen-wall'), floor, skirting, unit, shelves, counter,
@@ -116,7 +120,13 @@ export function KitchenScene({ onBack, onOpen, onNotBuilt }) {
   return {
     el,
     pickBar,
+    targets,
     shut,
+    historyCount(n) {
+      count.textContent = String(n);
+      count.hidden = n === 0;
+    },
+    dropHint(show) { hint.hidden = !show; },
     resize,
     update(tilesAt, places, tiles) {
       const inside = tiles.filter((tile) => CUPBOARD_SHELVES.includes(tile.locationId));

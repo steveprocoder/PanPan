@@ -8,16 +8,18 @@ const HOLD_DRIFT = 14;
 const AFTER_HOLD_MS = 500;
 
 /**
- * FoodTile({ tile, picked, wide, onPick, onShowCard, onHideCard }) → div.pp-food-spot[data-tile] holding the tile
+ * FoodTile({ tile, picked, wide, onPick, onPress, onShowCard, onHideCard }) → div.pp-food-spot[data-tile] holding the tile
  *   tile        one of the scene's tiles (InventoryController)
- *   picked      it is picked to cook
+ *   picked      it has a tick: picked to cook, or being moved
  *   wide        the full 56px tile instead of the 48px one
- *   onPick(tile), onShowCard(tile, element), onHideCard(tile)
+ *   onPick(tile)                       a tap; letting go of a hold or a drag isn't one
+ *   onPress(event, tile, element)      a press that may become a drag (food-drag.js, which sends 'pp-drag-end')
+ *   onShowCard(tile, element), onHideCard(tile)
  * setPicked(spot, picked) changes the tick of a tile already in the page.
  */
-export function FoodTile({ tile, picked = false, wide = false, onPick, onShowCard, onHideCard }) {
+export function FoodTile({ tile, picked = false, wide = false, onPick, onPress, onShowCard, onHideCard }) {
   let hold = null;
-  let heldAt = 0;
+  let heldAt = -Infinity;
   const endHold = () => {
     if (!hold) return;
     clearTimeout(hold.timer);
@@ -35,7 +37,7 @@ export function FoodTile({ tile, picked = false, wide = false, onPick, onShowCar
     className: wide ? 'pp-food-tile' : 'pp-food-tile is-small',
     'aria-pressed': picked,
     onClick: () => {
-      if (Date.now() - heldAt < AFTER_HOLD_MS) return; // letting go of a hold isn't a tap
+      if (Date.now() - heldAt < AFTER_HOLD_MS) return; // letting go of a hold or a drag isn't a tap
       onPick(tile);
     },
     onPointerenter: (e) => { if (e.pointerType === 'mouse') onShowCard(tile, button); },
@@ -43,7 +45,9 @@ export function FoodTile({ tile, picked = false, wide = false, onPick, onShowCar
     onFocus: () => { if (button.matches(':focus-visible')) onShowCard(tile, button); },
     onBlur: () => onHideCard(tile),
     onContextmenu: (e) => e.preventDefault(),
+    'onPp-drag-end': () => { heldAt = Date.now(); },
     onPointerdown: (e) => {
+      onPress?.(e, tile, button);
       if (e.pointerType === 'mouse') return;
       endHold();
       const mine = { x: e.clientX, y: e.clientY, shown: false, timer: 0 };
