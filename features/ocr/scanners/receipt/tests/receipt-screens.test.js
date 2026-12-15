@@ -9,7 +9,7 @@ import { View } from '../../../../../core/base/View.js';
 import { h } from '../../../../../core/dom.js';
 import { router } from '../../../../../core/router.js';
 import { repository } from '../../../../../core/data/LocalRepository.js';
-import { routes } from '../../../index.js';
+import scanner from '../scanner.js';
 import { assert, equal } from '../../../../../tools/assert.js';
 
 /** A phone in the page, reduced motion unless asked; removed afterwards */
@@ -146,7 +146,7 @@ export async function aScanLeavesTheStackAsHomeReceiptsReceipt() {
       }
     }
     if (!router.has('home')) router.register([{ name: 'home', view: HomeStub }]);
-    for (const route of routes) if (!router.has(route.name)) router.register([route]);
+    for (const route of scanner.routes) if (!router.has(route.name)) router.register([route]);
     await router.go('home');
     await router.go('scan-receipt');
     assert(router.stack.join() === 'home,scan-receipt', 'the scan is open');
