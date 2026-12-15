@@ -10,7 +10,7 @@
    YOU MUST:
    M1.  Treat this file as the only place design values are defined.
    M2.  Use a token, var(--name), for EVERY colour, font, font size, line height,
-        shadow, border, radius and spacing value. Type styles use the --type-*
+        shadow, border, radius and spacing value. Type styles use the --text-*
         tokens or the type classes (.title, .body, ...).
    M3.  Need a value that has no token? Add the token to section 1 FIRST, with a
         one-line comment saying what it is for, then use it. Colours are named
@@ -107,7 +107,7 @@
    3. Shapes: pills (var(--radius-pill)) for buttons, chips and inputs; 24px
       panels (var(--radius-panel)) for cards; 16px tiles (var(--radius-tile)).
    4. Type is Fredoka only, through the type classes (.wordmark, .title,
-      .section-heading, .button-label, .body, .caption) or the --type-* tokens.
+      .section-heading, .button-label, .body, .caption) or the --text-* tokens.
    5. Colour carries meaning, the same everywhere:
         tomato  = expired or use within 2 days, errors, delete
         amber   = use within 3 to 5 days, short of something
@@ -218,22 +218,22 @@
   --font-fredoka: Fredoka, ui-rounded, system-ui, sans-serif;
   --font-mono: ui-monospace, Menlo, Consolas, monospace;   /* receipts only */
   /* Type scale: use these (or the type classes in section 3) for every text style. Section 5 shrinks some on narrow phones */
-  --type-wordmark: 700 56px/64px var(--font-fredoka);   /* the PanPan wordmark */
-  --type-title: 700 28px/34px var(--font-fredoka);      /* screen titles */
-  --type-heading: 600 20px/26px var(--font-fredoka);    /* card and section headings */
-  --type-subheading: 600 16px/22px var(--font-fredoka); /* small headings */
-  --type-button: 600 20px/24px var(--font-fredoka);     /* primary button labels */
-  --type-body: 400 16px/22px var(--font-fredoka);       /* body text */
-  --type-caption: 500 13px/18px var(--font-fredoka);    /* captions, chips, small labels */
-  --type-pill: 600 15px/1 var(--font-fredoka);          /* secondary pill buttons */
-  --type-badge: 600 12px/22px var(--font-fredoka);      /* count badges */
-  --type-chip: 500 15px/18px var(--font-fredoka);       /* search suggestions */
-  --type-stepper: 700 18px/1 var(--font-fredoka);       /* the - and + on steppers */
-  --type-tag: 600 11px/13px var(--font-fredoka);        /* tiny signs on the kitchen's furniture */
-  --type-card-title: 600 15px/18px var(--font-fredoka); /* the food card's title */
-  --type-card-small: 500 11px/14px var(--font-fredoka); /* the food card's small print */
-  --type-tile-name: 500 12px/16px var(--font-fredoka);  /* the name under a tile (My Inventory) */
-  --type-plus: 700 24px/1 var(--font-fredoka);          /* the + on a big add button (My Inventory) */
+  --text-wordmark: 700 56px/64px var(--font-fredoka);   /* the PanPan wordmark */
+  --text-title: 700 28px/34px var(--font-fredoka);      /* screen titles */
+  --text-section-heading: 600 20px/26px var(--font-fredoka);    /* card and section headings */
+  --text-subheading: 600 16px/22px var(--font-fredoka); /* small headings */
+  --text-button-label: 600 20px/24px var(--font-fredoka);     /* primary button labels */
+  --text-body: 400 16px/22px var(--font-fredoka);       /* body text */
+  --text-caption: 500 13px/18px var(--font-fredoka);    /* captions, chips, small labels */
+  --text-pill: 600 15px/1 var(--font-fredoka);          /* secondary pill buttons */
+  --text-badge: 600 12px/22px var(--font-fredoka);      /* count badges */
+  --text-chip: 500 15px/18px var(--font-fredoka);       /* search suggestions */
+  --text-stepper: 700 18px/1 var(--font-fredoka);       /* the - and + on steppers */
+  --text-tag: 600 11px/13px var(--font-fredoka);        /* tiny signs on the kitchen's furniture */
+  --text-card-title: 600 15px/18px var(--font-fredoka); /* the food card's title */
+  --text-card-small: 500 11px/14px var(--font-fredoka); /* the food card's small print */
+  --text-tile-name: 500 12px/16px var(--font-fredoka);  /* the name under a tile (My Inventory) */
+  --text-plus: 700 24px/1 var(--font-fredoka);          /* the + on a big add button (My Inventory) */
 
   /* Space */
   --space-4: 4px; --space-8: 8px; --space-12: 12px; --space-16: 16px; --space-24: 24px; --space-32: 32px;
@@ -301,7 +301,7 @@
 
   /* Motion */
   /* Durations: quick and smooth. The page script keeps its timers in step with these (MS in the page script) */
-  --duration-press: 90ms; --duration-release: 160ms; --duration-glow: 1.6s; --duration-lift: 90ms; --duration-drop: 180ms;
+  --duration-press: 90ms; --duration-release: 220ms; --duration-glow: 1.6s; --duration-lift: 120ms; --duration-drop: 250ms;
   --duration-quick: 140ms;   /* fades, switches, small state changes */
   --duration-pop: 220ms;     /* pop-ins: badges, bubbles, cards appearing */
   --duration-move: 320ms;    /* big moves: screen shuffle, fridge and cupboard doors, zooms */
@@ -315,7 +315,7 @@
 /* 2. ELEMENT DEFAULTS ----------------------------------------------------------
    :where() keeps these at zero specificity, so any class or inline style wins. */
 :where(*, *::before, *::after) { box-sizing: border-box; }
-:where(body) { margin: 0; background: var(--oat); color: var(--text); font: var(--type-body); }
+:where(body) { margin: 0; background: var(--oat); color: var(--text); font: var(--text-body); }
 :where(a) { color: var(--text); }
 :where(a:hover) { color: var(--text-muted); }
 :where(img, svg) { max-width: 100%; }
@@ -324,24 +324,24 @@
 :where(button:focus-visible, a:focus-visible, input:focus-visible, [role="button"]:focus-visible) { outline: var(--outline); outline-offset: var(--border-small); }
 
 /* Plain elements (no class, no style) get the full PanPan look */
-:where(h1:not([class]):not([style])) { margin: 0 0 var(--space-12); font: var(--type-title); }
-:where(h2:not([class]):not([style])) { margin: 0 0 var(--space-8); font: var(--type-heading); }
-:where(h3:not([class]):not([style])) { margin: 0 0 var(--space-8); font: var(--type-subheading); }
+:where(h1:not([class]):not([style])) { margin: 0 0 var(--space-12); font: var(--text-title); }
+:where(h2:not([class]):not([style])) { margin: 0 0 var(--space-8); font: var(--text-section-heading); }
+:where(h3:not([class]):not([style])) { margin: 0 0 var(--space-8); font: var(--text-subheading); }
 :where(p:not([class]):not([style])) { margin: 0 0 var(--space-8); }
-:where(small:not([class]):not([style])) { font: var(--type-caption); color: var(--text-muted); }
+:where(small:not([class]):not([style])) { font: var(--text-caption); color: var(--text-muted); }
 :where(hr:not([class]):not([style])) { margin: var(--space-12) 0; border: 0; border-top: var(--border-divider) solid var(--beige-pressed); }
 :where(button:not([class]):not([style])) {
   position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-8);
   width: 100%; min-height: var(--button-min-height); margin: 0 0 var(--base-offset); padding: var(--space-12) var(--space-24);
   background: var(--beige); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-base);
-  color: var(--text); font: var(--type-button); white-space: nowrap; user-select: none; -webkit-user-select: none;
+  color: var(--text); font: var(--text-button-label); white-space: nowrap; user-select: none; -webkit-user-select: none;
   transition: transform var(--duration-release) var(--easing-spring), box-shadow var(--duration-release) var(--easing-spring);
 }
 :where(button:not([class]):not([style]):active:not(:disabled)) { transform: translateY(var(--base-offset)) scale(var(--scale-press)); box-shadow: var(--shadow-none); transition-duration: var(--duration-press); }
 :where(button:not([class]):not([style]):disabled) { opacity: var(--opacity-disabled); box-shadow: none; cursor: not-allowed; }
 :where(input:not([class]):not([style]):not([type="checkbox"]):not([type="radio"]):not([type="range"])) {
   display: block; width: 100%; height: var(--input-height); padding: 0 var(--space-24);
-  background: var(--beige); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--text); font: var(--type-body); outline: none;
+  background: var(--beige); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--text); font: var(--text-body); outline: none;
 }
 :where(input:not([class]):not([style]):focus) { border-width: var(--border-large); }
 :where(section:not([class]):not([style])) {
@@ -351,12 +351,12 @@
 
 
 /* 3. TYPE ------------------------------------------------------------------- */
-.wordmark { font: var(--type-wordmark); }
-.title { font: var(--type-title); }
-.section-heading { font: var(--type-heading); }
-.button-label { font: var(--type-button); }
-.body { font: var(--type-body); }
-.caption { font: var(--type-caption); }
+.wordmark { font: var(--text-wordmark); }
+.title { font: var(--text-title); }
+.section-heading { font: var(--text-section-heading); }
+.button-label { font: var(--text-button-label); }
+.body { font: var(--text-body); }
+.caption { font: var(--text-caption); }
 .pp-muted { color: var(--text-muted); }
 
 
@@ -391,7 +391,7 @@
    1. Spacing first: --screen-margin 24 -> 16 when narrow, --gap-stack 14 -> 10
       when short.
    2. Then type: wordmark, title, heading and button label step down one size
-      when narrow (--type-* tokens below).
+      when narrow (--text-* tokens below).
    3. Then button height: --button-min-height 56 -> 52 when short. Never below
       var(--tap-min) (44px).
    4. Never shrink tiles (--tile-size 56px), icons, checkboxes or tap targets.
@@ -427,10 +427,10 @@
 @container pp-phone (max-width: 359px) {
   :where(.pp-phone > *) {
     --screen-margin: 16px;
-    --type-wordmark: 700 48px/56px var(--font-fredoka);
-    --type-title: 700 24px/30px var(--font-fredoka);
-    --type-heading: 600 18px/24px var(--font-fredoka);
-    --type-button: 600 18px/22px var(--font-fredoka);
+    --text-wordmark: 700 48px/56px var(--font-fredoka);
+    --text-title: 700 24px/30px var(--font-fredoka);
+    --text-section-heading: 600 18px/24px var(--font-fredoka);
+    --text-button-label: 600 18px/22px var(--font-fredoka);
   }
 }
 /* short: tighter gaps between blocks and slightly lower buttons */
@@ -448,18 +448,17 @@
 .pp-card { position: relative; margin-bottom: var(--base-offset); background: var(--beige); border: var(--outline); border-radius: var(--radius-panel); box-shadow: var(--shadow-base); }
 .pp-pad { padding: var(--space-12) var(--space-16) var(--space-16); }
 .pp-shine-line { position: absolute; top: var(--highlight-height); left: var(--space-24); right: var(--space-24); height: var(--highlight-height); border-radius: var(--radius-pill); background: var(--highlight); pointer-events: none; }
-.pp-chip { display: inline-flex; align-items: center; gap: var(--space-4); padding: 2px 10px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--text); font: var(--type-caption); white-space: nowrap; }
-.pp-pill-button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tap-min); padding: 0 var(--space-12); background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--text); font: var(--type-pill); white-space: nowrap; cursor: pointer; }
+.pp-chip { display: inline-flex; align-items: center; gap: var(--space-4); padding: var(--space-2) var(--space-10); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--text); font: var(--text-caption); white-space: nowrap; }
+.pp-pill-button { display: flex; align-items: center; justify-content: center; gap: var(--space-6); min-height: var(--tap-min); padding: 0 var(--space-12); background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--text); font: var(--text-pill); white-space: nowrap; cursor: pointer; }
 .pp-pill-button:active { transform: translateY(3px); box-shadow: var(--shadow-none); }
 .pp-pill-button[aria-pressed="true"] { background: var(--beige-pressed); }
 .pp-pill-button:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; transform: none; box-shadow: none; }
 /* Progress meter (My Macros, Home): a pill track with a coloured fill span inside */
 .pp-meter { height: 12px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); overflow: hidden; }
 .pp-meter > span { display: block; height: 100%; border-radius: var(--radius-pill); }
-.pp-icon-button { display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); padding: 0; background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-raised); cursor: pointer; }
+.pp-icon-button { display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); padding: 0; background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-raised); color: var(--brownie); font: var(--text-stepper); cursor: pointer; }
 .pp-icon-button:active { transform: translateY(4px); box-shadow: var(--shadow-none); }
-.pp-icon-button { color: var(--brownie); font: var(--type-stepper); }
-.pp-badge { min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--brownie); color: var(--milk); font: var(--type-badge); text-align: center; }
+.pp-badge { min-width: 22px; height: 22px; padding: 0 var(--space-6); border-radius: var(--radius-pill); background: var(--brownie); color: var(--milk); font: var(--text-badge); text-align: center; }
 .pp-dot { display: block; flex: none; width: 14px; height: 14px; border-radius: var(--radius-round); background: var(--leaf); border: var(--outline-thin); }
 
 
@@ -467,32 +466,32 @@
 .pp-step-row { display: flex; align-items: center; gap: var(--space-8); min-height: var(--tap-min); padding: var(--space-4) 0; }
 .pp-step-row + .pp-step-row { border-top: var(--border-divider) solid var(--beige-pressed); }
 .pp-step-label { flex: 1; min-width: 0; }
-.pp-step-btn { flex: none; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); padding: 0; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); box-shadow: var(--shadow-tiny); color: var(--brownie); font: var(--type-stepper); cursor: pointer; }
+.pp-step-btn { flex: none; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); padding: 0; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); box-shadow: var(--shadow-tiny); color: var(--brownie); font: var(--text-stepper); cursor: pointer; }
 .pp-step-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: var(--shadow-none); }
 .pp-step-btn:disabled { opacity: var(--opacity-disabled); cursor: default; }
-.pp-step-btn:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+.pp-step-btn:focus-visible { outline: var(--outline); outline-offset: var(--border-small); }
 .pp-step-val { min-width: 76px; text-align: center; font-weight: 600; white-space: nowrap; }
 
 
 /* Search suggestion (Shopping Day, receipt): the best match is bolder; free text has a dashed edge */
-.pp-suggest { flex: none; display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px 0 6px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--brownie); font: var(--type-chip); white-space: nowrap; cursor: pointer; }
+.pp-suggest { flex: none; display: flex; align-items: center; gap: var(--space-6); height: 38px; padding: 0 var(--space-12) 0 var(--space-6); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--brownie); font: var(--text-chip); white-space: nowrap; cursor: pointer; }
 .pp-suggest.is-top { background: var(--beige-pressed); border-width: var(--border-large); }
 .pp-suggest.is-typed { border-style: dashed; }
 /* Yes / no pop-up (delete the list, reset the demo) */
-.pp-confirm { display: flex; align-items: center; gap: var(--space-8); padding: 6px; background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-raised); }
-.pp-confirm-btn { display: grid; place-items: center; width: var(--tap-min); height: 36px; padding: 0; background: var(--beige); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--brownie); font: var(--type-stepper); cursor: pointer; }
+.pp-confirm { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-6); background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-raised); }
+.pp-confirm-btn { display: grid; place-items: center; width: var(--tap-min); height: 36px; padding: 0; background: var(--beige); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--brownie); font: var(--text-stepper); cursor: pointer; }
 /* On / off switch (Settings, Add or edit food) (role="switch"; aria-checked sets its look) */
 .pp-switch { flex: none; position: relative; width: 56px; height: 32px; padding: 0; background: var(--beige-pressed); border: var(--outline); border-radius: var(--radius-pill); cursor: pointer; transition: background var(--duration-quick) ease; }
 .pp-switch[aria-checked="true"] { background: var(--lime); }
 .pp-switch-knob { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); transition: left var(--duration-quick) ease; }
 .pp-switch[aria-checked="true"] .pp-switch-knob { left: 27px; }
-.pp-switch:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+.pp-switch:focus-visible { outline: var(--outline); outline-offset: var(--border-small); }
 
 /* Recipe ideas: the filter row (meal, time, diet) scrolls sideways */
-.pp-filter-row { flex: none; display: flex; gap: var(--space-8); overflow-x: auto; padding: 2px 2px var(--space-4); scrollbar-width: none; }
+.pp-filter-row { flex: none; display: flex; gap: var(--space-8); overflow-x: auto; padding: var(--space-2) var(--space-2) var(--space-4); scrollbar-width: none; }
 .pp-filter { flex: none; min-height: 32px; cursor: pointer; }
 .pp-filter.is-on { background: var(--caramel); border-color: var(--brownie); font-weight: 600; }
-.pp-filter:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+.pp-filter:focus-visible { outline: var(--outline); outline-offset: var(--border-small); }
 
 /* Use soon: each food, then its four actions (keep, used up, bin, cook) */
 .pp-exp-row { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-8) 0; }
@@ -505,21 +504,21 @@
 .pp-draft-row.is-missing { padding-left: var(--space-8); border-left: var(--border-large) solid var(--amber); }
 .pp-draft-row.is-missing .pp-step-val { color: var(--amber-ink); }
 .pp-draft-step { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-4) 0; }
-.pp-draft-n { flex: none; display: grid; place-items: center; width: 28px; height: 28px; background: var(--caramel); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--brownie); font: var(--type-caption); }
+.pp-draft-n { flex: none; display: grid; place-items: center; width: 28px; height: 28px; background: var(--caramel); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--brownie); font: var(--text-caption); }
 
 /* Settings: the smartwatch alert preview (MOCK) */
 .pp-watch { align-self: center; width: 150px; height: 168px; padding: var(--space-8); background: var(--brownie); border: var(--outline); border-radius: var(--radius-panel); box-shadow: var(--shadow-base); }
 .pp-watch-face { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); background: var(--cocoa); border-radius: var(--radius-tile); color: var(--milk); text-align: center; }
-.pp-watch-name { font: var(--type-subheading); }
-.pp-watch-when { font: var(--type-caption); color: var(--butter); }
+.pp-watch-name { font: var(--text-subheading); }
+.pp-watch-when { font: var(--text-caption); color: var(--butter); }
 .pp-watch-btns { display: flex; gap: var(--space-8); }
 .pp-watch-btns > span { display: grid; place-items: center; width: 32px; height: 32px; background: var(--milk); border-radius: var(--radius-pill); }
 
 /* Settings: What's mocked list */
-.pp-mock-row { display: flex; flex-direction: column; gap: 2px; padding: var(--space-8) 0; }
+.pp-mock-row { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-8) 0; }
 .pp-mock-row + .pp-mock-row { border-top: var(--border-divider) solid var(--beige-pressed); }
 /* Mock pill (any screen): marks a screen or control whose behaviour is faked. Settings > Show mock labels hides them */
-.pp-mock { flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 var(--space-8); background: var(--milk); border: var(--border-small) dashed var(--amber-ink); border-radius: var(--radius-pill); color: var(--amber-ink); font: var(--type-badge); white-space: nowrap; }
+.pp-mock { flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 var(--space-8); background: var(--milk); border: var(--border-small) dashed var(--amber-ink); border-radius: var(--radius-pill); color: var(--amber-ink); font: var(--text-badge); white-space: nowrap; }
 /* Phone notification banner (any screen, MOCK): slides down from the top like a real notification */
 .pp-banner { position: absolute; left: var(--space-8); right: var(--space-8); top: var(--space-8); z-index: 66; display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-12); background: var(--milk); border: var(--outline); border-radius: var(--radius-tile); box-shadow: var(--shadow-raised); color: var(--brownie); }
 /* Review rows (Receipt summary, Intro): a found line; unsure ones get an amber edge and a ? button (.pp-r-fix, .pp-r-q) to fix them */
@@ -527,25 +526,23 @@
 .pp-r-row.is-low { padding-left: var(--space-8); border-left: var(--border-large) solid var(--amber); }
 .pp-r-row.is-nonfood { opacity: var(--opacity-disabled); }
 .pp-r-fix { display: flex; align-items: center; gap: var(--space-4); max-width: 100%; padding: 0; background: none; border: 0; color: var(--amber-ink); font: inherit; cursor: pointer; }
-.pp-r-q { flex: none; display: grid; place-items: center; width: 22px; height: 22px; background: var(--butter); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--brownie); font: var(--type-caption); }
+.pp-r-q { flex: none; display: grid; place-items: center; width: 22px; height: 22px; background: var(--butter); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--brownie); font: var(--text-caption); }
 /* Choice tile (Meal done, Intro): one of a few big options in a row; .is-selected is the picked one */
-.pp-choice { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: var(--tap-min); padding: var(--space-8) var(--space-4); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-tile); color: var(--brownie); cursor: pointer; }
+.pp-choice { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-height: var(--tap-min); padding: var(--space-8) var(--space-4); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-tile); color: var(--brownie); cursor: pointer; }
 .pp-choice.is-selected { background: var(--mint); border: var(--outline); box-shadow: var(--shadow-tiny); }
-.pp-choice:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+.pp-choice:focus-visible { outline: var(--outline); outline-offset: var(--border-small); }
 /* Warning line (Cook with AR, Intro): amber, with a ! badge before the text */
-.pp-warn { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-4) var(--space-8); background: var(--milk); border: var(--border-small) solid var(--amber); border-radius: var(--radius-tile); color: var(--amber-ink); font: var(--type-caption); font-weight: 600; }
+.pp-warn { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-4) var(--space-8); background: var(--milk); border: var(--border-small) solid var(--amber); border-radius: var(--radius-tile); color: var(--amber-ink); font: var(--text-caption); font-weight: 600; }
 /* Message toast (any screen): what just happened, e.g. "Added banana to your calories for today", with Undo */
 .pp-toast { position: absolute; left: var(--space-16); right: var(--space-16); bottom: var(--space-24); z-index: 65; display: flex; align-items: center; gap: var(--space-8); min-height: 56px; padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12); background: var(--milk); border: var(--outline); border-radius: var(--radius-tile); box-shadow: var(--shadow-raised); color: var(--brownie); }
-.pp-toast-text { flex: 1; min-width: 0; font: var(--type-caption); }
+.pp-toast-text { flex: 1; min-width: 0; font: var(--text-caption); }
 /* Speech bubble that opens the shopping list (Home, recipe) */
-.pp-list-bubble { display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 12px 0 6px; background: var(--milk); border: var(--outline); border-radius: var(--radius-bubble); box-shadow: var(--shadow-raised); cursor: pointer; }
+.pp-list-bubble { display: flex; align-items: center; gap: var(--space-6); height: 42px; padding: 0 var(--space-12) 0 var(--space-6); background: var(--milk); border: var(--outline); border-radius: var(--radius-bubble); box-shadow: var(--shadow-raised); cursor: pointer; }
 .pp-list-bubble-flip { border-radius: var(--radius-bubble-flip); }
 .pp-list-bubble:active { transform: translateY(4px); box-shadow: var(--shadow-none); }
 
 
-/* 7. COMPONENTS (used by design-system/components/) ----------------------------- */
-
-
+/* 7.7 COMPONENTS (used by design-system/components/) ----------------------------- */
 .pp-page { margin: 0; padding: var(--space-16); background: var(--milk); color: var(--brownie); font-family: var(--font-fredoka); }
 .pp-page *, .pp-page *::before, .pp-page *::after { box-sizing: border-box; }
 
@@ -586,9 +583,9 @@
 }
 
 /* Shared: keyboard focus */
-.pp-press:focus-visible, .pp-tile:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-large); }
+.pp-press:focus-visible, .pp-tile:focus-visible { outline: var(--outline); outline-offset: var(--border-large); }
 
-/* 1. Primary button */
+/* 7.1 Primary button */
 .pp-button {
   position: relative;
   display: flex;
@@ -599,14 +596,14 @@
   min-height: var(--button-min-height);
   margin: 0 0 var(--base-offset);
   padding: var(--space-12) var(--space-24);
-  border: var(--border-large) solid var(--brownie);
+  border: var(--outline);
   border-radius: var(--radius-pill);
   color: var(--brownie);
   font-family: var(--font-fredoka);
 }
 .pp-button:disabled { opacity: var(--opacity-disabled); box-shadow: none; cursor: not-allowed; }
 
-/* 2. Title pill */
+/* 7.2 Title pill */
 .pp-title-row { display: flex; justify-content: center; min-width: 0; max-width: 100%; }
 .pp-title {
   position: relative;
@@ -619,7 +616,7 @@
   margin: 0 0 var(--base-offset);
   padding: var(--space-8) var(--space-32);
   background: var(--beige);
-  border: var(--border-large) solid var(--brownie);
+  border: var(--outline);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-base);
   color: var(--brownie);
@@ -629,7 +626,7 @@
 /* A title too long for one line, even at the smallest size, wraps onto two (the components add .is-wrapped) */
 .pp-title.is-wrapped { white-space: normal; padding-left: var(--space-16); padding-right: var(--space-16); line-height: 1.15; text-align: center; text-wrap: balance; }
 
-/* 3. Back button */
+/* 7.3 Back button */
 .pp-back {
   position: relative;
   display: inline-flex;
@@ -639,19 +636,19 @@
   height: var(--tap-min);
   margin: 0 0 var(--base-offset);
   padding: 0;
-  border: var(--border-small) solid var(--brownie);
+  border: var(--outline-thin);
   border-radius: var(--radius-pill);
   --pp-shine-inset: var(--space-12);
 }
 
-/* 4. Panel */
+/* 7.4 Panel */
 .pp-panel {
   position: relative;
   display: block;
   margin: 0 0 var(--base-offset);
   padding: var(--space-16);
   background: var(--beige);
-  border: var(--border-large) solid var(--brownie);
+  border: var(--outline);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-base);
   color: var(--brownie);
@@ -660,7 +657,7 @@
 .pp-panel-heading { margin: 0 0 var(--space-12); }
 .pp-panel-emojis { display: flex; flex-wrap: wrap; gap: var(--space-12); }
 
-/* 5. Emoji tile */
+/* 7.5 Emoji tile */
 .pp-tile {
   position: relative;
   display: inline-flex;
@@ -692,7 +689,7 @@
   width: var(--emoji-badge);
   height: var(--emoji-badge);
   background: var(--tomato);
-  border: var(--border-small) solid var(--brownie);
+  border: var(--outline-thin);
   border-radius: var(--radius-pill);
   color: var(--milk);
   font-weight: 700;
@@ -709,7 +706,7 @@
   height: var(--emoji-badge);
   padding: 0 var(--space-4);
   background: var(--milk);
-  border: var(--border-small) solid var(--brownie);
+  border: var(--outline-thin);
   border-radius: var(--radius-pill);
   color: var(--brownie);
   font-weight: 700;
@@ -721,13 +718,13 @@
 @keyframes pp-glow { 0%, 100% { box-shadow: var(--shadow-glow-low); } 50% { box-shadow: var(--shadow-glow); } }
 @keyframes pp-drop { from { transform: scale(1); opacity: 1; } to { transform: scale(0); opacity: 0; } }
 
-/* 6. Name label bubble */
+/* 7.6 Name label bubble */
 .pp-bubble {
   position: relative;
   display: inline-block;
   padding: var(--space-4) var(--space-12);
   background: var(--beige);
-  border: var(--border-small) solid var(--brownie);
+  border: var(--outline-thin);
   border-radius: var(--radius-pill);
   color: var(--coffee);
   font-family: var(--font-fredoka);
@@ -742,14 +739,14 @@
   height: 10px;
   margin-left: -5px;
   background: var(--beige);
-  border-right: var(--border-small) solid var(--brownie);
-  border-bottom: var(--border-small) solid var(--brownie);
-  border-bottom-right-radius: var(--space-4);
+  border-right: var(--outline-thin);
+  border-bottom: var(--outline-thin);
+  border-bottom-right-radius: var(--radius-4);
   transform: rotate(45deg);
 }
 .pp-bubble.is-up::after { bottom: auto; top: -6px; transform: rotate(225deg); }
 
-/* 7. List row with checkbox */
+/* 7.7 List row with checkbox */
 .pp-row {
   position: relative;
   display: flex;
@@ -765,8 +762,8 @@
 .pp-row + .pp-row { border-top: var(--border-divider) solid var(--coffee); }
 .pp-row-name { flex: 1; min-width: 0; }
 /* List row tag: a small button after the name (My List: a food's calories, tap to edit its macros) */
-.pp-row-tag { flex: none; display: flex; align-items: center; height: 36px; padding: 0 var(--space-8); background: var(--milk); border: var(--border-small) dashed var(--brownie); border-radius: var(--radius-pill); color: var(--brownie); font: var(--type-caption); white-space: nowrap; cursor: pointer; }
-.pp-row-tag:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+.pp-row-tag { flex: none; display: flex; align-items: center; height: 36px; padding: 0 var(--space-8); background: var(--milk); border: var(--border-small) dashed var(--brownie); border-radius: var(--radius-pill); color: var(--brownie); font: var(--text-caption); white-space: nowrap; cursor: pointer; }
+.pp-row-tag:focus-visible { outline: var(--outline); outline-offset: var(--border-small); }
 .pp-qty { flex: none; display: flex; align-items: center; gap: var(--space-4); }
 /* Steppers inside a row or chip (.pp-qty) use the same .pp-step-btn and .pp-step-val, just smaller */
 .pp-qty .pp-step-btn { width: 30px; height: 30px; }
@@ -780,21 +777,21 @@
   width: var(--checkbox-size);
   height: var(--checkbox-size);
   background: var(--beige);
-  border: var(--border-small) solid var(--brownie);
-  border-radius: var(--space-8);
+  border: var(--outline-thin);
+  border-radius: var(--radius-8);
 }
 .pp-check svg { width: 18px; height: 18px; opacity: 0; }
 .pp-row input:checked ~ .pp-check svg { opacity: 1; }
-.pp-row input:focus-visible ~ .pp-check { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+.pp-row input:focus-visible ~ .pp-check { outline: var(--outline); outline-offset: var(--border-small); }
 
-/* 8. Text input */
+/* 7.8 Text input */
 .pp-input {
   display: block;
   width: 100%;
   height: var(--input-height);
   padding: 0 var(--space-24);
   background: var(--beige);
-  border: var(--border-small) solid var(--brownie);
+  border: var(--outline-thin);
   border-radius: var(--radius-pill);
   color: var(--brownie);
   font-family: var(--font-fredoka);
@@ -806,15 +803,15 @@
   padding: 0 calc(var(--space-24) - var(--border-large) + var(--border-small));
 }
 
-/* 9. Recipe card */
+/* 7.9 Recipe card */
 .pp-recipe { width: 100%; text-align: left; }
 .pp-recipe-name { display: block; margin-bottom: var(--space-8); }
 .pp-recipe-emojis { display: flex; flex-wrap: wrap; gap: var(--space-8); }
 /* Recipe card badge (Recipes, Saved): a cart and how many are missing, or a green tick when you have everything */
-.pp-recipe-badge { position: absolute; top: -8px; right: -6px; display: flex; align-items: center; gap: 2px; height: 30px; padding: 0 9px 0 3px; background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-tiny); color: var(--brownie); font: var(--type-pill); pointer-events: none; }
+.pp-recipe-badge { position: absolute; top: -8px; right: -6px; display: flex; align-items: center; gap: var(--space-2); height: 30px; padding: 0 9px 0 3px; background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-tiny); color: var(--brownie); font: var(--text-pill); pointer-events: none; }
 .pp-recipe-badge.is-ready { padding: 0 3px; background: var(--mint); }
 
-/* 10. Shelf */
+/* 7.10 Shelf */
 .pp-shelf { position: relative; }
 .pp-shelf-items { display: flex; justify-content: space-around; align-items: flex-end; min-height: var(--tile-size); padding: 0 var(--space-8); }
 .pp-plank {
@@ -825,7 +822,7 @@
   background-size: 40px 2px, 22px 2px, 30px 2px;
   background-position: 14% 3px, 58% 7px, 88% 3px;
   background-repeat: no-repeat;
-  border: var(--border-large) solid var(--brownie);
+  border: var(--outline);
   border-radius: var(--radius-tile);
   overflow: hidden;
 }
@@ -842,41 +839,41 @@
 .pp-fit { white-space: nowrap; }
 
 
-/* 11. Plate and bin (PanPan.Plate, PanPan.Bin): drop targets in the kitchen, fridge and cupboard */
+/* 7.11 Plate and bin (PanPan.Plate, PanPan.Bin): drop targets in the kitchen, fridge and cupboard */
 .pp-plate { position: relative; display: block; width: 62px; height: 30px; transform-origin: 50% 100%; transition: transform var(--duration-release) var(--easing-spring); }
 .pp-plate-rim { position: absolute; left: 0; right: 0; bottom: 3px; height: 20px; background: var(--milk); border: var(--outline); border-radius: var(--radius-round); box-shadow: var(--shadow-small); }
 .pp-plate-well { position: absolute; left: 14px; right: 14px; bottom: 9px; height: 8px; background: var(--beige); border: var(--border-small) solid var(--beige-pressed); border-radius: var(--radius-round); }
 .pp-bin { position: relative; display: block; width: 64px; height: 76px; transform-origin: 50% 100%; transition: transform var(--duration-release) var(--easing-spring); }
-.pp-bin-body { position: absolute; left: 12px; right: 12px; bottom: 6px; height: 48px; display: flex; justify-content: space-evenly; padding: 8px 0 10px; background: var(--beige); border: var(--outline); border-radius: var(--radius-bin); box-shadow: var(--shadow-bin); }
+.pp-bin-body { position: absolute; left: 12px; right: 12px; bottom: 6px; height: 48px; display: flex; justify-content: space-evenly; padding: var(--space-8) 0 var(--space-10); background: var(--beige); border: var(--outline); border-radius: var(--radius-bin); box-shadow: var(--shadow-bin); }
 .pp-bin-body > span { display: block; width: 4px; background: var(--caramel); border-radius: var(--radius-pill); }
 .pp-bin-mouth { position: absolute; left: 14px; right: 14px; bottom: 50px; height: 9px; background: var(--brownie); border-radius: var(--radius-pill); }
 .pp-bin-lid { position: absolute; left: 7px; right: 7px; bottom: 52px; height: 12px; background: var(--caramel); border: var(--outline); border-radius: var(--radius-pill); transform-origin: 3px 100%; transition: transform var(--duration-release) var(--easing-spring); }
 .pp-bin-handle { position: absolute; left: 50%; top: -9px; width: 18px; height: 8px; margin-left: -9px; border: var(--outline); border-bottom: 0; border-radius: var(--radius-handle); }
 
-/* 12. Pick bar (PanPan.PickBar): the foods picked to cook, and the Cook button (kitchen, fridge and cupboard) */
-.pp-pickbar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 58px; padding: 0 6px 0 8px; background: var(--beige); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-base); }
+/* 7.12 Pick bar (PanPan.PickBar): the foods picked to cook, and the Cook button (kitchen, fridge and cupboard) */
+.pp-pickbar { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-6); height: 58px; padding: 0 var(--space-6) 0 var(--space-8); background: var(--beige); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-base); }
 .pp-pickbar-icons { flex: 1; min-width: 0; display: flex; align-items: center; overflow-x: auto; scrollbar-width: none; }
 .pp-pickbar-icon { flex: none; display: grid; place-items: center; width: 34px; height: var(--tap-min); padding: 0; background: transparent; border: 0; cursor: pointer; }
-.pp-pickbar-cook { flex: none; display: flex; align-items: center; gap: var(--space-4); height: var(--tap-min); padding: 0 6px 0 4px; background: var(--caramel); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--brownie); font: var(--type-pill); white-space: nowrap; cursor: pointer; }
+.pp-pickbar-cook { flex: none; display: flex; align-items: center; gap: var(--space-4); height: var(--tap-min); padding: 0 var(--space-6) 0 var(--space-4); background: var(--caramel); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--brownie); font: var(--text-pill); white-space: nowrap; cursor: pointer; }
 .pp-pickbar-cook:active { transform: translateY(3px); box-shadow: var(--shadow-none); }
-.pp-pickbar-icon:focus-visible, .pp-pickbar-cook:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+.pp-pickbar-icon:focus-visible, .pp-pickbar-cook:focus-visible { outline: var(--outline); outline-offset: var(--border-small); }
 
 
-/* 13. Step timer (PanPan.StepTimer): Cook with phone and Cook with AR */
+/* 7.13 Step timer (PanPan.StepTimer): Cook with phone and Cook with AR */
 .pp-timer { display: flex; align-items: center; gap: var(--space-8); min-height: 60px; padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12); background: var(--beige); border: var(--outline); border-radius: var(--radius-tile); box-shadow: var(--shadow-tiny); color: var(--brownie); }
 .pp-timer.is-running { background: var(--butter); }
 .pp-timer.is-done { background: var(--mint); }
 .pp-timer-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-4); }
-.pp-timer-time { font: var(--type-heading); font-variant-numeric: tabular-nums; }
+.pp-timer-time { font: var(--text-section-heading); font-variant-numeric: tabular-nums; }
 .pp-timer-bar { display: block; height: 8px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); overflow: hidden; }
 .pp-timer-bar > span { display: block; height: 100%; background: var(--caramel); transition: width 500ms linear; }
-.pp-timer-btn { flex: none; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); padding: 0; background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--brownie); font: var(--type-stepper); cursor: pointer; }
+.pp-timer-btn { flex: none; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); padding: 0; background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--brownie); font: var(--text-stepper); cursor: pointer; }
 .pp-timer-btn.is-go { background: var(--lime); }
 .pp-timer-btn:active { transform: translateY(3px); box-shadow: var(--shadow-none); }
-.pp-timer-btn:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+.pp-timer-btn:focus-visible { outline: var(--outline); outline-offset: var(--border-small); }
 
 
-/* 14. Food in its place (My Kitchen, Fridge, Cupboard): the tile in its spot, the steady ring when it is going off, and the tick when it is picked */
+/* 7.14 Food in its place (My Kitchen, Fridge, Cupboard): the tile in its spot, the steady ring when it is going off, and the tick when it is picked */
 .pp-food-spot { position: relative; flex: none; display: flex; }
 .pp-food-tile { flex: none; touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .pp-food-tile.is-small { width: 48px; }
@@ -884,46 +881,46 @@
 .pp-food-tile.is-going-off { animation: none; box-shadow: var(--ring-urgent); }
 .pp-pick-tick { position: absolute; top: var(--space-4); right: calc(var(--space-2) * -1); z-index: 2; display: flex; pointer-events: none; }
 
-/* 15. Wooden rail and its label tab (My Kitchen, Cupboard): food stands on the rail; the place's name hangs from it */
+/* 7.15 Wooden rail and its label tab (My Kitchen, Cupboard): food stands on the rail; the place's name hangs from it */
 .pp-shelf-rail { height: 12px; background: var(--caramel); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-rail); }
 .pp-shelf-tab { position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); z-index: 3; display: flex; }
-.pp-shelf-tab > span { padding: 1px var(--space-10); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-6); color: var(--brownie); font: var(--type-caption); white-space: nowrap; }
+.pp-shelf-tab > span { padding: 1px var(--space-10); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-6); color: var(--brownie); font: var(--text-caption); white-space: nowrap; }
 
-/* 16. See-through screen (Fridge, Cupboard): milk over the kitchen, and its content zooms out of the door that was tapped.
-   KitchenView's parts set transform-origin; pp-fridge-zoom is in screens.css */
+/* 7.16 See-through screen (Fridge, Cupboard): milk over the kitchen, and its content zooms out of the door that was tapped.
+   KitchenView's parts set transform-origin; pp-fridge-zoom is in section 8 */
 .pp-veil { position: absolute; inset: 0; z-index: 30; background: var(--milk-veil); animation: pp-fade var(--duration-quick) ease both; }
 .pp-zoom { position: absolute; inset: 0; display: flex; flex-direction: column; animation: pp-fridge-zoom var(--duration-move) var(--easing-glide) both; }
 .pp-zoom-head { gap: var(--space-8); padding-right: var(--space-16); }
 
-/* 17. Small plate and bin in the header (Fridge, Cupboard): the same Plate and Bin, scaled down */
+/* 7.17 Small plate and bin in the header (Fridge, Cupboard): the same Plate and Bin, scaled down */
 .pp-drop-group { flex: none; display: flex; align-items: flex-end; gap: var(--space-8); }
 .pp-drop-plate { position: relative; width: 44px; height: 22px; }
 .pp-drop-plate > * { position: absolute; left: 0; top: 0; transform: scale(.7); transform-origin: 0 0; }
 .pp-drop-bin { position: relative; width: 40px; height: 48px; }
 .pp-drop-bin > * { position: absolute; left: 0; top: 0; transform: scale(.625); transform-origin: 0 0; }
 
-/* 18. Edit and + row (Fridge, Cupboard) */
+/* 7.18 Edit and + row (Fridge, Cupboard) */
 .pp-edit-row { flex: none; display: flex; justify-content: center; gap: var(--space-8); }
 .pp-edit-row > .pp-pill-button[aria-pressed="false"] { background: var(--beige); }
 
-/* 19. Where the pick bar pops in (My Kitchen, Fridge, Cupboard); gone when nothing is picked */
+/* 7.19 Where the pick bar pops in (My Kitchen, Fridge, Cupboard); gone when nothing is picked */
 .pp-pick-slot { flex: none; display: flex; }
 .pp-pick-slot:empty { display: none; }
 .pp-pick-slot:not(:empty) { animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
 
-/* 20. Food card (any screen that shows food): name, amount, use-by, place and macros beside a food. FoodCard.js sets its position */
+/* 7.20 Food card (any screen that shows food): name, amount, use-by, place and macros beside a food. FoodCard.js sets its position */
 .pp-food-card { position: absolute; z-index: 60; width: 156px; padding: var(--space-8); background: var(--milk); border: var(--outline); border-radius: var(--radius-14); box-shadow: var(--shadow-small); color: var(--brownie); pointer-events: none; animation: pp-fade var(--duration-quick) ease both; }
 .pp-food-card-head { display: flex; align-items: center; gap: var(--space-6); }
 .pp-food-card-names { flex: 1; min-width: 0; }
-.pp-food-card-title { overflow: hidden; font: var(--type-card-title); }
-.pp-food-card-type { color: var(--coffee); font: var(--type-card-small); }
-.pp-food-card-rows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px var(--space-6); margin-top: var(--space-6); font: var(--type-card-small); }
+.pp-food-card-title { overflow: hidden; font: var(--text-card-title); }
+.pp-food-card-type { color: var(--coffee); font: var(--text-card-small); }
+.pp-food-card-rows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px var(--space-6); margin-top: var(--space-6); font: var(--text-card-small); }
 .pp-food-card-bar { height: 6px; margin-top: var(--space-6); overflow: hidden; background: var(--beige-pressed); border: var(--outline-thin); border-radius: var(--radius-pill); }
 .pp-food-card-bar > span { display: block; height: 100%; background: var(--leaf); }
 .pp-food-card-bar.is-soon > span { background: var(--amber); }
 .pp-food-card-bar.is-urgent > span { background: var(--tomato); }
 
-/* 21. Dragging food (My Kitchen, Fridge, Cupboard): the box around a Plate or Bin swells as food comes near and squashes when it lands, the bin's lid tips open,
+/* 7.21 Dragging food (My Kitchen, Fridge, Cupboard): the box around a Plate or Bin swells as food comes near and squashes when it lands, the bin's lid tips open,
    the food left behind fades, and its ghost follows the finger. food-drag.js sets the classes and the ghost's position */
 .pp-drop-target { transform-origin: 50% 100%; transition: transform var(--duration-release) var(--easing-spring); }
 .pp-drop-target.is-plate.is-hot { transform: scale(1.18); }
@@ -941,11 +938,11 @@
   transition: left var(--duration-drop) var(--easing-out), top var(--duration-drop) var(--easing-out), transform var(--duration-drop) var(--easing-out), opacity var(--duration-drop) var(--easing-out);
 }
 
-/* 22. The message after a change pops in (My Kitchen, Fridge, Cupboard) */
+/* 7.22 The message after a change pops in (My Kitchen, Fridge, Cupboard) */
 .pp-change-toast { animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
 .pp-change-toast > .pp-pill-button { flex: none; }
 
-/* 23. What to do in Edit mode (Fridge, Cupboard) */
+/* 7.23 What to do in Edit mode (Fridge, Cupboard) */
 .pp-edit-hint { flex: none; display: flex; justify-content: center; }
 .pp-edit-hint:empty { display: none; }
 
@@ -957,6 +954,8 @@
 @keyframes pp-step-in { from { opacity: 0; transform: translateX(24px) } to { opacity: 1; transform: none } }
 @keyframes pp-beat { 0%, 100% { transform: scale(1) } 40% { transform: scale(1.3) } 70% { transform: scale(.92) } }
 @keyframes pp-blink { 0%, 100% { opacity: 1 } 50% { opacity: .35 } }
+/* Fridge and Cupboard (.pp-zoom): the screen zooms out of the kitchen */
+@keyframes pp-fridge-zoom { from { transform: scale(.3); opacity: 0 } to { transform: scale(1); opacity: 1 } }
 
 /* Card shuffle (every screen change except kitchen to fridge or cupboard): the screens are recipe cards.
    Forward, the card you leave slides out to the left and tucks in behind while the next card rises from the deck.
@@ -1030,8 +1029,7 @@
 [data-motion="reduced"] .pp-tile.is-going-off { animation: none; box-shadow: var(--shadow-glow); }
 [data-motion="reduced"] .pp-tile.is-dropping { animation: none; opacity: 0; }
 [data-motion="reduced"] .pp-timer-bar > span { transition: none; }
-/* Card shuffle: the page script doesn't start it when motion is reduced (prefers-reduced-motion, the Animations setting or reducedMotion) */
-/* Card shuffle classes: off when motion is reduced (the router doesn't add them then either) */
+/* Card shuffle: off when motion is reduced (the router doesn't add the classes then either: prefers-reduced-motion, the Animations setting or reducedMotion) */
 @media (prefers-reduced-motion: reduce) { .pp-door[data-door] { animation: none; } }
 [data-motion="reduced"] .pp-door[data-door] { animation: none; }
 /* My Kitchen, Fridge, Cupboard and the food card: no zoom, fade or pop; food going off keeps its steady ring */

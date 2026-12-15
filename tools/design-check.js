@@ -34,8 +34,8 @@ const LAYOUT = new Set([
 const VALUE_RULES = [
   { rule: 'colour value (use a var(--token))', re: /(^|[\s'"`:(,=])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b(?!\s*[=(])/g },
   { rule: 'colour value (use a var(--token))', re: /\b(?:rgba?|hsla?)\s*\(/g },
-  { rule: 'font name (fonts come from the --type-* tokens)', re: /font-family|fontFamily|\b(?:Fredoka|Arial|Helvetica|Roboto|Georgia|Verdana|Times New Roman|Courier|Menlo|Consolas|sans-serif|monospace|system-ui|ui-rounded|ui-monospace)\b/g },
-  { rule: 'px font size (use the --type-* tokens)', re: /font-size\s*:\s*[\d.]+px|fontSize\s*[:=]\s*['"`]?[\d.]+|\bfont\s*:[^;'"`\n]*\d+px/g },
+  { rule: 'font name (fonts come from the --text-* tokens)', re: /font-family|fontFamily|\b(?:Fredoka|Arial|Helvetica|Roboto|Georgia|Verdana|Times New Roman|Courier|Menlo|Consolas|sans-serif|monospace|system-ui|ui-rounded|ui-monospace)\b/g },
+  { rule: 'px font size (use the --text-* tokens)', re: /font-size\s*:\s*[\d.]+px|fontSize\s*[:=]\s*['"`]?[\d.]+|\bfont\s*:[^;'"`\n]*\d+px/g },
   { rule: 'box-shadow value (use a --shadow-* token)', re: /box-shadow\s*:\s*(?!\s*var\()|boxShadow\s*[:=]\s*(?!\s*['"`]var\()/g },
   { rule: 'border-radius value (use a --radius-* token)', re: /border(?:-[a-z]+)*-radius\s*:\s*(?!\s*var\()|border\w*Radius\s*[:=]\s*(?!\s*['"`]var\()/g },
   { rule: '<style> block (styles live only in design-system/)', re: /<style\b|\bh\(\s*['"`]style['"`]|createElement\(\s*['"`]style['"`]/g },

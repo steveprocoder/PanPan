@@ -113,12 +113,12 @@ export function foodDrag({ frame, targets, onStart, onDrop, onChange }) {
     react(name, name === 'bin');
     ghost.classList.add('is-dropping');
     put(inFrame(box.left + box.width / 2, box.top + box.height * LANDS[name]));
-    await waitFor(frame, '--duration-drop', 180);
+    await waitFor(frame, '--duration-drop', 250);
     hintSeen = true;
     finish();
     target.classList.add('is-bumped');
     onDrop(tile, name);
-    await waitFor(frame, '--duration-release', 160);
+    await waitFor(frame, '--duration-release', 220);
     target.classList.remove('is-bumped');
   }
 
