@@ -5,6 +5,7 @@ import { UserProfile } from '../../../shared/user/models/UserProfile.js';
 import { UserProfileSchema } from '../../../shared/user/schema/user-profile.schema.js';
 import { collections as sharedCollections } from '../../../shared/collections.js';
 import { collections as appCollections } from '../../feature-registry.js';
+import { addDays, today } from '../../util/dates.js';
 import { assert, deepEqual, equal, rejects } from '../../../tools/assert.js';
 
 const FoodBatch = appCollections.foodBatches.model;
@@ -126,4 +127,47 @@ export async function placesComeInOrderAndCanBeRenamed() {
   places[0].rename('Pasta');
   equal(await repo.saveStorageLocation(places[0]), true);
   equal((await repo.loadStorageLocations())[0].locationName, 'Pasta');
+}
+
+const Receipt = appCollections.receipts.model;
+const ReceiptLine = appCollections.receiptLines.model;
+
+export async function loadsTheSeededReceiptsNewestFirstWithTheirLines() {
+  const receipts = await (await repositoryWith(appCollections)).loadReceipts();
+  deepEqual(receipts.map((receipt) => receipt.receiptId), ['rcpt-3', 'rcpt-2', 'rcpt-1'], 'newest first');
+  deepEqual(receipts.map((receipt) => receipt.lines.length), [7, 6, 10]);
+  equal(receipts.every((receipt) => receipt.status === 'confirmed' && receipt.validate().length === 0), true);
+  const bag = receipts[2].lines.find((line) => line.printedName === 'BAG FOR LIFE');
+  deepEqual([bag.foodLine, bag.itemId], [false, null], 'the bag stays on the receipt, greyed');
+  equal(receipts[2].lines[0].lineId, 'line-1-01');
+  equal(receipts[2].totalPrice, 31.1);
+}
+
+export async function savesAReceiptWithItsLinesAndRemovesTheOnesTakenOff() {
+  const repo = await repositoryWith(appCollections);
+  const receipt = new Receipt({ receiptId: 'rcpt-new', purchaseDate: addDays(today(), 0), totalPrice: 4.7, status: 'draft' });
+  const line = (lineId, itemId) => new ReceiptLine({ lineId, printedName: 'X', quantity: 1, unit: 'unit', itemId });
+  for (const l of [line('a', 'item-milk'), line('b', 'item-eggs')]) receipt.addLine(l);
+  equal(await repo.saveReceipt(receipt), true);
+  let loaded = (await repo.loadReceipts())[0];
+  deepEqual([loaded.receiptId, loaded.status, loaded.lines.map((l) => l.lineId)], ['rcpt-new', 'draft', ['a', 'b']], 'the new one is on top of its day');
+  receipt.removeLine('a');
+  receipt.addLine(line('c', 'item-butter'));
+  receipt.confirm();
+  await repo.saveReceipt(receipt);
+  loaded = (await repo.loadReceipts())[0];
+  deepEqual([loaded.status, loaded.lines.map((l) => l.lineId)], ['confirmed', ['b', 'c']], 'a was removed, c added');
+  equal((await repo.loadReceipts()).length, 4);
+  equal(await repo.source.get('receiptLines', 'a'), null, 'gone from the data source too');
+  equal((await repo.source.get('receiptLines', 'line-1-01')).receiptId, 'rcpt-1', 'other receipts keep their lines');
+}
+
+export async function savesNothingWhenOneReceiptLineIsInvalid() {
+  const repo = await repositoryWith(appCollections);
+  const receipt = new Receipt({ receiptId: 'rcpt-bad', purchaseDate: today(), status: 'draft' });
+  receipt.addLine(new ReceiptLine({ lineId: 'ok', printedName: 'X' }));
+  receipt.addLine(new ReceiptLine({ lineId: 'bad', printedName: 'X', quantity: 'lots' }));
+  await rejects(() => repo.saveReceipt(receipt));
+  equal((await repo.loadReceipts()).length, 3, 'the receipt was not saved either');
+  equal(await repo.source.get('receiptLines', 'ok'), null);
 }

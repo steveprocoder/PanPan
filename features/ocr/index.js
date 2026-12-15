@@ -1,8 +1,10 @@
 /* Helper, not on class diagram · public API of the OCR feature: the only file other features may import */
-export { scanners } from './core/scanners.js';
+import { scanners } from './core/scanners.js';
 
-/** Screens: { name, view, controller }. Empty until Phase 3. */
+export { scanners };
+
+/** Screens: { name, view, controller, params }, from every scanner. Filled in below as each screen is built (Phase 3). */
 export const routes = [];
 
-/** Collections with their model and seed file ({ name: { model, seed } }, ARCHITECTURE.md section 4). Empty until seed data is ported. */
-export const collections = {};
+/** Collections with their model and seed file: each scanner's own (receipts and receiptLines come from the receipt scanner). */
+export const collections = Object.assign({}, ...scanners.map((scanner) => scanner.collections ?? {}));

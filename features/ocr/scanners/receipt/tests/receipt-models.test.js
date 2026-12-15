@@ -188,3 +188,16 @@ export function aNewDatapointIsOneSchemaLine() {
     delete ReceiptLineSchema.shelf;
   }
 }
+
+export async function everySeededReceiptLineIsAFoodInTheCatalogueOrNoFood() {
+  const cat = await catalogue();
+  const [{ default: lines }, { default: receipts }] = await Promise.all([import('../data/receiptLines.seed.js'), import('../data/receipts.seed.js')]);
+  assert(lines.length > 0 && receipts.length === 3);
+  const ids = new Set(receipts.map((receipt) => receipt.receiptId));
+  for (const row of lines) {
+    assert(ids.has(row.receiptId), `${row.lineId} belongs to a seeded receipt`);
+    if (row.foodLine) assert(cat.findItem(row.itemId), `${row.lineId}: ${row.itemId} is in the catalogue`);
+    else equal(row.itemId, null);
+  }
+  deepEqual(receipts.map((receipt) => receipt.totalPrice), [31.1, 14.85, 23.4]);
+}

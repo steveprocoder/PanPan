@@ -10,6 +10,7 @@ import { EMOJI } from '../../../design-system/icons/icons.js';
  * @property {Function} reviewView   its review view class
  * @property {Function} controller   its controller class
  * @property {(rawText: string) => any} parse   OCR text to a structured result
+ * @property {Object} [collections]    optional: the collections the scanner owns ({ name: { model, seed } }); features/ocr/index.js adds them
  * @property {() => Promise<MockSamples>} mockSamples  the mock scans MockEngine plays back
  *
  * @typedef {Object} MockSamples  what mockSamples() gives MockEngine

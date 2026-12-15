@@ -18,7 +18,7 @@ const SOURCES = { hardcoded: HardcodedDataSource };
  * so core/ never imports a feature's models.
  *
  * Built so far: loadUserProfile, saveUserProfile (Phase 1); loadInventory, saveInventory, saveTransaction, loadCatalogue,
- * loadStorageLocations, saveStorageLocation (Phase 2). The rest are built in the phase that needs them.
+ * loadStorageLocations, saveStorageLocation (Phase 2); loadReceipts, saveReceipt (Phase 3). The rest are built in the phase that needs them.
  *
  * repository                                       the app's one shared instance
  * new LocalRepository({ source, collections })     another one (tests)
@@ -124,14 +124,26 @@ export class LocalRepository {
     throw new Error('Not built yet: LocalRepository.saveMacroGoal');
   }
 
-  /** +loadReceipts() List<Receipt> */
+  /**
+   * +loadReceipts() List<Receipt> · every receipt with its lines (all the printed ones, in the order they were saved), newest purchase
+   * first; of two bought on one day, the one saved later comes first
+   */
   async loadReceipts() {
-    throw new Error('Not built yet: LocalRepository.loadReceipts');
+    const [receipts, lines] = await Promise.all([this.#list('receipts'), this.#list('receiptLines')]);
+    for (const line of lines) receipts.find((receipt) => receipt.receiptId === line.receiptId)?.addLine(line);
+    return receipts.reverse().sort((a, b) => String(b.purchaseDate ?? '').localeCompare(String(a.purchaseDate ?? '')));
   }
 
-  /** +saveReceipt(Receipt receipt) bool */
+  /** +saveReceipt(Receipt receipt) bool · saves the receipt and its lines, and removes the lines that were taken off it. Throws, saving nothing, if any is not valid */
   async saveReceipt(receipt) {
-    throw new Error('Not built yet: LocalRepository.saveReceipt');
+    const parts = [['receipts', receipt], ...receipt.lines.map((line) => ['receiptLines', line])];
+    for (const [collection, model] of parts) this.#check(collection, model);
+    const kept = new Set(receipt.lines.map((line) => line.lineId));
+    for (const record of await this.source.list('receiptLines')) {
+      if (record.receiptId === receipt.receiptId && !kept.has(record.lineId)) await this.source.remove('receiptLines', record.lineId);
+    }
+    for (const [collection, model] of parts) await this.#save(collection, model);
+    return true;
   }
 
   /** +loadUserProfile(String userId) UserProfile · null if there is no such user */
