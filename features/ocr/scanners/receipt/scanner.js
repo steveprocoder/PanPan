@@ -2,6 +2,8 @@
 import { ReceiptScanView } from './views/ReceiptScanView.js';
 import { ReceiptReviewView } from './views/ReceiptReviewView.js';
 import { ReceiptController } from './controllers/ReceiptController.js';
+import { ReceiptParser } from './services/ReceiptParser.js';
+import { receiptSamples } from './data/mock-receipts.js';
 
 export default {
   id: 'receipt',
@@ -10,10 +12,6 @@ export default {
   scanView: ReceiptScanView,
   reviewView: ReceiptReviewView,
   controller: ReceiptController,
-  parse: (rawText) => {
-    throw new Error('Not built yet: receipt scanner.parse');
-  },
-  mockSamples: async () => {
-    throw new Error('Not built yet: receipt scanner.mockSamples');
-  },
+  parse: (rawText) => new ReceiptParser().parse(rawText),
+  mockSamples: async () => receiptSamples(),   // Phase 4: receiptSamples({ linesToPrint }) prints the shopping list
 };

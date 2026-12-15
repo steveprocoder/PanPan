@@ -13,7 +13,11 @@ export default {
   parse: (rawText) => {
     throw new Error('Not built yet: nutrition-label scanner.parse');
   },
-  mockSamples: async () => {
-    throw new Error('Not built yet: nutrition-label scanner.mockSamples');
-  },
+  // Phase 3, Part B builds the label samples; until then it has the right shape and no text
+  mockSamples: async () => ({
+    kinds: ['label', 'food'],
+    text() {
+      throw new Error('Not built yet: nutrition-label scanner.mockSamples');
+    },
+  }),
 };

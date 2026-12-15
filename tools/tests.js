@@ -20,6 +20,7 @@ export default [
   '../features/inventory/kinds/cookware/tests/cookware.test.js',
   '../features/macros/tests/nutrition.test.js',
   '../features/ocr/core/tests/scanner-contract.test.js',
+  '../features/ocr/core/tests/ocr-engine.test.js',
   '../features/recipes/core/tests/source-contract.test.js',
   '../features/cooking/core/tests/mode-contract.test.js',
 ];

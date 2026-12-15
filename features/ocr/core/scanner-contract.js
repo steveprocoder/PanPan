@@ -10,7 +10,11 @@ import { EMOJI } from '../../../design-system/icons/icons.js';
  * @property {Function} reviewView   its review view class
  * @property {Function} controller   its controller class
  * @property {(rawText: string) => any} parse   OCR text to a structured result
- * @property {() => Promise<any>} mockSamples  the mock scans MockEngine plays back
+ * @property {() => Promise<MockSamples>} mockSamples  the mock scans MockEngine plays back
+ *
+ * @typedef {Object} MockSamples  what mockSamples() gives MockEngine
+ * @property {string[]} kinds  the picture kinds it prints, as in 'mock:<kind>/<rest>' ('receipt'; 'label' and 'food')
+ * @property {(rest: string) => (string|Promise<string>)} text  the printed text for the part of the path after 'mock:<kind>/'
  */
 
 const FIELDS = {

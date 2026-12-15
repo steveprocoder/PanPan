@@ -6,7 +6,7 @@ export const ReceiptLineSchema = {
   unit:        { type: 'text' },
   linePrice:   { type: 'number' },
   confidence:  { type: 'number' },
-  foodLine:    { type: 'bool' },
+  foodLine:    { type: 'bool', default: true },
   confirmed:   { type: 'bool' },
   // From the diagram's lines (relationships become fields)
   receiptId:   { type: 'ref', to: 'Receipt', required: true, fromRelationship: true },   // Receipt ◆── ReceiptLine [1 to 0..*] contains

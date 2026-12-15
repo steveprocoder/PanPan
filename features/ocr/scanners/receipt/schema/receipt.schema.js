@@ -5,6 +5,6 @@ export const ReceiptSchema = {
   purchaseDate: { type: 'date' },
   totalPrice:   { type: 'number' },
   imagePath:    { type: 'text' },
-  status:       { type: 'text' },
+  status:       { type: 'enum', values: ['draft', 'confirmed'], default: 'draft' },
   // NEW DATAPOINT: add one line here.
 };
