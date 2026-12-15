@@ -1,10 +1,12 @@
-/* CookwareItem «M» · diagram V3 · feature: inventory/cookware · status: stub */
+/* CookwareItem «M» · diagram V3 · feature: inventory/cookware · status: built */
 import { Model } from '../../../../../core/base/Model.js';
 import { CookwareItemSchema } from '../schema/cookware-item.schema.js';
 
 /**
  * Diagram: (changed in V3)
  * Fields: CookwareItemSchema in ../schema/cookware-item.schema.js (a new field is one line there).
+ *
+ * A piece of cookware: one of the 12 Cookware icons (cookwareName is the icon name), or one the user typed (custom).
  */
 export class CookwareItem extends Model {
   static schema = CookwareItemSchema;
@@ -12,6 +14,6 @@ export class CookwareItem extends Model {
 
   /** +setOwned(bool owned) void */
   setOwned(owned) {
-    throw new Error('Not built yet: CookwareItem.setOwned');
+    this.owned = Boolean(owned);
   }
 }

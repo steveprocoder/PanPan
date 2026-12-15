@@ -11,4 +11,5 @@ export default {
   collection: '',         // that model's collection, e.g. 'myItems'
   views: {},              // the kind's view classes, by name
   routes: [],             // the kind's screens: { name, view, controller }
+  collections: {},        // the collections it owns: { myItems: { model: MyItem, seed: () => import('./data/myItems.seed.js') } } (optional)
 };

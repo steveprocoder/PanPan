@@ -10,5 +10,6 @@ export default {
   schema: CookwareItemSchema,
   collection: CookwareItem.collection,
   views: { CookwareView },
-  routes: [], // Phase 2: My Inventory
+  routes: [], // Phase 2, Part B: My Inventory
+  collections: { cookwareItems: { model: CookwareItem, seed: () => import('./data/cookwareItems.seed.js') } },
 };
