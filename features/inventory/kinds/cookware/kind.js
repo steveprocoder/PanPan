@@ -2,6 +2,7 @@
 import { CookwareItem } from './models/CookwareItem.js';
 import { CookwareItemSchema } from './schema/cookware-item.schema.js';
 import { CookwareView } from './views/CookwareView.js';
+import { InventoryController } from '../../core/controllers/InventoryController.js';
 
 export default {
   id: 'cookware',
@@ -10,6 +11,6 @@ export default {
   schema: CookwareItemSchema,
   collection: CookwareItem.collection,
   views: { CookwareView },
-  routes: [], // Phase 2, Part B: My Inventory
+  routes: [{ name: 'inventory', view: CookwareView, controller: InventoryController }],
   collections: { cookwareItems: { model: CookwareItem, seed: () => import('./data/cookwareItems.seed.js') } },
 };
