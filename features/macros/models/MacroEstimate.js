@@ -1,5 +1,6 @@
-/* MacroEstimate «M» · diagram V2 · feature: macros · status: stub */
+/* MacroEstimate «M» · diagram V2 · feature: macros · status: built */
 import { Model } from '../../../core/base/Model.js';
+import { MacroValues } from './MacroValues.js';
 import { MacroEstimateSchema } from '../schema/macro-estimate.schema.js';
 
 /**
@@ -7,6 +8,9 @@ import { MacroEstimateSchema } from '../schema/macro-estimate.schema.js';
  * Fields: MacroEstimateSchema in ../schema/macro-estimate.schema.js (a new field is one line there).
  * Links on the diagram:
  *   ◆── MacroValues [1 to 1] (composition) known values
+ *
+ * status is 'complete' or 'incomplete'; missingInputs says what is missing ('nutrition', 'quantity').
+ * knownValues holds the MacroValues as a plain object.
  */
 export class MacroEstimate extends Model {
   static schema = MacroEstimateSchema;
@@ -14,16 +18,16 @@ export class MacroEstimate extends Model {
 
   /** +getKnownValues() MacroValues */
   getKnownValues() {
-    throw new Error('Not built yet: MacroEstimate.getKnownValues');
+    return new MacroValues(this.knownValues ?? {});
   }
 
   /** +isComplete() bool */
   isComplete() {
-    throw new Error('Not built yet: MacroEstimate.isComplete');
+    return this.status === 'complete' && this.missingInputs.length === 0;
   }
 
   /** +requiresReview() bool */
   requiresReview() {
-    throw new Error('Not built yet: MacroEstimate.requiresReview');
+    return !this.isComplete();
   }
 }
