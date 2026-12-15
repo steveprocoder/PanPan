@@ -54,6 +54,123 @@
 .pp-home-buttons { flex: none; display: flex; flex-direction: column; gap: var(--home-btn-gap); padding-bottom: var(--base-offset); }
 .pp-home-btn { flex: none; height: var(--pp-home-btn-h); margin: 0; gap: var(--space-12); font-size: calc(var(--pp-home-btn-h) * var(--home-btn-type)); }
 
+/* Kitchen: the striped wall, checked floor and skirting; KitchenScene sets heights and positions from the phone's size.
+   The furniture is drawn 375px wide and stays centred */
+.pp-kitchen { position: absolute; inset: 0; }
+.pp-kitchen.is-opening { pointer-events: none; }
+.pp-kitchen-wall { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, var(--milk) 0 24px, var(--wall-stripe) 24px 48px); }
+.pp-kitchen-floor { position: absolute; left: 0; right: 0; bottom: 0; background-color: var(--beige); background-image: repeating-conic-gradient(var(--beige-pressed) 0 25%, var(--beige) 0 50%); background-size: 40px 40px; border-top: var(--outline); }
+.pp-kitchen-skirting { position: absolute; left: 0; right: 0; height: 10px; background: var(--caramel); border-top: var(--outline); }
+.pp-kitchen-row { position: absolute; left: 50%; z-index: 2; width: 375px; margin-left: -187.5px; pointer-events: none; }
+.pp-kitchen-head { position: absolute; top: 0; left: 0; right: 0; z-index: 6; pointer-events: none; }
+.pp-kitchen-head > .pp-back { pointer-events: auto; }
+.pp-kitchen-picks { position: absolute; left: 156px; right: var(--space-16); bottom: 20px; z-index: 7; }
+.pp-kitchen-sign { padding: 0 7px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-5); color: var(--brownie); font: var(--type-tag); white-space: nowrap; }
+/* Kitchen: the wall unit, a look at the cupboard's top two shelves behind its door */
+.pp-kitchen-unit { position: relative; width: 343px; margin-left: var(--space-16); perspective: 1000px; perspective-origin: 50% 50%; pointer-events: auto; }
+.pp-kitchen-unit-case { position: relative; padding: calc(var(--space-24) + var(--space-2)) var(--space-6) var(--space-6); background: var(--caramel); border: var(--outline); border-radius: var(--radius-tile); box-shadow: var(--shadow-wood); }
+.pp-kitchen-unit-signs { position: absolute; left: 0; right: 0; top: 0; z-index: 6; display: flex; align-items: center; justify-content: center; gap: var(--space-8); height: 17px; pointer-events: none; }
+.pp-kitchen-unit-badge { padding: 1px var(--space-8); background: var(--brownie); border-radius: var(--radius-pill); color: var(--milk); font: var(--type-tag); white-space: nowrap; }
+.pp-kitchen-unit-inside { display: flex; flex-direction: column; gap: var(--space-12); padding: var(--space-8) 0 var(--space-10); background: var(--beige-pressed); border: var(--outline); border-radius: var(--radius-small); box-shadow: var(--shadow-cupboard-inside); }
+.pp-kitchen-unit-shelf { position: relative; isolation: isolate; margin: 0 var(--space-4); }
+.pp-kitchen-unit-shelf > .pp-shelf-tab { bottom: -9px; }
+.pp-kitchen-unit-foods { display: flex; justify-content: space-around; align-items: flex-end; min-height: 56px; padding: 0 var(--space-2); }
+/* Kitchen: the cupboard door swings on its left edge; a little open on hover or focus, wide open when tapped */
+.pp-kitchen-cupboard-door { position: absolute; left: 0; top: 20px; bottom: 0; width: 343px; margin: 0; padding: 0; background: transparent; border: 0; pointer-events: none; cursor: pointer; transform-origin: 0 50%; transform-style: preserve-3d; transition: transform var(--duration-move) var(--easing-spring); }
+.pp-kitchen-cupboard-door.is-ajar { transform: rotateY(-8deg); }
+.pp-kitchen-cupboard-door.is-open { transform: rotateY(-40deg); }
+.pp-kitchen-cupboard-front { position: absolute; inset: 0; background: var(--caramel); border: var(--outline); border-radius: var(--radius-wood-door); box-shadow: var(--shadow-wood); pointer-events: auto; }
+.pp-kitchen-cupboard-panel { position: absolute; left: 11px; top: 11px; right: 35px; bottom: 14px; border: var(--border-large) solid var(--coffee); border-radius: var(--radius-small); box-shadow: var(--shadow-door-panel); }
+.pp-kitchen-cupboard-handle { position: absolute; right: 12px; top: 58px; width: 14px; height: 56px; background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-handle); }
+/* Kitchen: the two open shelves on their brackets */
+.pp-kitchen-open { position: absolute; top: 0; width: 104px; pointer-events: auto; }
+.pp-kitchen-open.is-left { left: 20px; }
+.pp-kitchen-open.is-right { left: 132px; }
+.pp-kitchen-open-foods { display: flex; justify-content: center; align-items: flex-end; gap: var(--space-6); min-height: 56px; }
+.pp-kitchen-bracket { position: absolute; top: 65px; width: 10px; height: 7px; background: var(--coffee); border: var(--outline-thin); border-top: 0; border-radius: var(--radius-bracket); }
+.pp-kitchen-bracket.is-left { left: 16px; }
+.pp-kitchen-bracket.is-right { right: 16px; }
+/* Kitchen: the counter, back to front: tiles, worktop, cabinets, kickboard, wooden end and the small cabinet at its foot */
+.pp-kitchen-counter { position: absolute; left: 50%; z-index: 1; width: 375px; height: 372px; margin-left: -187.5px; perspective: 900px; perspective-origin: 300px 150px; }
+.pp-kitchen-tiles { position: absolute; left: 16px; top: 62px; width: 234px; height: 72px; background-color: var(--beige); background-image: linear-gradient(var(--beige-pressed) 2px, transparent 2px), linear-gradient(90deg, var(--beige-pressed) 2px, transparent 2px); background-size: 18px 18px; border: var(--outline); border-radius: var(--radius-splashback); }
+.pp-kitchen-worktop { position: absolute; left: 16px; top: 128px; width: 234px; height: 32px; background-color: var(--caramel); background-image: linear-gradient(var(--coffee), var(--coffee)), linear-gradient(var(--coffee), var(--coffee)), linear-gradient(var(--coffee), var(--coffee)); background-size: 40px 2px, 22px 2px, 30px 2px; background-position: 30% 6px, 62% 12px, 88% 6px; background-repeat: no-repeat; border: var(--outline); border-radius: var(--radius-worktop); box-shadow: var(--shadow-wood); }
+.pp-kitchen-cabinets { position: absolute; left: 16px; top: 157px; display: flex; gap: var(--space-8); width: 234px; height: 126px; padding: var(--space-10) var(--space-10) var(--space-10) calc(60px + var(--space-10)); background: var(--beige); border: var(--outline); border-radius: var(--radius-cabinet); }
+.pp-kitchen-cabinet { position: relative; flex: 1; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-small); }
+.pp-kitchen-knob { position: absolute; top: 12px; width: 10px; height: 10px; background: var(--brownie); border-radius: var(--radius-pill); }
+.pp-kitchen-knob.is-left { left: 8px; }
+.pp-kitchen-knob.is-right { right: 8px; }
+.pp-kitchen-kick { position: absolute; left: 22px; top: 283px; width: 330px; height: 7px; background: var(--coffee); }
+.pp-kitchen-end { position: absolute; left: 16px; top: 157px; width: 60px; height: 143px; background-color: var(--caramel); background-image: linear-gradient(90deg, var(--coffee), var(--coffee)), linear-gradient(90deg, var(--coffee), var(--coffee)); background-size: 2px 34px, 2px 20px; background-position: 12px 30%, 40px 70%; background-repeat: no-repeat; border: var(--outline); border-top: 0; border-radius: var(--radius-counter-end); box-shadow: var(--shadow-wood); }
+.pp-kitchen-block { position: absolute; left: 16px; top: 297px; width: 60px; height: 65px; padding: var(--space-8); background: var(--beige); border: var(--outline); border-radius: var(--radius-floor-cabinet); }
+.pp-kitchen-block-front { display: flex; justify-content: center; height: 100%; padding-top: var(--space-8); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-8); }
+.pp-kitchen-block-pull { width: 16px; height: 6px; background: var(--brownie); border-radius: var(--radius-pill); }
+.pp-kitchen-block-foot { position: absolute; left: 22px; top: 362px; width: 48px; height: 10px; background: var(--coffee); }
+/* Kitchen: the fridge, lit inside, behind its door */
+.pp-kitchen-fridge { position: absolute; left: 250px; top: 4px; width: 98px; height: 279px; background: var(--beige-pressed); border: var(--outline); border-radius: var(--radius-fridge-body); }
+.pp-kitchen-fridge-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: center; height: 18px; }
+.pp-kitchen-fridge-inside { position: absolute; left: 3px; right: 3px; top: 18px; bottom: 3px; overflow: hidden; background: var(--fridge-glow); border: var(--outline); border-radius: var(--radius-4); box-shadow: var(--shadow-fridge-light); }
+.pp-kitchen-fridge-shade { position: absolute; left: 0; right: 0; top: 0; height: 10px; background: linear-gradient(var(--beige-pressed), var(--beige-pressed-clear)); }
+.pp-kitchen-fridge-shelf { position: absolute; left: 6px; right: 12px; height: 6px; background: var(--beige-pressed); border: var(--outline-thin); border-radius: var(--radius-pill); }
+.pp-kitchen-fridge-shelf.is-1 { top: 22%; }
+.pp-kitchen-fridge-shelf.is-2 { top: 46%; }
+.pp-kitchen-fridge-shelf.is-3 { top: 68%; }
+.pp-kitchen-fridge-crisper { position: absolute; left: 6px; right: 12px; bottom: 6px; height: 30px; background: var(--ice-veil); border: var(--outline-thin); border-radius: var(--radius-6); }
+/* Kitchen: the fridge door swings on its right edge, like the cupboard's; the tap target over it stays still */
+.pp-kitchen-fridge-door { position: absolute; left: 250px; top: 25px; z-index: 2; width: 98px; height: 258px; margin: 0; padding: 0; background: transparent; border: 0; cursor: pointer; transform-origin: 100% 50%; transform-style: preserve-3d; transition: transform var(--duration-move) var(--easing-spring); }
+.pp-kitchen-fridge-door.is-ajar { transform: rotateY(8deg); }
+.pp-kitchen-fridge-door.is-open { transform: rotateY(40deg); }
+.pp-kitchen-fridge-front { position: absolute; inset: 0; background: var(--milk); border: var(--outline); border-radius: var(--radius-counter-end); }
+.pp-kitchen-fridge-split { position: absolute; left: 0; right: 0; top: 79px; height: 3px; background: var(--brownie); }
+.pp-kitchen-fridge-handle { position: absolute; left: 8px; width: 14px; background: var(--caramel); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-handle); }
+.pp-kitchen-fridge-handle.is-top { top: 29px; height: 36px; }
+.pp-kitchen-fridge-handle.is-bottom { top: 95px; height: 76px; }
+.pp-kitchen-magnet { position: absolute; }
+.pp-kitchen-magnet.is-top { right: 16px; top: 23px; transform: rotate(8deg); }
+.pp-kitchen-magnet.is-bottom { right: 14px; top: 103px; transform: rotate(-8deg); }
+.pp-kitchen-fridge-target { position: absolute; left: 250px; top: 25px; z-index: 4; width: 98px; height: 258px; cursor: pointer; }
+/* Kitchen: the fruit bowl on the counter (KitchenScene sets its width from the food in it), the plate, the bin and the history button */
+.pp-kitchen-bowl { position: absolute; left: 84px; top: 88px; z-index: 3; height: 74px; }
+.pp-kitchen-bowl-foods { position: absolute; left: 4px; top: -8px; z-index: 1; display: flex; }
+.pp-kitchen-bowl .pp-pick-tick { right: 0; }
+.pp-kitchen-bowl-dish { position: absolute; left: 0; right: 0; top: 50px; z-index: 2; height: 22px; background: var(--caramel); border: var(--outline); border-radius: var(--radius-bowl); box-shadow: var(--shadow-bowl); pointer-events: none; }
+.pp-kitchen-bowl-shine { position: absolute; left: 14px; right: 14px; top: 3px; height: var(--highlight-height); background: var(--highlight); border-radius: var(--radius-pill); }
+.pp-kitchen-plate { position: absolute; left: 18px; top: 102px; z-index: 3; }
+.pp-kitchen-bin { position: absolute; left: 80px; top: 290px; z-index: 3; }
+.pp-kitchen-history { position: absolute; left: 156px; top: 318px; z-index: 3; }
+@media (prefers-reduced-motion: reduce) { .pp-kitchen-cupboard-door, .pp-kitchen-fridge-door { transition: none; } }
+[data-motion="reduced"] .pp-kitchen-cupboard-door, [data-motion="reduced"] .pp-kitchen-fridge-door { transition: none; }
+
+/* Cupboard: the wooden case and its six labelled shelves, which scroll */
+.pp-cupboard-wrap { flex: 1; min-height: 0; display: flex; padding: var(--space-12) var(--space-16) var(--space-16); }
+.pp-cupboard { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; padding: var(--space-6); background: var(--caramel); border: var(--outline); border-radius: var(--radius-22); box-shadow: var(--shadow-wood-raised); }
+.pp-cupboard-inside { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-24); padding: var(--space-12) var(--space-4) var(--space-16); background: var(--beige-pressed); border: var(--outline); border-radius: var(--radius-14); box-shadow: var(--shadow-cupboard-inside); scrollbar-width: none; }
+.pp-cupboard-shelves { flex: none; display: flex; flex-direction: column; gap: var(--space-24); }
+.pp-cupboard-shelf { position: relative; flex: none; margin: 0 var(--space-4); }
+.pp-cupboard-foods { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: flex-end; gap: var(--space-6); min-height: 56px; padding: 0 var(--space-2); }
+.pp-cupboard-empty { align-self: center; }
+.pp-cupboard .pp-edit-row { padding-top: var(--space-2); }
+.pp-cupboard-picks { padding: 0 var(--space-16) var(--space-16); }
+
+/* Fridge: the open fridge: freezer, four shelves and the veg drawer (they scroll), with the door's shelves on the right */
+.pp-fridge-wrap { flex: 1; min-height: 0; display: flex; padding: var(--space-12) var(--space-24) calc(var(--space-16) + var(--space-4)); }
+.pp-fridge { position: relative; flex: 1; min-width: 0; display: flex; gap: var(--space-8); padding: var(--space-8); background: var(--beige); border: var(--outline); border-radius: var(--radius-28); box-shadow: var(--shadow-base); }
+.pp-fridge-inside { flex: 1; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-8) var(--space-6) var(--space-6); background: var(--milk); border: var(--outline); border-radius: var(--radius-18); box-shadow: var(--shadow-fridge-inside); scrollbar-width: none; }
+.pp-fridge-foods { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: flex-end; align-content: flex-end; gap: var(--space-6); min-height: 56px; padding: var(--space-4) var(--space-2) 0; }
+.pp-fridge .pp-pick-tick { top: calc(var(--space-4) * -1); right: calc(var(--space-6) * -1); }
+.pp-fridge-freezer { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; justify-content: flex-end; min-height: 96px; padding: var(--space-24) var(--space-4) var(--space-4); background: var(--ice); border: var(--outline); border-radius: var(--radius-12); box-shadow: var(--shadow-freezer); }
+.pp-fridge-freezer > .pp-fridge-foods { padding-bottom: var(--space-6); }
+.pp-fridge-freezer-handle { position: absolute; left: 50%; bottom: -3px; width: 48px; height: 10px; margin-left: -24px; background: var(--ice-deep); border: var(--outline); border-radius: var(--radius-freezer-handle); }
+.pp-fridge-freezer-icon { position: absolute; left: 6px; top: 3px; display: flex; pointer-events: none; }
+.pp-fridge-shelf { flex: none; }
+.pp-fridge-rail { height: 10px; background: var(--beige); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-fridge-rail); }
+.pp-fridge-drawer { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; justify-content: flex-end; min-height: 100px; padding: var(--space-10) var(--space-4) var(--space-6); background: var(--beige); border: var(--outline); border-radius: var(--radius-14); box-shadow: var(--shadow-drawer); }
+.pp-fridge-drawer-handle { position: absolute; left: 50%; top: -3px; width: 48px; height: 10px; margin-left: -24px; background: var(--caramel); border: var(--outline); border-radius: var(--radius-drawer-handle); }
+.pp-fridge-door-shelf { flex: none; display: flex; flex-direction: column; justify-content: space-around; width: 68px; padding: var(--space-8) var(--space-6); background: var(--beige-pressed); border: var(--outline); border-radius: var(--radius-18); }
+.pp-fridge-pocket { position: relative; display: flex; flex-direction: column; align-items: center; }
+.pp-fridge-pocket-rail { position: relative; z-index: 1; width: 100%; height: 18px; margin-top: -14px; background: var(--milk); border: var(--outline); border-radius: var(--radius-pocket); pointer-events: none; }
+.pp-fridge-wrap + .pp-edit-row { padding: 0 var(--space-24) var(--space-12); }
+.pp-fridge-picks { padding: 0 var(--space-24) var(--space-16); }
+
 /* Fridge and Cupboard: the screen zooms out of the kitchen */
 @keyframes pp-fridge-zoom { from { transform: scale(.3); opacity: 0 } to { transform: scale(1); opacity: 1 } }
 

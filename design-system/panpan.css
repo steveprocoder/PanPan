@@ -197,6 +197,9 @@
   --ice: #DCEFFA; --ice-light: #F2FAFF; --ice-shade: #BFE3F8; --ice-deep: #A8D8F4;   /* freezer */
   --highlight: rgba(255,255,255,0.6);   /* the bubbly shine line */
   --scrim: rgba(94,48,35,0.35);         /* behind pop-ups */
+  --milk-veil: rgba(251,246,239,0.9);   /* milk you can see the kitchen through (behind the Fridge and Cupboard screens) */
+  --ice-veil: rgba(220,239,250,0.7);    /* clear plastic (the veg drawer in the kitchen's fridge) */
+  --beige-pressed-clear: rgba(234,219,199,0);   /* the see-through end of a beige shade (inside the kitchen's fridge) */
 
   /* Meaning: use these in new work */
   --text: var(--brownie);
@@ -226,6 +229,9 @@
   --type-badge: 600 12px/22px var(--font-fredoka);      /* count badges */
   --type-chip: 500 15px/18px var(--font-fredoka);       /* search suggestions */
   --type-stepper: 700 18px/1 var(--font-fredoka);       /* the - and + on steppers */
+  --type-tag: 600 11px/13px var(--font-fredoka);        /* tiny signs on the kitchen's furniture */
+  --type-card-title: 600 15px/18px var(--font-fredoka); /* the food card's title */
+  --type-card-small: 500 11px/14px var(--font-fredoka); /* the food card's small print */
 
   /* Space */
   --space-4: 4px; --space-8: 8px; --space-12: 12px; --space-16: 16px; --space-24: 24px; --space-32: 32px;
@@ -233,6 +239,7 @@
   --gap-stack: 14px;       /* space between cards and blocks on a screen; 10px on short phones (section 5) */
   --space-28: 28px;        /* Home: the bottom edge, and the space above the logo */
   --home-btn-gap: 14px;    /* Home: the space between the main buttons (fixed, as in the prototype; --gap-stack shrinks on short phones) */
+  --space-2: 2px; --space-6: 6px; --space-10: 10px;   /* tight gaps inside furniture, tiles and the food card */
 
   /* Shape */
   --radius-pill: 999px; --radius-panel: 24px; --radius-tile: 16px; --radius-small: 10px; --radius-round: 50%;
@@ -241,6 +248,19 @@
   --radius-phone: 36px;    /* the phone mock-up's corners (0 on a real phone, set by the page) */
   --radius-phone-full: 0px;   /* the phone's corners when the app fills a real phone (section 9) */
   --border-phone: 8px;     /* the phone mock-up's brownie outline (section 9) */
+  --radius-4: 4px; --radius-5: 5px; --radius-6: 6px; --radius-8: 8px; --radius-12: 12px; --radius-14: 14px; --radius-18: 18px; --radius-22: 22px; --radius-28: 28px;   /* corners of furniture, signs and the food card, small to large */
+  --radius-wood-door: 0 0 16px 16px;        /* the kitchen's cupboard door: square under the sign, round at the bottom */
+  --radius-splashback: 10px 10px 0 0;       /* the tiles behind the kitchen counter */
+  --radius-worktop: 10px 10px 4px 4px;      /* the kitchen worktop */
+  --radius-cabinet: 0 0 8px 8px;            /* the cabinets under the worktop */
+  --radius-counter-end: 0 0 6px 6px;        /* the counter's wooden end, and the kitchen's fridge door */
+  --radius-floor-cabinet: 4px 4px 8px 8px;  /* the small cabinet at the counter's foot */
+  --radius-fridge-body: 14px 14px 6px 6px;  /* the kitchen's fridge */
+  --radius-bowl: 6px 6px 999px 999px;       /* the fruit bowl */
+  --radius-bracket: 0 0 4px 4px;            /* the open shelves' brackets */
+  --radius-freezer-handle: 999px 999px 0 0; /* the handle at the freezer's bottom edge */
+  --radius-drawer-handle: 0 0 999px 999px;  /* the handle at the veg drawer's top edge */
+  --radius-pocket: 6px 6px 10px 10px;       /* a shelf on the fridge door */
   --border-large: 3px; --border-small: 2px; --border-divider: 1px;
   --outline: var(--border-large) solid var(--brownie);
   --outline-thin: var(--border-small) solid var(--brownie);
@@ -257,6 +277,17 @@
   --ring-urgent: 0 0 0 3px var(--tomato);
   --ring-soon: 0 0 0 3px var(--amber);
   --shadow-phone: 0 30px 60px rgba(94,48,35,0.25);   /* the phone mock-up's soft drop shadow on the desk (section 9) */
+  --shadow-cupboard-inside: inset 0 8px 0 0 rgba(137,87,55,0.22);      /* shade under the top of an open cupboard */
+  --shadow-door-panel: inset 0 4px 0 0 rgba(94,48,35,0.18);            /* the sunk panel on the cupboard door */
+  --shadow-handle: 2px 3px 0 0 var(--brownie);                         /* door handles */
+  --shadow-rail: inset 0 -3px 0 0 var(--coffee);                       /* the underside of a wooden shelf */
+  --shadow-bowl: inset 0 -5px 0 0 var(--coffee);                       /* the underside of the fruit bowl */
+  --shadow-fridge-light: inset 0 0 18px 4px rgba(255,236,190,0.9);     /* the light inside the kitchen's fridge */
+  --shadow-fridge-inside: inset 0 10px 0 0 var(--beige);               /* the top of the open fridge */
+  --shadow-fridge-rail: inset 0 3px 0 0 rgba(255,255,255,0.8);         /* the gloss on a fridge shelf */
+  --shadow-freezer: inset 0 6px 0 0 var(--ice-light), inset 0 -5px 0 0 var(--ice-shade);   /* the freezer box */
+  --shadow-drawer: inset 0 -6px 0 0 var(--beige-pressed);              /* the veg drawer */
+  --shadow-wood-raised: var(--shadow-wood), var(--shadow-base);        /* a wooden case that also has the sticker shadow */
 
   /* Sizes */
   --base-offset: 5px; --highlight-height: 3px; --tap-min: 44px; --button-min-height: 56px; --tile-size: 56px; --checkbox-size: 28px; --input-height: 48px;
@@ -842,6 +873,54 @@
 .pp-timer-btn:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
 
 
+/* 14. Food in its place (My Kitchen, Fridge, Cupboard): the tile in its spot, the steady ring when it is going off, and the tick when it is picked */
+.pp-food-spot { position: relative; flex: none; display: flex; }
+.pp-food-tile { flex: none; touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.pp-food-tile.is-small { width: 48px; }
+.pp-food-tile.is-picture { pointer-events: none; }
+.pp-food-tile.is-going-off { animation: none; box-shadow: var(--ring-urgent); }
+.pp-pick-tick { position: absolute; top: var(--space-4); right: calc(var(--space-2) * -1); z-index: 2; display: flex; pointer-events: none; }
+
+/* 15. Wooden rail and its label tab (My Kitchen, Cupboard): food stands on the rail; the place's name hangs from it */
+.pp-shelf-rail { height: 12px; background: var(--caramel); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-rail); }
+.pp-shelf-tab { position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%); z-index: 3; display: flex; }
+.pp-shelf-tab > span { padding: 1px var(--space-10); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-6); color: var(--brownie); font: var(--type-caption); white-space: nowrap; }
+
+/* 16. See-through screen (Fridge, Cupboard): milk over the kitchen, and its content zooms out of the door that was tapped.
+   KitchenView's parts set transform-origin; pp-fridge-zoom is in screens.css */
+.pp-veil { position: absolute; inset: 0; z-index: 30; background: var(--milk-veil); animation: pp-fade var(--duration-quick) ease both; }
+.pp-zoom { position: absolute; inset: 0; display: flex; flex-direction: column; animation: pp-fridge-zoom var(--duration-move) var(--easing-glide) both; }
+.pp-zoom-head { gap: var(--space-8); padding-right: var(--space-16); }
+
+/* 17. Small plate and bin in the header (Fridge, Cupboard): the same Plate and Bin, scaled down */
+.pp-drop-group { flex: none; display: flex; align-items: flex-end; gap: var(--space-8); }
+.pp-drop-plate { position: relative; width: 44px; height: 22px; }
+.pp-drop-plate > * { position: absolute; left: 0; top: 0; transform: scale(.7); transform-origin: 0 0; }
+.pp-drop-bin { position: relative; width: 40px; height: 48px; }
+.pp-drop-bin > * { position: absolute; left: 0; top: 0; transform: scale(.625); transform-origin: 0 0; }
+
+/* 18. Edit and + row (Fridge, Cupboard) */
+.pp-edit-row { flex: none; display: flex; justify-content: center; gap: var(--space-8); }
+.pp-edit-row > .pp-pill-button[aria-pressed="false"] { background: var(--beige); }
+
+/* 19. Where the pick bar pops in (My Kitchen, Fridge, Cupboard); gone when nothing is picked */
+.pp-pick-slot { flex: none; display: flex; }
+.pp-pick-slot:empty { display: none; }
+.pp-pick-slot:not(:empty) { animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
+
+/* 20. Food card (any screen that shows food): name, amount, use-by, place and macros beside a food. FoodCard.js sets its position */
+.pp-food-card { position: absolute; z-index: 60; width: 156px; padding: var(--space-8); background: var(--milk); border: var(--outline); border-radius: var(--radius-14); box-shadow: var(--shadow-small); color: var(--brownie); pointer-events: none; animation: pp-fade var(--duration-quick) ease both; }
+.pp-food-card-head { display: flex; align-items: center; gap: var(--space-6); }
+.pp-food-card-names { flex: 1; min-width: 0; }
+.pp-food-card-title { overflow: hidden; font: var(--type-card-title); }
+.pp-food-card-type { color: var(--coffee); font: var(--type-card-small); }
+.pp-food-card-rows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px var(--space-6); margin-top: var(--space-6); font: var(--type-card-small); }
+.pp-food-card-bar { height: 6px; margin-top: var(--space-6); overflow: hidden; background: var(--beige-pressed); border: var(--outline-thin); border-radius: var(--radius-pill); }
+.pp-food-card-bar > span { display: block; height: 100%; background: var(--leaf); }
+.pp-food-card-bar.is-soon > span { background: var(--amber); }
+.pp-food-card-bar.is-urgent > span { background: var(--tomato); }
+
+
 /* 8. MOTION ------------------------------------------------------------------- */
 @keyframes pp-pop { 0% { transform: scale(.3); opacity: 0 } 70% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
 @keyframes pp-fade { from { opacity: 0 } to { opacity: 1 } }
@@ -926,3 +1005,10 @@
 /* Card shuffle classes: off when motion is reduced (the router doesn't add them then either) */
 @media (prefers-reduced-motion: reduce) { .pp-door[data-door] { animation: none; } }
 [data-motion="reduced"] .pp-door[data-door] { animation: none; }
+/* My Kitchen, Fridge, Cupboard and the food card: no zoom, fade or pop; food going off keeps its steady ring */
+@media (prefers-reduced-motion: reduce) {
+  .pp-veil, .pp-zoom, .pp-food-card, .pp-pick-slot:not(:empty) { animation: none; }
+  .pp-food-tile.is-going-off { box-shadow: var(--ring-urgent); }
+}
+[data-motion="reduced"] .pp-veil, [data-motion="reduced"] .pp-zoom, [data-motion="reduced"] .pp-food-card, [data-motion="reduced"] .pp-pick-slot:not(:empty) { animation: none; }
+[data-motion="reduced"] .pp-food-tile.is-going-off { box-shadow: var(--ring-urgent); }
