@@ -8,9 +8,10 @@ import * as expiry from '../features/expiry/index.js';
 import * as macros from '../features/macros/index.js';
 import * as home from '../features/home/index.js';
 import * as settings from '../features/settings/index.js';
+import * as intro from '../features/intro/index.js';
 import { collections as sharedCollections } from '../shared/collections.js';
 
-export const features = { inventory, ocr, recipes, cooking, shopping, expiry, macros, home, settings };
+export const features = { inventory, ocr, recipes, cooking, shopping, expiry, macros, home, settings, intro };
 
 /**
  * Every collection in the app, { name: { model, seed } }: shared/'s and every feature's.
