@@ -6,7 +6,7 @@ Inputs for building PanPan. Nothing in this folder is part of the app, and the a
 
 | File | What it is |
 |---|---|
-| `class-diagram.md` | **Read this one.** The V3 class diagram as text: 87 classes with attributes, operations, relationships and notes. Changes from V2 are marked `← V3`. |
+| `class-diagram.md` | **Read this one.** The V4 class diagram as text: 93 classes with attributes, operations, relationships and notes. Changes from V2 are marked `← V3`, and changes from V3 `← V4`. |
 
 The class diagram itself is drawn by hand by the team in draw.io and kept outside this folder. The module does not allow AI-generated UML diagrams, so AI tools never create or edit diagrams (use case, architecture, class or sequence) for this project.
 
@@ -18,7 +18,7 @@ The Claude Design prototype, version of 13 December 2026. It shows every screen,
 |---|---|
 | `PanPan Prototype.dc.html` | The whole app: 25 screens. The markup uses Claude Design's template syntax (`{{ }}`, `<sc-if>`, `<x-import component-from-global-scope="PanPan.Emoji">`). Read it for screen structure, classes used and wording. |
 | `prototype-logic.js` | The script from that file, extracted so it is easier to read: data (`FAM`, `IT`, `SEED`, `RECIPE_DATA`, `RECIPE_INFO`, `MACRO_100`, `GOALS`, `seedLog`), rules (`toG`, `takeG`, `fmtAmt`, `halves`, the typo-tolerant search with `lev`, recipe scoring, scaling, undo), mocks (`MOCKS`) and screen state. |
-| `Intro.dc.html` and `intro-logic.js` | First-run setup (5 screens: welcome, your kitchen, your macros, your recipes, all set). Built separately and not yet joined to the app. It is not on the class diagram yet. Do not build it until it is. |
+| `Intro.dc.html` and `intro-logic.js` | First-run setup (5 screens: welcome, your kitchen, your macros, your recipes, all set). Built separately and not yet joined to the app. On the class diagram since V4 (IntroView, IntroController); built in Phase 7. |
 | `ds/panpan.css`, `ds/screens.css` | The prototype's design system as it was. The app's copies are in `design-system/` (same rules; only file paths in comments differ). |
 | `ds/bundle.js` | The prototype's React components and all icon drawings. Port the components to `design-system/components/` and the drawings to `design-system/icons/icons.js`. |
 | `ds/panpan-logo.png` | The logo. The app's copy is `design-system/assets/panpan-logo.png`. |

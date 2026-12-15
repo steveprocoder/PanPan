@@ -1,8 +1,10 @@
-# PanPan class diagram V3 (text version for AI tools)
+# PanPan class diagram V4 (text version for AI tools)
 
 This is a plain-text description of the class diagram, so AI coding tools can read it. It is an input for writing code, not a diagram. The class diagram itself is drawn by hand by the team in draw.io (the module does not allow AI-generated UML diagrams) and is not kept in this folder.
 
-This text matches V2 plus the agreed V3 changes (marked `← V3`). When the team's hand-made V3 is finished, check this file against it. If they disagree, the team's diagram wins and this file must be corrected.
+**This file is the single source of truth for the class diagram.** The code follows it, and the hand-drawn V4 is drawn from it and must match it. To change the design: agree it as a team, change this file first (mark the change `← V4`, or the next version), then redraw. If the drawing and this file ever disagree, the team decides which is right and both are corrected the same day.
+
+This text is V2 plus the V3 changes (marked `← V3`) plus the V4 changes (marked `← V4`).
 
 Stereotypes: «M» model (entities AND services), «V» view, «C» controller. «interface» marks a contract.
 
@@ -16,7 +18,7 @@ Relationship notation, read from the class it is listed under:
 - `<|- - X` realisation: X implements this interface
 - `[1 to 0..*]` multiplicity: this side to the X side
 
-87 classes: 54 «M», 22 «V», 11 «C». 148 relationships.
+93 classes: 55 «M», 25 «V», 13 «C». 164 relationships.
 
 ## What changed from V2
 
@@ -24,6 +26,17 @@ Relationship notation, read from the class it is listed under:
 2. **Cookware.** New `CookwareView` (My Inventory screen). `CookwareItem` gets `custom`. `InventoryController` gets `setCookwareOwned` and `addCustomCookware`.
 3. **Settings.** New `SettingsView` and `SettingsController`. `UserProfile` gets four preference flags and `updatePreference`.
 4. **Data layer.** New `DataSource` «interface» and `HardcodedDataSource`. `LocalRepository` gets `source`, receipts and user profile load/save.
+
+## What changed from V3
+
+1. **Home.** New `HomeController`. `HomeView` now talks only to it, and it gathers use-soon food, the shopping list count and today's macros from their controllers.
+2. **Screens that had no view.** New `ReceiptHistoryView` (Old receipts), with `ReceiptController.loadReceipts` and `openReceipt`. New `CookModeView` (How to cook), with `CookingController.listModes`. Coming soon stays off the diagram (dropped).
+3. **Intro.** New `IntroView` and `IntroController` for the five first-run screens. `UserProfile` gets `introSeen`.
+4. **Renamed.** `InventoryView` is now `FoodFormView` (the Add or edit food screen).
+5. **Data layer.** New `LocalStorageDataSource`, a second `DataSource` that keeps data between visits. `LocalRepository` gets `loadCatalogue`, `loadStorageLocations` and `saveStorageLocation`.
+6. **Inventory.** `InventoryController` gets `eatPortion`, and `addItem` takes a place and an opened flag. `InventoryTransaction` gets `before` (for undo). `ExpiryEstimationService.adjustForOpened` takes the food type. `InventoryController` now uses `NutritionService` (macros on the food card) and `ExpiryEstimationService` (opened food). `KitchenView` no longer links to `MacroController`: the plate goes through `eatPortion`, and macros log the portion later.
+7. **Recipes.** `AIRecipeService.generateRecipe` takes the cookware you own.
+8. **Multiplicities fixed.** `Recipe ◇── CookwareItem [0..* to 0..*]` and `CookingSession ◇── HeadsetConnection [0..* to 0..1]`.
 
 ## Models: entities and services «M»
 
@@ -39,6 +52,7 @@ Attributes:
 - `-bool foodCardsEnabled`  ← V3
 - `-bool undoPromptEnabled`  ← V3
 - `-bool macroTrackingEnabled`  ← V3
+- `-bool introSeen`  ← V4
 Operations:
 - `+setExpiryAlertDays(int days) void`
 - `+enableNotifications(bool enabled) void`
@@ -140,11 +154,14 @@ Attributes:
 - `-float amount`
 - `-DateTime occurredAt`
 - `-bool reversed`
+- `-Map before`  ← V4
 Operations:
 - `+reverse() bool`
 - `+getDescription() String`
 Relationships:
 - `───> FoodBatch [0..* to 1]` (association) changes
+Note on diagram:
+- `before` keeps the batch as it was (amount, best-before date, opened, place), so undo can put it back.  ← V4
 
 ### CookwareItem «M» (changed in V3)
 Attributes:
@@ -226,7 +243,7 @@ Operations:
 Relationships:
 - `◆── RecipeIngredient [1 to 0..*]` (composition) contains
 - `◆── RecipeStep [1 to 0..*]` (composition) contains
-- `◇── CookwareItem [1 to 0..*]` (aggregation) needs
+- `◇── CookwareItem [0..* to 0..*]` (aggregation) needs  ← V4
 Note on diagram:
 - Imported drafts may be incomplete. Confirm at least one ingredient and one ordered step before saving.
 
@@ -370,7 +387,7 @@ Relationships:
 - `───> Recipe [0..* to 1]` (association) follows
 - `◆── CookingTimer [1 to 0..*]` (composition) owns
 - `◇── ARSession [1 to 0..1]` (aggregation) may use
-- `◇── HeadsetConnection [1 to 0..1]` (aggregation) may use
+- `◇── HeadsetConnection [0..* to 0..1]` (aggregation) may use  ← V4
 
 ### CookingTimer «M»
 Attributes:
@@ -614,8 +631,12 @@ Operations:
 - `+saveReceipt(Receipt receipt) bool`  ← V3
 - `+loadUserProfile(String userId) UserProfile`  ← V3
 - `+saveUserProfile(UserProfile profile) bool`  ← V3
+- `+loadCatalogue() FoodCatalogue`  ← V4
+- `+loadStorageLocations() List<StorageLocation>`  ← V4
+- `+saveStorageLocation(StorageLocation location) bool`  ← V4
 Relationships:
 - `───> DataSource [1 to 1]` (association) reads and writes through  ← V3
+- `- - > FoodCatalogue` (dependency) loads the food catalogue  ← V4
 
 ### FoodCatalogue «M»
 Attributes:
@@ -666,7 +687,7 @@ Relationships:
 ### ExpiryEstimationService «M»
 Operations:
 - `+estimateBestBefore(FoodItem item, StorageLocation place, Date bought) Date`
-- `+adjustForOpened(Date date) Date`
+- `+adjustForOpened(Date date, String foodType) Date`  ← V4
 - `+adjustForFreezing(Date date) Date`
 
 ### NotificationService «M»
@@ -701,7 +722,7 @@ Relationships:
 
 ### AIRecipeService «M»
 Operations:
-- `+generateRecipe(List<FoodFamily> families, RecipeFilter filter) Recipe`
+- `+generateRecipe(List<FoodFamily> families, List<CookwareItem> cookware, RecipeFilter filter) Recipe`  ← V4
 - `+extractRecipeDraft(List<VideoEvidence> evidence, String caption) Recipe`
 - `+validateRecipe(Recipe recipe) List<String>`
 - `+isAvailable() bool`
@@ -752,14 +773,24 @@ Operations:
 - `+remove(String collection, String id) bool`
 Relationships:
 - `<|- - HardcodedDataSource` (realization)  ← V3
+- `<|- - LocalStorageDataSource` (realization)  ← V4
 Note on diagram:
-- Hardcoded seed data for now. A database source replaces HardcodedDataSource later without changing LocalRepository.
+- Hardcoded seed data for now. LocalStorageDataSource keeps data between visits. A database source replaces either later without changing LocalRepository.  ← V4
 
 ### HardcodedDataSource «M» (new in V3)
 Attributes:
 - `-Map seedData`
 Operations:
 - `+loadSeeds() void`
+
+### LocalStorageDataSource «M» (new in V4)
+Attributes:
+- `-String storageKey`
+Operations:
+- `+loadSeedsIfEmpty() void`
+- `+clear() void`
+Note on diagram:
+- Saves every collection in the browser's local storage under storageKey. The first visit starts from the seed data; clear() is Reset demo.
 
 ## Views «V»
 
@@ -814,9 +845,9 @@ Operations:
 - `+showMacroSummary(DailyMacroSummary summary) void`
 - `+showImportShortcut() void`
 Relationships:
-- `───> ExpiryController` (association) shows expiring items
-- `───> ReelImportController` (association) opens video import
-- `───> MacroController` (association) shows daily macros
+- `───> HomeController` (association) loads the home summary  ← V4
+Note on diagram:
+- V4: the links to ExpiryController, ReelImportController and MacroController moved to HomeController.
 
 ### KitchenView «V»
 Attributes:
@@ -828,10 +859,11 @@ Operations:
 - `+showCookBar(List<FoodFamily> picks) void`
 - `+showHistory(List<InventoryTransaction> items) void`
 Relationships:
-- `───> InventoryController` (association) manages kitchen stock
-- `───> MacroController` (association) logs food eaten
+- `───> InventoryController` (association) manages kitchen stock, eats and bins food
+Note on diagram:
+- V4: the link to MacroController is removed. The plate calls InventoryController.eatPortion; MacroController logs the portion when it hears that food was eaten.
 
-### InventoryView «V»
+### FoodFormView «V» (V4: renamed from InventoryView)
 Operations:
 - `+showItems(List<FoodBatch> batches) void`
 - `+showAddItemForm() void`
@@ -865,6 +897,13 @@ Operations:
 - `+addMissedItem() void`
 Relationships:
 - `───> ReceiptController` (association) reviews and confirms
+
+### ReceiptHistoryView «V» (new in V4)
+Operations:
+- `+showReceipts(List<Receipt> receipts) void`
+- `+showEmptyMessage() void`
+Relationships:
+- `───> ReceiptController` (association) opens a past receipt  ← V4
 
 ### ExpiryAlertView «V»
 Operations:
@@ -912,6 +951,16 @@ Operations:
 Relationships:
 - `───> CookingController` (association) navigates steps and timers
 - `───> MacroController` (association) logs confirmed portion eaten
+
+### CookModeView «V» (new in V4)
+Operations:
+- `+showModes(List<String> modeIds) void`
+- `+showModeUnavailable(String modeId) void`
+Relationships:
+- `───> CookingController` (association) starts phone cooking  ← V4
+- `───> ARController` (association) starts AR cooking  ← V4
+Note on diagram:
+- The How to cook screen. Modes come from the cooking modes that can run on this phone.
 
 ### ARCookingView «V»
 Operations:
@@ -985,6 +1034,21 @@ Operations:
 Relationships:
 - `───> SettingsController` (association) changes settings  ← V3
 
+### IntroView «V» (new in V4)
+Attributes:
+- `-String currentStep`
+Operations:
+- `+showStep(String step) void`
+- `+showFoundItems(List<FoodBatch> batches) void`
+- `+showCookwarePicker(List<CookwareItem> items) void`
+- `+showMacroAims(MacroGoal goal) void`
+- `+showStarterRecipes(List<Recipe> recipes) void`
+- `+showSummary(int foodCount, int recipeCount) void`
+Relationships:
+- `───> IntroController` (association) sets up the app  ← V4
+Note on diagram:
+- First-run setup in five steps: welcome, your kitchen, your macros, your recipes, all set.
+
 ## Controllers «C»
 
 ### ReelImportController «C»
@@ -1024,13 +1088,14 @@ Relationships:
 - `- - > FoodCatalogue` (dependency) finds foods
 - `- - > LocalRepository` (dependency) loads and saves per user
 
-### InventoryController «C» (changed in V3)
+### InventoryController «C» (changed in V3 and V4)
 Operations:
 - `+loadInventory() InventoryStore`
-- `+addItem(String itemId, float amount, Date bestBefore) bool`
+- `+addItem(String itemId, float amount, Date bestBefore, String locationId, bool opened) bool`  ← V4
 - `+editBatch(FoodBatch batch) bool`
 - `+removeBatch(String batchId) bool`
 - `+markUsedUp(String batchId) bool`
+- `+eatPortion(String batchId) bool`  ← V4
 - `+consumeForRecipe(CookingSession session) bool`
 - `+undo(String transactionId) bool`
 - `+setCookwareOwned(String cookwareId, bool owned) void`  ← V3
@@ -1040,6 +1105,8 @@ Relationships:
 - `- - > LocalRepository` (dependency) loads and saves
 - `- - > UnitConversionService` (dependency) validates amounts
 - `- - > FoodCatalogue` (dependency) finds items
+- `- - > NutritionService` (dependency) shows macros on the food card  ← V4
+- `- - > ExpiryEstimationService` (dependency) shortens dates when food is opened  ← V4
 
 ### ReceiptController «C»
 Operations:
@@ -1049,6 +1116,8 @@ Operations:
 - `+addMissedLine(ReceiptLine line) void`
 - `+proposeBestBefore(Receipt receipt) void`
 - `+confirmReceipt(Receipt receipt) int`
+- `+loadReceipts() List<Receipt>`  ← V4
+- `+openReceipt(String receiptId) Receipt`  ← V4
 Relationships:
 - `───> Receipt` (association) reviews
 - `- - > OCRService` (dependency) reads image  ← V3
@@ -1056,6 +1125,7 @@ Relationships:
 - `- - > FoodMatchingService` (dependency) matches lines
 - `- - > ExpiryEstimationService` (dependency) proposes dates
 - `- - > InventoryController` (dependency) imports confirmed lines
+- `- - > LocalRepository` (dependency) loads past receipts  ← V4
 
 ### ExpiryController «C»
 Operations:
@@ -1113,6 +1183,7 @@ Operations:
 - `+previousStep() bool`
 - `+startStepTimer() CookingTimer`
 - `+completeSession(bool updateInventory) void`
+- `+listModes() List<String>`  ← V4
 Relationships:
 - `───> CookingSession` (association) manages
 - `- - > InventoryController` (dependency) deducts used ingredients
@@ -1161,3 +1232,34 @@ Relationships:
 - `───> UserProfile` (association) manages  ← V3
 - `- - > LocalRepository` (dependency) loads and saves  ← V3
 - `- - > HeadsetSyncService` (dependency) pairs headset  ← V3
+
+### HomeController «C» (new in V4)
+Operations:
+- `+loadHome() void`
+- `+refreshSummary() void`
+Relationships:
+- `- - > ExpiryController` (dependency) gets food to use soon  ← V4
+- `- - > ShoppingListController` (dependency) counts the active list  ← V4
+- `- - > MacroController` (dependency) gets today's macros  ← V4
+- `- - > ReelImportController` (dependency) offers video import  ← V4
+- `- - > LocalRepository` (dependency) reads preferences  ← V4
+
+### IntroController «C» (new in V4)
+Operations:
+- `+start() void`
+- `+scanPlace(String placeId) List<FoodBatch>`
+- `+addFood(String itemId, String placeId) FoodBatch`
+- `+setCookwareOwned(String cookwareId, bool owned) void`
+- `+setGoal(MacroGoal goal) void`
+- `+saveStarterRecipe(String recipeId) void`
+- `+importRecipeLink(String sourceUrl) Recipe`
+- `+finish() void`
+- `+skip() void`
+Relationships:
+- `- - > InventoryController` (dependency) adds the food and cookware found  ← V4
+- `- - > MacroController` (dependency) sets daily goals  ← V4
+- `- - > RecipeController` (dependency) saves starter recipes  ← V4
+- `- - > ReelImportController` (dependency) imports recipe videos  ← V4
+- `- - > LocalRepository` (dependency) marks setup as done  ← V4
+Note on diagram:
+- scanPlace is a MOCK, as in the prototype: it returns canned finds per place, and unsure finds ask the user to check them. skip() marks setup done and keeps the demo data.
