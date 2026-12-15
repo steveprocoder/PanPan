@@ -12,7 +12,7 @@ NutritionLabelParser «M» · LabelScanController «C» · LabelScanView (extend
 
 ## Plug-in object (`scanner.js`)
 
-`id: 'nutrition-label'`, `icon: 'macros'`, `route: 'scan-label'`, `scanView: LabelScanView`, `reviewView: LabelReviewView`, `controller: LabelScanController`; `parse` and `mockSamples` are stubs until Phase 3.
+`id: 'nutrition-label'`, `icon: 'macros'`, `route: 'scan-label'`, `scanView: LabelScanView`, `reviewView: LabelReviewView`, `controller: LabelScanController`; `parse` is a stub; `mockSamples` returns a valid shape whose `text()` throws "Not built yet" (Part B builds both).
 
 ## Collections owned
 
@@ -24,7 +24,7 @@ None yet.
 
 ## Mocks
 
-Uses the OCR master's MockEngine (Phase 3).
+Will use the OCR master's MockEngine (Part B).
 
 ## How to add a datapoint
 
@@ -32,4 +32,4 @@ It has no entity model of its own. NutritionProfile's fields are in `features/ma
 
 ## Status
 
-Phase 0: stubs.
+Phase 3 Part A: still stubs. Part B builds NutritionLabelParser, LabelScanView and LabelScanController (`captureLabel`, `editValues`); LabelReviewView, `confirmForItem` and `logScannedFood` belong to Phase 6.

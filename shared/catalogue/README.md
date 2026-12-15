@@ -26,6 +26,10 @@ Import a class straight from its file; `shared/` has no `index.js`. `LocalReposi
 - A family with one item is found by its family name only.
 - Meal prep is never found, as in the prototype.
 
+## Matching printed names
+
+`FoodMatchingService` (built in Phase 3) matches what a receipt prints to a FoodItem. `matchLine(line)` looks up learned corrections, then `findByAlias`, then scores each word (exact 1, search hit 0.8, garbled by missing vowels 0.55) and sets the line's `confidence`; under 0.75 is unsure. `normaliseName` expands shop abbreviations (CHKN → chicken). `findIngredientCandidates(text)` gives the best 4 items for typed text. `learnCorrection` is kept for the session only; saving it would need a new collection (a V4 candidate). To list every item it makes 26 one-letter `search` calls, because FoodCatalogue has no list operation (also a V4 candidate).
+
 ## Events
 
 None.
@@ -40,4 +44,4 @@ Add one line to `schema/food-family.schema.js` or `schema/food-item.schema.js`, 
 
 ## Status
 
-Phase 2: everything works except FoodMatchingService, which is a stub until Phase 3 (receipts).
+Phase 3: everything works, FoodMatchingService included.

@@ -25,7 +25,7 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | FoodItem | «M» | `shared/catalogue/models/FoodItem.js` | V2 | built | schema `food-item.schema.js`, collection `foodItems`. Seed `shared/catalogue/data/foodItems.seed.js` |
 | FoodCatalogue | «M» | `shared/catalogue/services/FoodCatalogue.js` | V2 | built | built by `LocalRepository.loadCatalogue()`; `search` is the prototype's `suggestFoods` (no meal prep, no item twice) |
 | UnitConversionService | «M» | `shared/catalogue/services/UnitConversionService.js` | V2 | built |  |
-| FoodMatchingService | «M» | `shared/catalogue/services/FoodMatchingService.js` | V2 | stub |  |
+| FoodMatchingService | «M» | `shared/catalogue/services/FoodMatchingService.js` | V2 | built | Phase 3; learned corrections last the session only (saving them needs a collection: V4 candidate) |
 | UserProfile | «M» | `shared/user/models/UserProfile.js` | V4 | stub | changed in V3 and V4; schema `user-profile.schema.js`, collection `userProfiles` (seed `shared/user/data/userProfiles.seed.js`). Built: `updatePreference` (Phase 1) |
 | NotificationService | «M» | `shared/notifications/services/NotificationService.js` | V2 | stub | MOCK when built |
 
@@ -48,15 +48,15 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| OCRService | «M» | `features/ocr/core/services/OCRService.js` | V3 | stub | V3: renamed from ReceiptOCRService |
-| ScanView | «V» | `features/ocr/core/views/ScanView.js` | V3 | stub | new in V3; parent of ReceiptScanView and LabelScanView |
-| Receipt | «M» | `features/ocr/scanners/receipt/models/Receipt.js` | V2 | stub | schema `receipt.schema.js`, collection `receipts` |
-| ReceiptLine | «M» | `features/ocr/scanners/receipt/models/ReceiptLine.js` | V2 | stub | schema `receipt-line.schema.js`, collection `receiptLines` |
-| ReceiptParser | «M» | `features/ocr/scanners/receipt/services/ReceiptParser.js` | V2 | stub |  |
-| ReceiptController | «C» | `features/ocr/scanners/receipt/controllers/ReceiptController.js` | V4 | stub | changed in V4 |
-| ReceiptScanView | «V» | `features/ocr/scanners/receipt/views/ReceiptScanView.js` | V3 | stub | changed in V3; extends ScanView |
-| ReceiptReviewView | «V» | `features/ocr/scanners/receipt/views/ReceiptReviewView.js` | V2 | stub |  |
-| ReceiptHistoryView | «V» | `features/ocr/scanners/receipt/views/ReceiptHistoryView.js` | V4 | stub | new in V4; Old receipts (Phase 3) |
+| OCRService | «M» | `features/ocr/core/services/OCRService.js` | V3 | built | V3: renamed from ReceiptOCRService; reads through the engine in `engines/ocr-config.js` (MockEngine today); `isReadable` is quality ≥ 0.5 |
+| ScanView | «V» | `features/ocr/core/views/ScanView.js` | V3 | built | new in V3; parent of ReceiptScanView and LabelScanView; `showCameraPreview` takes `{ mock }` (not on V4) |
+| Receipt | «M» | `features/ocr/scanners/receipt/models/Receipt.js` | V2 | built | schema `receipt.schema.js`, collection `receipts` |
+| ReceiptLine | «M» | `features/ocr/scanners/receipt/models/ReceiptLine.js` | V2 | built | schema `receipt-line.schema.js`, collection `receiptLines`; builds V4's three conversion operations, `reject()` (Phase 0 stub only) is gone |
+| ReceiptParser | «M» | `features/ocr/scanners/receipt/services/ReceiptParser.js` | V2 | built | `removeNonFoodLines` marks lines `foodLine: false` and returns only the food ones |
+| ReceiptController | «C» | `features/ocr/scanners/receipt/controllers/ReceiptController.js` | V4 | stub | changed in V4. Built (Phase 3 Part A): `captureReceipt`, `loadReceipts`, `openReceipt`. Part B: `editLine`, `removeLine`, `addMissedLine`, `proposeBestBefore`, `confirmReceipt` |
+| ReceiptScanView | «V» | `features/ocr/scanners/receipt/views/ReceiptScanView.js` | V3 | built | changed in V3; extends ScanView; `showNoFoodFoundMessage` |
+| ReceiptReviewView | «V» | `features/ocr/scanners/receipt/views/ReceiptReviewView.js` | V2 | stub | Part A: a placeholder that shows the date and the item count (`showReceipt`); Part B builds the screen |
+| ReceiptHistoryView | «V» | `features/ocr/scanners/receipt/views/ReceiptHistoryView.js` | V4 | built | new in V4; Old receipts |
 | NutritionLabelParser | «M» | `features/ocr/scanners/nutrition-label/services/NutritionLabelParser.js` | V3 | stub | new in V3 |
 | LabelScanController | «C» | `features/ocr/scanners/nutrition-label/controllers/LabelScanController.js` | V3 | stub | new in V3 |
 | LabelScanView | «V» | `features/ocr/scanners/nutrition-label/views/LabelScanView.js` | V3 | stub | new in V3; extends ScanView |
@@ -229,13 +229,26 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/inventory/kinds/cookware/tests/cookware.test.js` | Tests for My Inventory | working |
 | `features/inventory/kinds/cookware/kind.js` | The cookware kind: route `inventory`; collection `cookwareItems` | working |
 | `features/inventory/kinds/cookware/data/cookwareItems.seed.js` | Seed: the 12 cookware icons, 8 owned | working |
-| `features/ocr/index.js` | OCR public API: `routes`, `collections`, `scanners` | working (empty) |
+| `features/ocr/index.js` | OCR public API: `routes`, `collections`, `scanners` (from the scanners) | working |
 | `features/ocr/core/scanner-contract.js` | The scanner contract and `check(scanner)` | working |
 | `features/ocr/core/scanners.js` | Scanners registry: receipt, nutrition label | working |
 | `features/ocr/core/tests/scanner-contract.test.js` | Tests for the scanner contract | working |
-| `features/ocr/core/CameraCapture.js` | Camera access for every scanner | stub |
-| `features/ocr/core/engines/MockEngine.js` | MOCK OCR engine that OCRService reads through | stub (MOCK) |
-| `features/ocr/scanners/receipt/scanner.js` | The receipt scanner | stub functions |
+| `features/ocr/core/CameraCapture.js` | Camera access for every scanner: `start`, `capture`, `stop`; the "camera feed" stand-in (`?camera=denied`, `?scan=blurry`, `?scan=nofood`) | working (MOCK) |
+| `features/ocr/core/motion.js` | `motionReduced`, `waitFor`: a copy of the inventory helper (inventory doesn't export it) | working |
+| `features/ocr/core/views/scan-message.js` | The gentle message over the camera feed, with Add food by hand | working |
+| `features/ocr/core/engines/engine-contract.js` | The OCR engine contract and `check(engine)` | working |
+| `features/ocr/core/engines/ocr-config.js` | `OCR_ENGINE` and the `ENGINES` map: the engine switch | working |
+| `features/ocr/core/tests/ocr-engine.test.js` | Tests for the engine contract, the switch, OCRService and MockEngine | working |
+| `features/ocr/core/engines/MockEngine.js` | MOCK OCR engine that OCRService reads through: plays back the scanners' `mockSamples` | working (MOCK) |
+| `features/ocr/scanners/receipt/scanner.js` | The receipt scanner: `parse`, `mockSamples`, `collections`, `routes` | working |
+| `features/ocr/scanners/receipt/data/mock-receipts.js` | MOCK receipt samples (the Phase 4 seam is `linesToPrint`) | working (MOCK) |
+| `features/ocr/scanners/receipt/data/receipts.seed.js` | Seed: the 3 old receipts | working |
+| `features/ocr/scanners/receipt/data/receiptLines.seed.js` | Seed: their lines | working |
+| `features/ocr/scanners/receipt/services/receipt-text.js` | Receipt texts: `fmtDate`, `itemsText`, `money` | working |
+| `features/ocr/scanners/receipt/tests/receipt-models.test.js` | Tests for the parser, matching on the samples, Receipt and ReceiptLine, the datapoint | working |
+| `features/ocr/scanners/receipt/tests/ReceiptController.test.js` | Tests for the three scan outcomes and the screens opening | working |
+| `features/ocr/scanners/receipt/tests/receipt-screens.test.js` | Tests for the scan screen, camera, Old receipts and the scan's stack (need a page) | working |
+| `shared/catalogue/tests/FoodMatchingService.test.js` | Tests for FoodMatchingService | working |
 | `features/ocr/scanners/nutrition-label/scanner.js` | The nutrition label scanner | stub functions |
 | `features/recipes/index.js` | Recipes public API: `routes`, `collections`, `sources` | working (empty) |
 | `features/recipes/core/source-contract.js` | The source contract and `check(source)` | working |

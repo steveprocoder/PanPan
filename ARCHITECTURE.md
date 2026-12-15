@@ -109,14 +109,15 @@ panpan/
 │  │  ├─ _template/
 │  │  ├─ core/   services: OCRService
 │  │  │          views: ScanView                 (parent of every scanner's scan view)
-│  │  │          engines/MockEngine.js           (MOCK; a real engine is added beside it later)
-│  │  │          CameraCapture.js  scanner-contract.js  scanners.js
+│  │  │          engines/engine-contract.js  ocr-config.js  MockEngine.js   (MockEngine is MOCK; a real engine is added beside it)
+│  │  │          CameraCapture.js (MOCK stand-in)  motion.js  scanner-contract.js  scanners.js
+│  │  │          views/scan-message.js
 │  │  └─ scanners/
 │  │     ├─ receipt/          models: Receipt, ReceiptLine
 │  │     │                    services: ReceiptParser
 │  │     │                    controllers: ReceiptController
 │  │     │                    views: ReceiptScanView, ReceiptReviewView, ReceiptHistoryView
-│  │     │                    scanner.js
+│  │     │                    data/ (mock-receipts.js, receipts.seed.js, receiptLines.seed.js)  scanner.js
 │  │     └─ nutrition-label/  services: NutritionLabelParser
 │  │                          controllers: LabelScanController
 │  │                          views: LabelScanView, LabelReviewView
@@ -298,6 +299,17 @@ Nutrition values come through a seam like the data layer's, inside `features/mac
 - A real source (CoFID, Open Food Facts) is a new file beside it, one line in `SOURCES` in `NutritionDatabase.js`, and its name in the config.
 - Other features use `NutritionService` from the macros `index.js`. `forFood(item, grams)` gives an incomplete estimate, never a zero, when the food or the amount is unknown.
 
+### OCR engine
+
+Reading a picture goes through a seam like the nutrition one, inside `features/ocr/core/engines/`. The engine only turns an image into text; parsing and matching stay in the scanners.
+
+- `OCRService` reads through the one engine named in `ocr-config.js` (`OCR_ENGINE = 'mock'`). `engineName` is the engine's `name`; `isReadable(quality)` is `quality >= MIN_READABLE_QUALITY` (0.5).
+- An engine follows `engine-contract.js`: `name`, `async readText(imagePath) → String` (plain text, one printed line per line, reading order) and `async imageQuality(imagePath) → 0..1`. `check(engine)` throws if one is missing.
+- A real engine is a new file beside `MockEngine.js`, one line in `ENGINES` in `ocr-config.js`, and `OCR_ENGINE` changed. Nothing in the scanners changes.
+- `MockEngine` (MOCK) reads the path `mock:<kind>/<rest>` that `CameraCapture` made and plays back that scanner's `mockSamples()`. `mock:blurry` scores 0.2, any other path 0.9. For receipts the lines to print come from `linesToPrint` in `scanners/receipt/data/mock-receipts.js`, the one place Phase 4 swaps in the shopping list.
+- Confidence comes from matching, not from the engine: `FoodMatchingService` scores each line 0 to 1, and a line under 0.75 is unsure (amber).
+- The mock can be steered from the page address: `?camera=denied`, `?scan=blurry`, `?scan=nofood`.
+
 ## 5. Plug-in contracts
 
 Each master's `*-contract.js` documents the shape (JSDoc) and exports a `check(plugin)` that throws if a field is missing. Each registry imports its plug-ins and checks them at start-up.
@@ -312,7 +324,7 @@ export default {
   reviewView: ReceiptReviewView,
   controller: ReceiptController,
   parse: (rawText) => new ReceiptParser().parse(rawText),   // OCR text → structured result
-  mockSamples: () => import('./data/mock-receipts.js'),
+  mockSamples: async () => ({ kinds: ['receipt'], text: (rest) => '...' }),   // what MockEngine prints for 'mock:receipt/<rest>'
 };
 ```
 

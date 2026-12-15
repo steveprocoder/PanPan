@@ -17,10 +17,10 @@ Every screen in the prototype (`_reference/prototype/`), the view on the class d
 | 4 | Cupboard | `cupboard` | KitchenView | inventory/food | 2 | **built**: as Fridge; Edit mode also moves food and renames shelves |
 | 5 | Shopping Day | `shopping` | ShoppingListView | shopping | 4 | picking what to buy: `showSuggestions` |
 | 6 | My List | `list` | ShoppingListView | shopping | 4 | the list itself: `showList`, `showGroupedEntries`, `showBasketProgress` |
-| 7 | Scan Receipt | `scan` | ReceiptScanView | ocr/receipt | 3 | the same screen in label or food mode ("Scan label", "Scan food") is LabelScanView (ocr/nutrition-label), extends ScanView |
+| 7 | Scan Receipt | `scan-receipt` | ReceiptScanView | ocr/receipt | 3 | built (Part A). Nothing opens it yet (Shopping Day, Phase 4; `?start=scan-receipt`). The same screen in label or food mode ("Scan label", "Scan food") is LabelScanView (ocr/nutrition-label, route `scan-label`, Part B), extends ScanView; built without a way in until Phase 6 |
 | 8 | What Do I Cook? | `cook` | RecipeSuggestionView | recipes | 5 | picking key ingredients: `showFilters` (RecipeFilter `prioritisedFamilyIds`) |
-| 9 | Old receipts | `receipts` | ReceiptHistoryView | ocr/receipt | 3 | a list of past receipts: `showReceipts`, `showEmptyMessage`; opens one in ReceiptReviewView |
-| 10 | Receipt summary | `receipt` | ReceiptReviewView | ocr/receipt | 3 | |
+| 9 | Old receipts | `receipts` | ReceiptHistoryView | ocr/receipt | 3 | built (Part A): `showReceipts`, `showEmptyMessage`; opens one in ReceiptReviewView. Nothing opens it yet (Phase 4; `?start=receipts`); no time of day, `purchaseDate` is a date |
+| 10 | Receipt summary | `receipt` | ReceiptReviewView | ocr/receipt | 3 | Part A: a placeholder (date and item count) so a scan can land; Part B builds it |
 | 11 | Recipe ideas | `recipes` | RecipeSuggestionView | recipes | 5 | "Make something up" uses the `ai-generated` source (Phase 7) |
 | 12 | My Inventory | `inventory` | CookwareView | inventory/cookware | 2 | **built**: the cookware you own (not FoodFormView) |
 | 13 | Settings | `settings` | SettingsView | settings | 4 | the daily goals inside it are MacroGoalView (macros, Phase 6) |
