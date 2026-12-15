@@ -227,6 +227,37 @@
 /* Fridge door shelf: badges sit in front of the shelf rail */
 .pp-side-shelf .pp-tile-count, .pp-side-shelf .pp-tile-warning { z-index: 2; }
 
+/* Scan receipt (and Scan label, the same screen): the camera feed with its corner marks, hint, Mock badge and the milk flash */
+.pp-scan-body { align-items: center; }
+.pp-scan-feed { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; background-color: var(--cocoa); background-image: repeating-linear-gradient(135deg, var(--camera-stripe) 0 10px, transparent 10px 20px); border: var(--outline); border-radius: var(--radius-panel); box-shadow: var(--shadow-base); }
+.pp-scan-label { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--beige-pressed); font: var(--text-camera); text-align: center; }
+.pp-scan-feed > .pp-mock { position: absolute; top: var(--space-10); left: var(--space-10); }
+.pp-scan-frame { position: absolute; top: 18%; bottom: 18%; left: 18%; right: 18%; }
+.pp-scan-corner { position: absolute; width: 32px; height: 32px; border: 0 solid var(--beige); }
+.pp-scan-corner.is-top-left { top: 0; left: 0; border-top-width: var(--border-mark); border-left-width: var(--border-mark); border-top-left-radius: var(--radius-14); }
+.pp-scan-corner.is-top-right { top: 0; right: 0; border-top-width: var(--border-mark); border-right-width: var(--border-mark); border-top-right-radius: var(--radius-14); }
+.pp-scan-corner.is-bottom-left { bottom: 0; left: 0; border-bottom-width: var(--border-mark); border-left-width: var(--border-mark); border-bottom-left-radius: var(--radius-14); }
+.pp-scan-corner.is-bottom-right { bottom: 0; right: 0; border-bottom-width: var(--border-mark); border-right-width: var(--border-mark); border-bottom-right-radius: var(--radius-14); }
+.pp-scan-hint { position: absolute; left: var(--space-16); right: var(--space-16); bottom: 14px; display: flex; justify-content: center; }
+.pp-scan-hint > span { padding: var(--space-4) var(--space-12); background: var(--beige); color: var(--brownie); border: var(--outline-thin); border-radius: var(--radius-pill); }
+.pp-scan-flash { position: absolute; inset: 0; z-index: 3; background: var(--milk); }
+/* Scan receipt: the gentle messages over the feed (camera off, blurry photo, no food found), each with its ! badge and, if there is one, a way on */
+.pp-scan-message { position: absolute; left: var(--space-12); right: var(--space-12); bottom: 56px; z-index: 2; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-8); }
+.pp-scan-message > .pp-warn { align-items: flex-start; }
+.pp-scan-message .pp-badge { flex: none; background: var(--amber); }
+/* Scan receipt: the round shutter button, 80px, pressed like the other raised buttons */
+.pp-shutter { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 80px; height: 80px; margin-bottom: var(--base-offset); padding: 0; background: var(--beige); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-base); cursor: pointer; transition: transform var(--duration-release) var(--easing-spring), box-shadow var(--duration-release) var(--easing-spring); }
+.pp-shutter::before { content: ""; position: absolute; top: 3px; left: 22px; right: 22px; height: var(--highlight-height); border-radius: var(--radius-pill); background: var(--highlight); }
+.pp-shutter:active:not(:disabled) { transform: translateY(var(--base-offset)) scale(var(--scale-press)); box-shadow: var(--shadow-none); transition-duration: var(--duration-press); transition-timing-function: ease-out; }
+.pp-shutter:disabled { opacity: var(--opacity-disabled); cursor: default; }
+@media (prefers-reduced-motion: reduce) { .pp-shutter { transition: none; } }
+[data-motion="reduced"] .pp-shutter { transition: none; }
+
+/* Old receipts: a row for each receipt: the receipt icon, its date, how many items, the total and a › */
+.pp-receipt-row { position: relative; flex: none; display: flex; align-items: center; gap: var(--space-12); width: 100%; margin: 0 0 var(--base-offset); padding: var(--space-12) var(--space-16); background: var(--beige); border: var(--outline); border-radius: var(--radius-20); box-shadow: var(--shadow-base); color: var(--brownie); font: inherit; text-align: left; cursor: pointer; }
+.pp-receipt-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pp-receipt-empty { align-self: center; display: flex; align-items: center; gap: var(--space-16); padding: var(--space-16); opacity: var(--opacity-disabled); }
+
 /* Receipt summary: the paper receipt flies in and out */
 @keyframes pp-receipt-in { from { transform: translateY(70px) rotate(-9deg); opacity: 0 } to { transform: rotate(-2deg); opacity: 1 } }
 @keyframes pp-receipt-out { from { transform: rotate(-2deg); opacity: 1 } to { transform: translate(150%,-60px) rotate(24deg); opacity: 0 } }
