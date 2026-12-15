@@ -8,7 +8,9 @@
  *   ART            the drawings, by icon name: ART.tomato() returns SVG markup
  *   EMOJI_GROUPS   icon names by group (Fridge, Cupboard, Cookware, Interface), each with its code
  *   EMOJI          every icon name with its code (the codes are the prototype's emoji codes, kept so old data still maps)
- *   iconSrc(name)  the data: URL for an icon name or code (used by components/Emoji.js only; not on the PanPan namespace)
+ *   iconSrc(name)      the image source for an icon name or code (used by components/Emoji.js only)
+ *   setEmojiSource(fn) swap the artwork once at start-up: fn(code) returns an image URL (PanPan.setEmojiSource)
+ *   foodSvg(name)      an icon's drawing as a complete SVG string (PanPan.foodSvg)
  *
  * Drawing a new icon: the rules are in design-system/CLAUDE.md ("Drawing a new icon"). Add it to ART and to one group.
  */
@@ -182,13 +184,23 @@ const CODE_NAMES = {};
 Object.keys(EMOJI_GROUPS).forEach(function (g) { Object.assign(EMOJI, EMOJI_GROUPS[g]); });
 Object.keys(EMOJI).forEach(function (n) { CODE_NAMES[EMOJI[n]] = n; });
 
-/* ---- data: URLs, made once per icon ---- */
+/* ---- Emoji source: the one place to change the artwork ---- */
 const urls = {};
-
-/** The data: URL for an icon name ('tomato') or code ('1f345'); null when there is no such icon. */
-export function iconSrc(nameOrCode) {
-  const name = nameOrCode in ART ? nameOrCode : CODE_NAMES[nameOrCode];
-  if (!name) return null;
+const drawn = (name) => {
   if (!urls[name]) urls[name] = "data:image/svg+xml," + encodeURIComponent(foodSvg(name));
   return urls[name];
+};
+const drawnSource = (code) => drawn(CODE_NAMES[code]);
+let emojiSource = drawnSource;
+
+/** Swap the artwork once at start-up: PanPan.setEmojiSource((code) => url). The default draws each icon as a data: URL, made once; call it with nothing to go back to that. */
+export function setEmojiSource(fn) { emojiSource = typeof fn === 'function' ? fn : drawnSource; }
+
+/** The image source for an icon name ('tomato') or code ('1f345'); null when there is no such icon. */
+export function iconSrc(nameOrCode) {
+  const code = nameOrCode in ART ? EMOJI[nameOrCode] : nameOrCode;
+  return code in CODE_NAMES ? emojiSource(code) : null;
 }
+
+/** An icon's drawing as a complete SVG string, for export: PanPan.foodSvg('tomato') */
+export { foodSvg };

@@ -15,15 +15,15 @@ import { Plate } from './Plate.js';
 import { Bin } from './Bin.js';
 import { PickBar } from './PickBar.js';
 import { StepTimer } from './StepTimer.js';
-import { EMOJI, EMOJI_GROUPS } from '../icons/icons.js';
+import { EMOJI, EMOJI_GROUPS, setEmojiSource, foodSvg } from '../icons/icons.js';
 
 // .pp-fit shrinking and tap-away closing for pop-ups, once per page
 startBehaviours();
 
-export { PrimaryButton, TitlePill, BackButton, Panel, EmojiTile, NameLabel, ListRow, TextInput, RecipeCard, Shelf, Emoji, Plate, Bin, PickBar, StepTimer, EMOJI, EMOJI_GROUPS };
+export { PrimaryButton, TitlePill, BackButton, Panel, EmojiTile, NameLabel, ListRow, TextInput, RecipeCard, Shelf, Emoji, Plate, Bin, PickBar, StepTimer, EMOJI, EMOJI_GROUPS, setEmojiSource, foodSvg };
 
 /** Every component, as in the prototype: PanPan.PrimaryButton({ children: 'Add food' }). See CATALOGUE.md. */
 export const PanPan = Object.freeze({
   PrimaryButton, TitlePill, BackButton, Panel, EmojiTile, NameLabel, ListRow, TextInput, RecipeCard, Shelf, Emoji, Plate, Bin, PickBar, StepTimer,
-  EMOJI, EMOJI_GROUPS,
+  EMOJI, EMOJI_GROUPS, setEmojiSource, foodSvg,
 });

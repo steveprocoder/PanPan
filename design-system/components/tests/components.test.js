@@ -116,6 +116,18 @@ export function emoji() {
   equal(PanPan.Emoji({ code: '1f345' }).getAttribute('src'), el.getAttribute('src'), 'a code gives the same drawing');
 }
 
+export function emojiSource() {
+  assert(PanPan.foodSvg('tomato').startsWith('<svg'), 'foodSvg returns a complete SVG');
+  PanPan.setEmojiSource((code) => 'art/' + code + '.png');
+  try {
+    equal(PanPan.Emoji({ name: 'tomato' }).getAttribute('src'), 'art/1f345.png', 'the new source draws the icon');
+    equal(PanPan.Emoji({ code: '1f345' }).getAttribute('src'), 'art/1f345.png', 'a code goes through it too');
+  } finally {
+    PanPan.setEmojiSource();
+  }
+  assert(PanPan.Emoji({ name: 'tomato' }).getAttribute('src').startsWith('data:'), 'with no argument it goes back to the drawings');
+}
+
 export function plate() {
   const el = PanPan.Plate({ tf: 'scale(1.1)' });
   root(el, 'div', 'pp-plate');

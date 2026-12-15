@@ -35,11 +35,15 @@ const button = PanPan.PrimaryButton({ onClick: () => controller.addFood(), child
 
 | File | What it is |
 |---|---|
-| `design-system/components/index.js` | the `PanPan` namespace and each component by name, plus `EMOJI` and `EMOJI_GROUPS`; starts the behaviours below |
+| `design-system/components/index.js` | the `PanPan` namespace and each component by name, plus `EMOJI`, `EMOJI_GROUPS`, `setEmojiSource` and `foodSvg`; starts the behaviours below |
 | `design-system/components/behaviours.js` | `.pp-fit` shrinking and tap-away (below), and the `cx()` / `omit()` prop helpers the components share |
-| `design-system/icons/icons.js` | the icon drawings (`ART`), `EMOJI`, `EMOJI_GROUPS`, and `iconSrc()` for Emoji |
+| `design-system/icons/icons.js` | the icon drawings (`ART`), `EMOJI`, `EMOJI_GROUPS`, `iconSrc()` for Emoji, `setEmojiSource()` and `foodSvg()` |
 | `design-system/components/tests/components.test.js` | one test per component |
 | `design-system/specimen.html` | every component in every state, to compare with the prototype by eye |
+
+## Changing the icon artwork
+
+Call `PanPan.setEmojiSource((code) => url)` once at start-up to draw every `PanPan.Emoji` from other artwork; nothing else changes. `PanPan.foodSvg('tomato')` returns one drawing as a complete SVG string.
 
 ## Behaviours (start when `index.js` is first imported)
 
