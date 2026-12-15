@@ -4,6 +4,6 @@ export const FoodFamilySchema = {
   familyName:      { type: 'text' },
   foodType:        { type: 'text' },
   iconName:        { type: 'text' },
-  runningLowGrams: { type: 'number' },
+  runningLowGrams: { type: 'number', default: 150 },   // the prototype's lowG; "lowG || 150" when a family has none
   // NEW DATAPOINT: add one line here.
 };
