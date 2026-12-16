@@ -2,6 +2,6 @@
 export const ShoppingListSchema = {
   listId:      { type: 'id' },
   lastUpdated: { type: 'datetime' },
-  status:      { type: 'text' },
+  status:      { type: 'enum', values: ['draft', 'active', 'done'], default: 'draft', required: true },   // Shopping Day's picks, My List, finished or deleted
   // NEW DATAPOINT: add one line here.
 };
