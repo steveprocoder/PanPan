@@ -1,6 +1,10 @@
-/* NotificationService «M» · diagram V2 · feature: shared/notifications · status: stub */
+/* NotificationService «M» · diagram V2 · feature: shared/notifications · status: built */
 import { check } from './notifier-contract.js';
 import { makeNotifier } from './notifier-config.js';
+
+/** A timer alert's step reads up to this long; a longer one is cut to CUT_TO characters and … (the prototype's timer label) */
+const LONGEST_STEP = 42;
+const CUT_TO = 40;
 
 /** The alerts that could not be delivered this session (recordFailure) */
 const failures = new Set();
@@ -11,7 +15,7 @@ const failures = new Set();
  *
  * Sends alerts through a notification engine (notifier-config.js says which; the mock today). It is a model, so it never loads the
  * profile: whoever makes it hands it over, and what an alert says is on the alert already (ExpiryAlert.words).
- * All four methods are async, as a real engine is. Built: everything but sendTimerAlert (Phase 5).
+ * All four methods are async, as a real engine is.
  *
  * new NotificationService({ profile })            the engine notifier-config.js names
  * new NotificationService({ profile, engine })    another one (tests)
@@ -35,9 +39,15 @@ export class NotificationService {
     return this.#profile?.smartwatchPaired ? this.#send('watch', alert) : false;
   }
 
-  /** +sendTimerAlert(CookingTimer timer) void */
+  /**
+   * +sendTimerAlert(CookingTimer timer) void · "Time’s up", with the step it was for (timer.step, a RecipeStep)
+   * The user started it, so it doesn't depend on the notifications setting, which is for food going off.
+   */
   async sendTimerAlert(timer) {
-    throw new Error('Not built yet: NotificationService.sendTimerAlert');
+    const { stepNumber, instruction } = timer.step;
+    const text = `Step ${stepNumber}: ${instruction.length > LONGEST_STEP ? instruction.slice(0, CUT_TO) + '…' : instruction}`;
+    const delivered = await this.#engine.notify({ kind: 'timer', icon: 'timer', title: 'Time’s up', text }).catch(() => false);
+    if (!delivered) await this.recordFailure(timer.timerId);
   }
 
   /** +recordFailure(String alertId) void · remembers that an alert didn't arrive. Home shows the food either way (UC2) */

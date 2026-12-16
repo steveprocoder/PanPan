@@ -5,7 +5,7 @@ import { MockNotifier } from '../services/MockNotifier.js';
 import { NotificationService, failedAlerts } from '../services/NotificationService.js';
 import { UserProfile } from '../../user/models/UserProfile.js';
 import { on } from '../../../core/event-bus.js';
-import { assert, deepEqual, equal, rejects, throws } from '../../../tools/assert.js';
+import { assert, deepEqual, equal, throws } from '../../../tools/assert.js';
 
 const fake = (more = {}) => {
   const sent = [];
@@ -84,6 +84,22 @@ export async function anAlertThePhoneGotStaysDeliveredWhenTheWatchFails() {
   equal(alert.deliveryStatus, 'delivered');
 }
 
-export async function timerAlertsComeWithPhase5() {
-  await rejects(() => new NotificationService({ profile: profile(), engine: fake() }).sendTimerAlert({}));
+export async function aTimerAlertNamesItsStep() {
+  const engine = fake();
+  const service = new NotificationService({ profile: profile({ notificationsEnabled: false }), engine });
+  const timer = (instruction) => ({ timerId: 't1', step: { stepNumber: 3, instruction } });
+  await service.sendTimerAlert(timer('Simmer for 10 minutes.'));
+  deepEqual(engine.sent, [{ kind: 'timer', icon: 'timer', title: 'Time’s up', text: 'Step 3: Simmer for 10 minutes.' }], 'the notifications setting is for food going off');
+  await service.sendTimerAlert(timer('x'.repeat(42)));
+  equal(engine.sent.at(-1).text, 'Step 3: ' + 'x'.repeat(42));
+  await service.sendTimerAlert(timer('x'.repeat(43)));
+  equal(engine.sent.at(-1).text, 'Step 3: ' + 'x'.repeat(40) + '…');
+  equal(await service.sendTimerAlert(timer('Wait')), undefined);
+}
+
+export async function aTimerAlertThatCannotBeDeliveredIsRecorded() {
+  for (const [timerId, notify] of [['t-false', async () => false], ['t-throws', async () => { throw new Error('no'); }]]) {
+    await new NotificationService({ engine: fake({ notify }) }).sendTimerAlert({ timerId, step: { stepNumber: 1, instruction: 'Wait' } });
+    assert(failedAlerts().includes(timerId));
+  }
 }
