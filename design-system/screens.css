@@ -213,8 +213,6 @@
 
 /* Add or edit food: the search with its suggestions, then the food with its steppers, Move and Macros */
 .pp-food-form { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
-.pp-suggest-row { display: flex; gap: var(--space-8); overflow-x: auto; padding: var(--space-2) var(--space-2) var(--space-6); scrollbar-width: none; }
-.pp-suggest-row:empty { display: none; }
 .pp-food-form-head { display: flex; align-items: center; gap: var(--space-12); }
 .pp-food-form-names { flex: 1; min-width: 0; }
 .pp-food-form-names > h2 { margin: 0; }
@@ -261,6 +259,46 @@
 /* Receipt summary: the paper receipt flies in and out */
 @keyframes pp-receipt-in { from { transform: translateY(70px) rotate(-9deg); opacity: 0 } to { transform: rotate(-2deg); opacity: 1 } }
 @keyframes pp-receipt-out { from { transform: rotate(-2deg); opacity: 1 } to { transform: translate(150%,-60px) rotate(24deg); opacity: 0 } }
+
+/* Receipt summary: the card with What you bought, the rows, the search for a missed food or a fix, and the total */
+.pp-receipt-card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.pp-receipt-head { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-16) var(--space-16) var(--space-8); border-bottom: var(--border-divider) solid var(--beige-pressed); }
+.pp-receipt-head-title { display: flex; align-items: center; gap: var(--space-8); }
+.pp-receipt-head-title > h2 { margin: 0; }
+.pp-receipt-head-title > .pp-mock[hidden], .pp-receipt-fixing[hidden] { display: none; }
+.pp-receipt-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: var(--space-4) var(--space-16); list-style: none; }
+.pp-receipt-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
+.pp-receipt-row-body > .body { max-width: 100%; }
+.pp-receipt-extras { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.pp-receipt-extras:empty { display: none; }
+.pp-receipt-tag { gap: var(--space-4); padding-left: var(--space-4); }
+.pp-receipt-date { padding: 1px var(--space-2); }
+.pp-receipt-search { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-8) var(--space-12) var(--space-4); border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-receipt-fixing { display: flex; align-items: center; gap: var(--space-8); }
+.pp-receipt-fixing > .caption { flex: 1; min-width: 0; color: var(--amber-ink); font-weight: 600; }
+.pp-receipt-searchbox { position: relative; }
+.pp-receipt-searchbox > .pp-emoji { position: absolute; top: 50%; left: var(--space-16); z-index: 1; transform: translateY(-50%); pointer-events: none; }
+.pp-receipt-input, .pp-receipt-input:focus { width: 100%; padding-left: 50px; }
+.pp-receipt-total { display: flex; justify-content: space-between; align-items: center; padding: var(--space-10) var(--space-16) 14px; border-top: var(--outline); background: var(--beige-pressed); }
+/* Receipt summary: Confirm shop and Receipt photo side by side; Confirm shop becomes the dashed "In your kitchen" */
+.pp-receipt-actions { flex: none; display: flex; gap: var(--space-12); }
+.pp-receipt-action { flex: 1; min-width: 0; display: flex; }
+.pp-receipt-action > .pp-button { flex: 1; min-width: 0; }
+.pp-receipt-done { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: var(--space-6); height: var(--button-min-height); margin-bottom: var(--base-offset); padding: 0 var(--space-8); background: var(--beige-pressed); border: var(--border-large) dashed var(--brownie); border-radius: var(--radius-pill); color: var(--brownie); font: var(--text-done); white-space: nowrap; }
+.pp-receipt-done.is-new { animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
+/* Receipt summary: the receipt photo, a tilted paper receipt over a dark scrim; a tap anywhere closes it */
+.pp-receipt-photo { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: auto; min-height: 0; margin: 0; padding: var(--space-24); background: var(--scrim-strong); border: 0; border-radius: 0; box-shadow: none; color: inherit; font: inherit; cursor: pointer; animation: pp-fade var(--duration-quick) ease both; }
+.pp-receipt-photo.is-closing { animation: pp-fade-out var(--duration-quick) ease-in both; }
+.pp-receipt-paper { width: 240px; max-height: 75%; overflow-y: auto; padding: var(--space-16) var(--space-16) var(--space-24); background: var(--paper); color: var(--receipt-ink); text-align: left; transform: rotate(-2deg); box-shadow: var(--shadow-receipt); font: var(--text-receipt); animation: pp-receipt-in var(--duration-move) var(--easing-glide) both; }
+.pp-receipt-photo.is-closing .pp-receipt-paper { animation: pp-receipt-out var(--duration-pop) var(--easing-exit) both; }
+.pp-receipt-title { text-align: center; font-weight: 700; letter-spacing: 2px; }
+.pp-receipt-stamp { text-align: center; }
+.pp-receipt-rule { margin: var(--space-10) 0; border-top: var(--border-small) dashed var(--receipt-ink); }
+.pp-receipt-line { display: flex; justify-content: space-between; gap: var(--space-8); }
+.pp-receipt-line.is-total { font-weight: 700; }
+/* Receipt summary: no flying, fading or popping when motion is reduced (the paper stays tilted, in place) */
+@media (prefers-reduced-motion: reduce) { .pp-receipt-photo, .pp-receipt-paper, .pp-receipt-done.is-new { animation: none; } }
+[data-motion="reduced"] .pp-receipt-photo, [data-motion="reduced"] .pp-receipt-paper, [data-motion="reduced"] .pp-receipt-done.is-new { animation: none; }
 
 
 /* Cook with AR (all MOCK): an illustrated counter stands in for the camera, and the step panel stands on it.

@@ -315,6 +315,13 @@
   --border-mark: 5px;                        /* the thick corner marks of the scan frame */
   --radius-20: 20px;                         /* a receipt row on Old receipts */
   --text-camera: 500 12px/1.4 var(--font-mono);   /* the "camera feed" label on the scan screen */
+
+  /* Receipt summary */
+  --scrim-strong: rgba(94,48,35,0.88);               /* behind the receipt photo (--scrim is too light to read a receipt over) */
+  --shadow-receipt: 0 12px 30px rgba(0,0,0,0.35);    /* the soft drop shadow under the paper receipt */
+  --text-receipt: 500 13px/20px var(--font-mono);    /* the printed lines on the paper receipt */
+  --text-done: 600 17px/1 var(--font-fredoka);       /* "In your kitchen", the status that replaces Confirm shop */
+  --easing-exit: cubic-bezier(0.5,0,0.75,0);         /* the paper receipt flying out: slow start, fast end */
 }
 
 
@@ -483,6 +490,9 @@
 .pp-suggest { flex: none; display: flex; align-items: center; gap: var(--space-6); height: 38px; padding: 0 var(--space-12) 0 var(--space-6); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--brownie); font: var(--text-chip); white-space: nowrap; cursor: pointer; }
 .pp-suggest.is-top { background: var(--beige-pressed); border-width: var(--border-large); }
 .pp-suggest.is-typed { border-style: dashed; }
+/* The row of suggestions under a search field (Add or edit food, Receipt summary; moved here from screens.css when the second screen used it) */
+.pp-suggest-row { display: flex; gap: var(--space-8); overflow-x: auto; padding: var(--space-2) var(--space-2) var(--space-6); scrollbar-width: none; }
+.pp-suggest-row:empty { display: none; }
 /* Yes / no pop-up (delete the list, reset the demo) */
 .pp-confirm { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-6); background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-raised); }
 .pp-confirm-btn { display: grid; place-items: center; width: var(--tap-min); height: 36px; padding: 0; background: var(--beige); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--brownie); font: var(--text-stepper); cursor: pointer; }
