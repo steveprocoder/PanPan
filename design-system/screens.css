@@ -333,6 +333,33 @@
 [data-motion="reduced"] .pp-receipt-photo, [data-motion="reduced"] .pp-receipt-paper, [data-motion="reduced"] .pp-receipt-done.is-new { animation: none; }
 
 
+/* What Do I Cook?: the card of food to pick fills the screen, and its tiles scroll under the heading */
+.pp-cook-card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.pp-cook-head { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-16) var(--space-16) var(--space-8); border-bottom: var(--border-divider) solid var(--beige-pressed); }
+.pp-cook-head > h2 { margin: 0; }
+.pp-cook-tiles { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-10) var(--space-8) var(--space-16); }
+.pp-cook-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: var(--space-10); justify-items: center; }
+/* What Do I Cook?: a food, the ring when it goes off soon, and its days left: tomato up to 2, amber up to 5 */
+.pp-cook-food { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); }
+.pp-cook-soon { box-shadow: var(--ring-soon); }
+.pp-cook-days { min-width: 28px; padding: 0 var(--space-8); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); box-shadow: var(--shadow-tiny); color: var(--brownie); text-align: center; white-space: nowrap; }
+.pp-cook-days.is-urgent { background: var(--tomato); color: var(--milk); }
+.pp-cook-days.is-soon { background: var(--amber); }
+/* What Do I Cook?: the button to the ideas, and the heart to Saved with its count */
+.pp-cook-actions { flex: none; display: flex; align-items: flex-start; gap: var(--space-12); }
+.pp-cook-actions > .pp-button { flex: 1; min-width: 0; }
+.pp-cook-saved { position: relative; flex: none; width: 56px; height: 56px; margin-bottom: var(--base-offset); }
+.pp-cook-count { position: absolute; top: calc(var(--space-8) * -1); right: calc(var(--space-8) * -1); }
+
+/* Recipe ideas: the line under the chips (only saved recipes, or none you have everything for), and the dashed chip with the cookware you don't own */
+.pp-ideas-note { text-align: center; }
+.pp-ideas-note:empty { display: none; }
+.pp-ideas-kit { align-self: flex-start; border-style: dashed; border-color: var(--tomato); }
+.pp-ideas-kit-mark { color: var(--tomato); font-weight: 600; }
+
+/* Saved recipes: how to keep a recipe, while there are none */
+.pp-saved-hint { max-width: 240px; }
+
 /* Cook with AR (all MOCK): an illustrated counter stands in for the camera, and the step panel stands on it.
    Finding the counter: dots, a sweeping line and a breathing ring. The panel lands, and can sit left, middle or right, near or far */
 @keyframes pp-ring { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.04) } }

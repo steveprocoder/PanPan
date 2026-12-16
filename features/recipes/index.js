@@ -1,12 +1,18 @@
 /* Helper, not on class diagram · public API of the recipes feature: the only file other features may import */
+import { RecipeController } from './core/controllers/RecipeController.js';
 import { Recipe } from './core/models/Recipe.js';
 import { RecipeIngredient } from './core/models/RecipeIngredient.js';
 import { RecipeStep } from './core/models/RecipeStep.js';
+import { RecipeSuggestionView } from './core/views/RecipeSuggestionView.js';
 
 export { sources } from './core/sources.js';
 
-/** Screens: { name, view, controller }. Empty until Phase 5. */
-export const routes = [];
+/** Screens: What Do I Cook?, Recipe ideas and Saved share one view; the params say which (names: the prototype's keys, SCREEN-MAP.md) */
+export const routes = [
+  { name: 'cook', view: RecipeSuggestionView, controller: RecipeController, params: { screen: 'pick' } },
+  { name: 'recipes', view: RecipeSuggestionView, controller: RecipeController, params: { screen: 'ideas' } },
+  { name: 'saved', view: RecipeSuggestionView, controller: RecipeController, params: { screen: 'saved' } },
+];
 
 /**
  * Collections with their model and seed file: the saved recipes, each a full copy. Matches, what is available and filters are worked out

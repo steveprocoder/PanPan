@@ -147,7 +147,7 @@ export class KitchenView extends View {
       icons: picks.map((family) => ({ name: family.iconName, aria: 'Unpick ' + family.familyName, rm: () => cookPicks.toggle(family.familyId) })),
       n: picks.length,
       cookAria: `Find recipes with your ${picks.length} picked ${foods}`,
-      onCook: () => console.info('Not built yet: cook'),
+      onCook: () => router.go('recipes'),
     }));
   }
 

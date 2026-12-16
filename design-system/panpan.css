@@ -986,6 +986,12 @@
 .pp-banner-title { font-weight: 600; }
 
 
+/* 7.29 A recipe's card with its badge on the corner, in a column of them, and what shows when there are none (Recipe ideas, Saved) */
+.pp-recipe-list { display: flex; flex-direction: column; gap: var(--gap-stack); }
+.pp-recipe-spot { position: relative; display: flex; flex-direction: column; gap: var(--space-4); }
+.pp-recipe-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-8); padding: var(--space-16) 0; text-align: center; }
+
+
 /* 8. MOTION ------------------------------------------------------------------- */
 @keyframes pp-pop { 0% { transform: scale(.3); opacity: 0 } 70% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
 @keyframes pp-fade { from { opacity: 0 } to { opacity: 1 } }

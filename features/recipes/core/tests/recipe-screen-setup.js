@@ -1,0 +1,54 @@
+/* Helper, not on class diagram · for the recipe screens' tests: opens a recipe view on a page with its own seeded kitchen, and closes it again */
+import { HardcodedDataSource } from '../../../../core/data/sources/HardcodedDataSource.js';
+import { LocalRepository } from '../../../../core/data/LocalRepository.js';
+import { h } from '../../../../core/dom.js';
+import { collections } from '../../../../core/feature-registry.js';
+import { InventoryController, cookPicks } from '../../../inventory/index.js';
+import { RecipeController } from '../controllers/RecipeController.js';
+import { recipeSession } from '../services/recipe-session.js';
+
+export const settle = (ms = 60) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/**
+ * onRecipeScreen({ params, prepare, makeView }, test)
+ *   params        the route's params
+ *   prepare(kit)  changes the kitchen before the screen opens
+ *   makeView(controller, repository)
+ * test and prepare get { el, repository, binAll(familyId), press(label) }
+ */
+export async function onRecipeScreen({ params, prepare, makeView }, test) {
+  recipeSession.reset();
+  cookPicks.clear();
+  const phone = h('div', { class: 'pp-phone', 'data-motion': 'reduced' });
+  document.body.append(phone);
+  const source = new HardcodedDataSource({ collections });
+  await source.loadSeeds();
+  const repository = new LocalRepository({ source, collections });
+  const inventory = new InventoryController({ repository });
+  const kit = {
+    repository, inventory,
+    binAll: async (familyId) => {
+      for (const batch of (await repository.loadInventory()).getBatchesByFamily(familyId)) await inventory.removeBatch(batch.batchId);
+    },
+    press: async (label) => {
+      const button = [...phone.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === label || b.textContent === label);
+      if (!button) throw new Error(`No button '${label}'`);
+      button.click();
+      await settle();
+    },
+  };
+  await prepare?.(kit);
+  const controller = new RecipeController({ repository });
+  const view = makeView(controller, repository);
+  controller.attach(view);
+  phone.append(view.render());
+  try {
+    await controller.enter(params);
+    await test({ ...kit, view, controller, el: view.el });
+  } finally {
+    view.destroy();
+    phone.remove();
+    cookPicks.clear();
+    recipeSession.reset();
+  }
+}
