@@ -14,6 +14,8 @@ for (const feature of Object.values(features)) router.register(feature.routes);
 
 // The data source starts from the seed files (HardcodedDataSource; a database source would have none to load)
 await repository.source.loadSeeds?.();
+// A feature that follows other features' events starts listening now that there is data
+for (const feature of Object.values(features)) feature.start?.();
 await router.go('home');
 
 // index.html?start=scan-receipt opens that screen on top of Home (the prototype's startScreen), for screens nothing opens yet.

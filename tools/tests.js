@@ -32,6 +32,7 @@ export default [
   '../features/ocr/scanners/nutrition-label/tests/label-screen.test.js',
   '../features/shopping/tests/shopping-models.test.js',
   '../features/shopping/tests/ShoppingListController.test.js',
+  '../features/shopping/tests/list-listener.test.js',
   '../features/shopping/tests/shopping-screens.test.js',
   '../features/recipes/core/tests/source-contract.test.js',
   '../features/cooking/core/tests/mode-contract.test.js',
