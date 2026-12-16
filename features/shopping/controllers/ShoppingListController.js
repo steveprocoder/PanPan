@@ -1,4 +1,4 @@
-/* ShoppingListController «C» · diagram V2 · feature: shopping · status: stub */
+/* ShoppingListController «C» · diagram V2 · feature: shopping · status: built */
 import { Controller } from '../../../core/base/Controller.js';
 import { repository } from '../../../core/data/LocalRepository.js';
 import { router } from '../../../core/router.js';
@@ -25,7 +25,6 @@ const USER_ID = 'user-1';
  *   { screen: 'day' }            Shopping Day: what to suggest, and the draft's picks
  *   { screen: 'list', make }     My List: the active list. make turns the draft into it (Make shopping list)
  * Every change goes through services/current-list.js and emits 'shopping:changed' { reason }, and open screens load again when they hear it.
- * Built: everything but addMissingIngredients (Phase 5).
  *
  * V4 has no operation to make a list, take an entry off it or delete it. They are done with what there is:
  *   make      enter({ make: true })
@@ -90,9 +89,27 @@ export class ShoppingListController extends Controller {
     return list;
   }
 
-  /** +addMissingIngredients(RecipeMatch match) int */
-  addMissingIngredients(match) {
-    throw new Error('Not built yet: ShoppingListController.addMissingIngredients');
+  /**
+   * +addMissingIngredients(RecipeMatch match) int · how many foods were added
+   * An entry for each food there isn't enough of: the recipe's own item, in shop packs. When another item of its family is standing in,
+   * all of it is bought, not only the rest. Food already on the list gets no second entry (its packs go up if the recipe needs more).
+   * A draft becomes the active list with its picks, so they aren't lost (the prototype's addMissingToList).
+   */
+  async addMissingIngredients(match) {
+    const shortfalls = match.getShortfalls().filter(({ ingredient }) => ingredient.item);
+    if (!shortfalls.length) return 0;
+    let added = 0;
+    await changeList(this.#repository, 'recipe', (list, catalogue) => {
+      const [before, entriesBefore, statusBefore] = [packsOn(list), list.entries.length, list.status];
+      for (const { ingredient: { item }, substitute, requiredGrams, shortfallGrams } of shortfalls) {
+        const packCount = Math.min(MAX_PACKS, item.packsNeeded(item.fromGrams(substitute ? requiredGrams : shortfallGrams)));
+        list.addOrMerge(fillEntry(new ShoppingListEntry({ itemId: item.itemId, packCount, entrySource: 'recipe' }), catalogue));
+      }
+      list.status = 'active';
+      added = list.entries.length - entriesBefore;
+      return packsOn(list) !== before || list.status !== statusBefore;
+    });
+    return added;
   }
 
   /**

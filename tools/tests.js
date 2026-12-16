@@ -32,6 +32,7 @@ export default [
   '../features/ocr/scanners/receipt/tests/receipt-review-screen.test.js',
   '../features/ocr/scanners/nutrition-label/tests/label.test.js',
   '../features/ocr/scanners/nutrition-label/tests/label-screen.test.js',
+  '../features/shopping/tests/add-missing.test.js',
   '../features/shopping/tests/shopping-models.test.js',
   '../features/shopping/tests/ShoppingListController.test.js',
   '../features/shopping/tests/list-listener.test.js',
@@ -47,5 +48,6 @@ export default [
   '../features/recipes/sources/database/tests/RecipeDatabase.test.js',
   '../features/recipes/core/tests/RecipeRankingService.test.js',
   '../features/recipes/core/tests/RecipeController.test.js',
+  '../features/recipes/core/tests/suggestion-screens.test.js',
   '../features/cooking/core/tests/mode-contract.test.js',
 ];
