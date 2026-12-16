@@ -1,7 +1,8 @@
-/* ShoppingListView «V» · diagram V2 · feature: shopping · status: stub */
+/* ShoppingListView «V» · diagram V2 · feature: shopping · status: built */
 import { View } from '../../../core/base/View.js';
 import { h } from '../../../core/dom.js';
 import { on } from '../../../core/event-bus.js';
+import { MyList } from './parts/MyList.js';
 import { ShoppingDay } from './parts/ShoppingDay.js';
 
 /**
@@ -16,6 +17,7 @@ import { ShoppingDay } from './parts/ShoppingDay.js';
  */
 export class ShoppingListView extends View {
   #day = null;
+  #mine = null;
   #stop = null;
 
   render() {
@@ -30,14 +32,15 @@ export class ShoppingListView extends View {
     super.destroy();
   }
 
-  /** +showList(ShoppingList list) void */
-  showList(list) {
-    throw new Error('Not built yet: ShoppingListView.showList');
+  /** +showList(ShoppingList list) void · My List. Its rows come with showGroupedEntries, its count with showBasketProgress */
+  showList(list, scene) {
+    if (!this.el) return; // closed while the list was loading
+    this.#myList().show(scene);
   }
 
-  /** +showGroupedEntries(Map groups) void */
+  /** +showGroupedEntries(Map groups) void · a row for each entry, under its group's name */
   showGroupedEntries(groups) {
-    throw new Error('Not built yet: ShoppingListView.showGroupedEntries');
+    if (this.el) this.#myList().groups(groups);
   }
 
   /** +showSuggestions(List<ReplenishmentSuggestion> items) void · Shopping Day: what ran out, is running low or is going off, with a tick on what is on the list */
@@ -50,13 +53,25 @@ export class ShoppingListView extends View {
     this.#day.update(items, scene);
   }
 
-  /** +showBasketProgress(int bought, int total) void */
+  /** +showBasketProgress(int bought, int total) void · "2 of 5 in the basket" */
   showBasketProgress(bought, total) {
-    throw new Error('Not built yet: ShoppingListView.showBasketProgress');
+    if (this.el) this.#myList().progress(bought, total);
   }
 
-  /** +showEmptyMessage() void */
+  /** +showEmptyMessage() void · My List with no list yet */
   showEmptyMessage() {
-    throw new Error('Not built yet: ShoppingListView.showEmptyMessage');
+    if (this.el) this.#myList().empty();
+  }
+
+  /** My List's screen, built the first time something is shown on it */
+  #myList() {
+    if (!this.#mine) {
+      this.#mine = MyList({
+        onTick: (entryId, bought) => this.controller?.markBought(entryId, bought),
+        onScan: () => this.controller?.offerInventoryUpdate(),
+      });
+      this.el.replaceChildren(this.#mine.el);
+    }
+    return this.#mine;
   }
 }

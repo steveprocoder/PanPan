@@ -139,3 +139,69 @@ export async function holdingFoodShowsItsCard() {
     honey.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', bubbles: true }));
   });
 }
+
+const entryRow = (el, label) => [...el.querySelectorAll('[data-entry]')].find((r) => r.querySelector('.pp-row-name').textContent === label);
+
+export async function myListShowsTheGroupsTheRowsAndTheCount() {
+  await onScreen({ screen: 'list', make: true }, async ({ el }) => {
+    equal(el.querySelector('.pp-screen-title').textContent, 'My List');
+    deepEqual([...el.querySelectorAll('.pp-list-caption')].map((caption) => caption.textContent), ['Cupboard staple', 'Fruit']);
+    equal(el.querySelector('.pp-list-count').textContent, '0 of 2 in the basket');
+    const honey = entryRow(el, 'Honey');
+    equal(honey.querySelector('.pp-step-val').textContent, '×1');
+    equal(honey.querySelector('.pp-row-tag').textContent, '~304 kcal');
+  });
+}
+
+export async function tickingARowStrikesItThroughAndCountsIt() {
+  await onScreen({ screen: 'list', make: true }, async ({ el }) => {
+    entryRow(el, 'Honey').querySelector('input').focus();
+    entryRow(el, 'Honey').click();
+    await settle();
+    equal(el.querySelector('.pp-list-count').textContent, '1 of 2 in the basket');
+    assert(entryRow(el, 'Honey').querySelector('.pp-list-bought') && !entryRow(el, 'Lemon').querySelector('.pp-list-bought'));
+    equal(document.activeElement, entryRow(el, 'Honey').querySelector('input'), 'the focus stays on the tick');
+    entryRow(el, 'Honey').click();
+    await settle();
+    equal(el.querySelector('.pp-list-count').textContent, '0 of 2 in the basket');
+  });
+}
+
+export async function thePackStepperAndTheTagDoNotTickTheRow() {
+  await onScreen({ screen: 'list', make: true }, async ({ el }) => {
+    const [less, more] = entryRow(el, 'Lemon').querySelectorAll('.pp-step-btn');
+    equal(less.disabled, true, 'never below 1');
+    more.click();
+    more.click();
+    await settle();
+    equal(entryRow(el, 'Lemon').querySelector('.pp-step-val').textContent, '×3');
+    entryRow(el, 'Honey').querySelector('.pp-row-tag').click();
+    equal(el.querySelector('.pp-list-count').textContent, '0 of 2 in the basket');
+  });
+}
+
+export async function deletingTheListAsksFirst() {
+  await onScreen({ screen: 'list', make: true }, async ({ el, controller }) => {
+    const bin = el.querySelector('[aria-label="Delete this list"]');
+    bin.click();
+    assert(el.querySelector('.pp-confirm[data-pp-popup]'), 'it asks');
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    equal(el.querySelector('.pp-confirm'), null, 'a tap away keeps the list');
+    equal(el.querySelectorAll('[data-entry]').length, 2);
+    bin.click();
+    el.querySelector('[aria-label="Yes, delete the list"]').click();
+    await settle();
+    assert(el.textContent.includes('No list yet. Pick foods on Shopping Day, then press Make shopping list.'));
+    equal(bin.hidden, true);
+    equal(el.querySelector('.pp-list-count').textContent, '');
+    equal((await controller.loadList()).status, 'draft');
+  });
+}
+
+export async function scanMyReceiptOpensTheScan() {
+  await onScreen({ screen: 'list' }, async ({ el, went }) => {
+    buttonSaying(el, 'Scan my receipt').click();
+    await settle();
+    deepEqual(went, [['scan-receipt']]);
+  });
+}
