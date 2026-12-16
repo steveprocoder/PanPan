@@ -91,7 +91,7 @@ export async function aTimersButtonsStayWhileItTicks() {
     equal(time(), '9:00');
     press('Resume the timer');
     press('Cancel the timer');
-    deepEqual([time(), el.querySelectorAll('.pp-timer.is-idle').length], ['10:00', 1]);
+    deepEqual([time(), el.querySelectorAll('.pp-timer [aria-label="Start the timer"]').length], ['10:00', 1]);
   });
 }
 
@@ -110,7 +110,7 @@ export async function aTimerLeftRunningIsAChipThatGoesToItsStep() {
     press('Go to step 1, its timer');
     deepEqual([el.querySelector('.pp-steps-number').textContent, chip(), el.querySelectorAll('.pp-timer.is-done').length], ['1', null, 1]);
     press('Clear the timer');
-    equal(el.querySelectorAll('.pp-timer.is-idle').length, 1);
+    equal(el.querySelectorAll('.pp-timer [aria-label="Start the timer"]').length, 1);
   });
 }
 
