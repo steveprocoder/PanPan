@@ -22,7 +22,7 @@ export class MockEngine {
     const [, kind, rest] = PATH.exec(String(imagePath)) ?? [];
     if (!kind || kind === 'blurry') return '';
     const sample = (await this.#all()).find((s) => s.kinds.includes(kind));
-    return sample ? String(await sample.text(rest ?? '')) : '';
+    return sample ? String(await sample.text(rest ?? '', kind)) : '';
   }
 
   /** 0.9 for any picture, 0.2 for 'mock:blurry' */

@@ -16,7 +16,7 @@ import { EMOJI } from '../../../design-system/icons/icons.js';
  *
  * @typedef {Object} MockSamples  what mockSamples() gives MockEngine
  * @property {string[]} kinds  the picture kinds it prints, as in 'mock:<kind>/<rest>' ('receipt'; 'label' and 'food')
- * @property {(rest: string) => (string|Promise<string>)} text  the printed text for the part of the path after 'mock:<kind>/'
+ * @property {(rest: string, kind: string) => (string|Promise<string>)} text  the printed text for the part of the path after 'mock:<kind>/', and the kind (a scanner with two kinds needs it)
  */
 
 const FIELDS = {
