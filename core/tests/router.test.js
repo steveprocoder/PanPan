@@ -262,3 +262,46 @@ export async function replaceAndBelowAreIgnoredWhileAScreenChangesAndRefuseUnkno
   await rejects(() => router.go('c', {}, { below: [{ name: 'nowhere' }] }), 'an unknown screen below is refused');
   deepEqual(router.stack, ['a', 'b']);
 }
+
+export async function backToClosesEveryScreenAboveWithOneChange() {
+  const { router, phone } = setUp();
+  await router.go('base');
+  await router.go('a');
+  await router.go('over');
+  await router.go('c');
+  log.length = 0;
+  equal(await router.backTo('base'), true);
+  deepEqual(router.stack, ['base']);
+  equal(phone.children.length, 1);
+  deepEqual(log, ['leave over', 'resume base'], 'the screens between are closed, and never resumed');
+}
+
+export async function backToAScreenThatIsNotBelowDoesNothing() {
+  const { router } = setUp({ reduced: true });
+  await router.go('a');
+  await router.go('c');
+  equal(await router.backTo('b'), false, 'not open');
+  equal(await router.backTo('c'), false, 'already on top');
+  const opening = router.go('b', { n: 1 });
+  equal(await router.backTo('a'), false, 'a screen is still opening');
+  await opening;
+  deepEqual(router.stack, ['a', 'c', 'b']);
+}
+
+export async function backWhenIdleWaitsForTheScreenToFinishOpening() {
+  const { router } = setUp({ reduced: true });
+  let closed;
+  class EmptyController extends Controller {
+    enter() {
+      closed = router.backWhenIdle();
+    }
+  }
+  router.register([{ name: 'empty', view: AView, controller: EmptyController }]);
+  await router.go('a');
+  equal(await router.go('empty'), true);
+  equal(await closed, true);
+  deepEqual(router.stack, ['a']);
+  await router.go('c');
+  equal(await router.backWhenIdle(), true, 'and it is an ordinary back when nothing is running');
+  deepEqual(router.stack, ['a']);
+}

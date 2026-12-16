@@ -46,5 +46,6 @@ export default [
   '../features/recipes/core/tests/recipe-models.test.js',
   '../features/recipes/sources/database/tests/RecipeDatabase.test.js',
   '../features/recipes/core/tests/RecipeRankingService.test.js',
+  '../features/recipes/core/tests/RecipeController.test.js',
   '../features/cooking/core/tests/mode-contract.test.js',
 ];

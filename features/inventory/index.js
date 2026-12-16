@@ -29,7 +29,7 @@ export { foodName, shortDay, fmtAmt } from './kinds/food/services/food-text.js';
 export { FoodTile, setPicked } from './kinds/food/views/parts/FoodTile.js';
 export { foodCardData } from './kinds/food/services/food-card-data.js';
 export { placeText } from './kinds/food/views/parts/kitchen-layout.js';
-export { amtText, useByText } from './kinds/food/services/food-text.js';
+export { amtText, halves, useByText } from './kinds/food/services/food-text.js';
 export { OFF_DAYS } from './kinds/food/services/food-tiles.js';
 
 /** For recipes: which batches an ingredient draws on (poolFor). consumeForRecipe takes from the same ones */

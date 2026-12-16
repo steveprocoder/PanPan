@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · the screen stack: go(name) opens a screen and back() returns to the one before, with the prototype's card shuffle between them */
+/* Helper, not on class diagram · the screen stack: go(name) opens a screen, back() returns to the one before and backTo(name) to one further down, with the prototype's card shuffle between them */
 import { h } from './dom.js';
 
 /**
@@ -18,7 +18,7 @@ import { h } from './dom.js';
  * --duration-move + 40ms, as the prototype's timer), only the top screen stays in the page, with the one below it
  * when the top route says keepBelow. A screen left in the page below another is inert.
  * Only doors are the router's: anything else in .pp-phone (the notification banner) is left where it is.
- * After back(), the controller of the screen on top again gets resume().
+ * After back() and backTo(), the controller of the screen on top again gets resume().
  * go(name, params, { replace, below }) can take the current screen's place and put screens under the new one (see go()).
  * No shuffle for the first screen, a route with transition: 'none', or reduced motion
  * (prefers-reduced-motion, or data-motion="reduced" on .pp-phone or above it).
@@ -28,6 +28,7 @@ export class Router {
   #stack = [];
   #root = null;
   #busy = false;
+  #waiting = [];
 
   /** The element screens are shown in (the .pp-phone frame). */
   mount(root) {
@@ -89,7 +90,7 @@ export class Router {
       }
       return true;
     } finally {
-      this.#busy = false;
+      this.#free();
     }
   }
 
@@ -105,20 +106,49 @@ export class Router {
   }
 
   /** Close the top screen. Resolves false when there is nothing to go back to, or another change is still running. */
-  async back() {
-    if (this.#stack.length < 2 || this.#busy) return false;
+  back() {
+    return this.#closeAbove(this.#stack.length - 2);
+  }
+
+  /**
+   * Close every screen above the one called name, with one shuffle from the top screen to it (Enjoy! goes straight Home).
+   * Resolves false when that screen isn't below the current one, or another change is still running.
+   */
+  backTo(name) {
+    return this.#closeAbove(this.stack.slice(0, -1).lastIndexOf(name));
+  }
+
+  /**
+   * back(), as soon as no other change is running: for a controller whose enter() finds nothing to show (the recipe has gone).
+   * Don't await it in enter(): the screen finishes opening first.
+   */
+  async backWhenIdle() {
+    if (this.#busy) await new Promise((resolve) => this.#waiting.push(resolve));
+    return this.back();
+  }
+
+  async #closeAbove(index) {
+    if (index < 0 || this.#busy) return false;
     this.#busy = true;
     try {
-      const leaving = this.#stack.pop();
+      const closing = this.#stack.splice(index + 1).reverse();
       const returning = this.#stack.at(-1);
-      await this.#change(leaving.door, returning.door, false, leaving.route);
-      leaving.controller?.leave();
-      leaving.view.destroy();
+      await this.#change(closing[0].door, returning.door, false, closing[0].route);
+      for (const entry of closing) {
+        entry.controller?.leave();
+        entry.view.destroy();
+      }
       await returning.controller?.resume?.();
       return true;
     } finally {
-      this.#busy = false;
+      this.#free();
     }
+  }
+
+  /** The change is over: taps count again, and whoever waited for it goes on */
+  #free() {
+    this.#busy = false;
+    for (const resolve of this.#waiting.splice(0)) resolve();
   }
 
   /** The doors that belong in the page now, bottom first: the top screen, and the ones below it while each says keepBelow. */

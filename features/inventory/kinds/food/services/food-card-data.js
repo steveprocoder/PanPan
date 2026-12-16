@@ -1,4 +1,5 @@
 /* Helper, not on class diagram · works out what the food card says about some batches of one family, as plain text and numbers (the prototype's info in renderVals) */
+import { NutritionService } from '../../../../macros/index.js';
 import { OFF_DAYS } from './food-tiles.js';
 import { MEAL_PREP, amtText, useByText } from './food-text.js';
 
@@ -11,11 +12,11 @@ const BAR_MIN = 8;
  *   family      the FoodFamily
  *   batches     its batches, soonest to expire first (the first one leads the card)
  *   catalogue   the FoodCatalogue
- *   nutrition   the NutritionService (macros feature)
+ *   nutrition   the NutritionService (macros feature); left out, one of its own, so a feature with no line to macros on the diagram can show cards
  * Returns { icon, title, type, qty, expiry, days, barPct, locationId, portion, macros, extras }:
  *   portion and macros are null when the food's nutrition is not known; extras are the FoodBatch fields marked card: true.
  */
-export function foodCardData({ family, batches, catalogue, nutrition }) {
+export function foodCardData({ family, batches, catalogue, nutrition = new NutritionService() }) {
   const lead = batches[0];
   const item = catalogue.findItem(lead.itemId);
   const prep = family.foodType === MEAL_PREP;
