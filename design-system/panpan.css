@@ -328,6 +328,7 @@
 
   /* Recipes and cooking */
   --text-button-small: 600 17px/22px var(--font-fredoka);   /* two longer button labels side by side (Recipe) */
+  --text-button-large: 600 22px/28px var(--font-fredoka);   /* the two big buttons on How to cook */
 }
 
 

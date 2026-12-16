@@ -400,6 +400,13 @@
 @media (prefers-reduced-motion: reduce) { .pp-recipe-heart.is-new > span, .pp-recipe-warn, .pp-ing-bubble { animation: none; } }
 [data-motion="reduced"] .pp-recipe-heart.is-new > span, [data-motion="reduced"] .pp-recipe-warn, [data-motion="reduced"] .pp-ing-bubble { animation: none; }
 
+/* How to cook: the recipe's pictures, then two big buttons in the middle of the screen; the line under one says why it can't be used */
+.pp-mode-body { justify-content: center; }
+.pp-mode-meta { text-align: center; }
+.pp-mode { flex: none; display: flex; flex-direction: column; gap: var(--space-4); }
+.pp-mode-button { height: 96px; gap: var(--space-12); font: var(--text-button-large); }
+.pp-mode-note { text-align: center; text-wrap: pretty; }
+
 /* Saved recipes: how to keep a recipe, while there are none */
 .pp-saved-hint { max-width: 240px; }
 
