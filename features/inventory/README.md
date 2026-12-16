@@ -22,7 +22,9 @@ My Kitchen, Fridge, Cupboard, Add or edit food (kind `food`) · My Inventory (ki
 - `FoodCard({ data, where, showMacros })` and `placeCard(card, food, frame)`: the food card beside a food, for any screen that shows food
 - `InventoryController`, `ExpiryEstimationService`, `FoodBatch`, `foodName`, `shortDay`, `fmtAmt`: for the receipt scanner, which adds the food of a confirmed receipt with `addItem` and proposes best-before dates
 - `FoodTile` (with `setPicked`), `foodCardData`, `placeText`, `amtText`, `useByText`, `OFF_DAYS`: for Shopping Day, Use soon and Settings, which show food the same way. `FoodTile` takes an optional `className` and `iconSize`
-- `cookPicks`: the foods picked to cook (`list()`, `has()`, `toggle()`, `remove()`, `clear()`, by family id); What Do I Cook? reads it in Phase 5
+- `cookPicks`: the foods picked to cook (`list()`, `has()`, `toggle()`, `remove()`, `clear()`, by family id); What Do I Cook? shares it, and the recipe ranking reads it
+- `poolFor(store, { itemId, familyId }, today)`: the batches a recipe's ingredient can use, soonest to expire first: its own item's, or with none of those the rest of its family's. Never expired food or meal prep
+- `halves`: how counted food reads (`1½`)
 
 ## Collections owned
 
@@ -35,9 +37,9 @@ On `core/event-bus.js`. Payloads carry ids and numbers only, never models or pag
 | Event | Payload | When |
 |---|---|---|
 | `inventory:picks-changed` | `{ familyIds }` | a food is picked or unpicked to cook |
-| `inventory:changed` | `{ reason }` | after every saved change, last of all. `reason` is `bin`, `plate`, `used`, `add`, `edit`, `move`, `rename`, `undo` or `cookware`. Every open inventory screen listens and loads again |
+| `inventory:changed` | `{ reason }` | after every saved change, last of all. `reason` is `bin`, `plate`, `used`, `cooked`, `add`, `edit`, `move`, `rename`, `undo` or `cookware`. Every open inventory screen listens and loads again |
 | `inventory:food-eaten` | `{ itemId, grams, transactionId }` | food goes on the plate; Phase 6 logs its macros |
-| `inventory:ran-out` | `{ familyId, transactionId }` | the last of a family is eaten, binned or used up (never meal prep); the shopping feature adds it to the list |
+| `inventory:ran-out` | `{ familyId, transactionId }` | the last of a family is eaten, binned, used up or cooked (never meal prep); the shopping feature adds it to the list |
 | `inventory:undone` | `{ transactionId, transactionType }` | a change is undone, so others can reverse their side: the shopping list does, the meal log will (Phase 6) |
 
 ## Mocks
@@ -58,10 +60,11 @@ Never put kind-specific code in `core/`.
 
 ## Status
 
-Phase 2 is done: every screen works on seeded data, and a reload puts the seeds back. InventoryController is built except `consumeForRecipe` (Phase 5). `markUsedUp` is Use soon's Used up button.
+Phase 2 is done: every screen works on seeded data, and a reload puts the seeds back. InventoryController is fully built: `consumeForRecipe` came in Phase 5, with cooking. `markUsedUp` is Use soon's Used up button.
 
 ## What changes the kitchen
 
 - Each change loads the kitchen, changes it, saves it and then sends its events. Changes wait for each other, so quick taps can't overwrite one another.
 - Bin, plate, used up, add and edit are each logged as an InventoryTransaction, whose `before` lets `undo()` put the batch back. The history shows the latest 20.
+- Cooking (`consumeForRecipe`) is one change and one save. It takes each ingredient's scaled amount from the batches `poolFor` gives, and skips what isn't there. Every batch it used gets its own `used` transaction, so each can be undone; the history says "Used milk" when some is left and "Used up milk" when none is. It sends no `inventory:food-eaten`: the meal is logged once, in Phase 6.
 - Moving food goes through `editBatch` and is not logged: a batch whose place alone changed is saved without a transaction, as the prototype's history leaves moves out.

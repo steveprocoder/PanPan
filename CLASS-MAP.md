@@ -12,7 +12,7 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| LocalRepository | «M» | `core/data/LocalRepository.js` | V4 | stub | changed in V3 and V4; async. Built: `loadUserProfile`, `saveUserProfile` (Phase 1); `loadInventory`, `saveInventory`, `saveTransaction`, and `loadCatalogue`, `loadStorageLocations`, `saveStorageLocation` (Phase 2); `loadReceipts`, `saveReceipt` (Phase 3); `loadShoppingList`, `saveShoppingList` (Phase 4). Private helpers: `#registry()`, `#modelOf(collection)`, `#load(collection, id)`, `#list(collection)`, `#check(collection, model)`, `#save(collection, model)`. Exports the app's one instance, `repository` |
+| LocalRepository | «M» | `core/data/LocalRepository.js` | V4 | stub | changed in V3 and V4; async. Built: `loadUserProfile`, `saveUserProfile` (Phase 1); `loadInventory`, `saveInventory`, `saveTransaction`, and `loadCatalogue`, `loadStorageLocations`, `saveStorageLocation` (Phase 2); `loadReceipts`, `saveReceipt` (Phase 3); `loadShoppingList`, `saveShoppingList` (Phase 4); `loadSavedRecipes`, `saveRecipe` (Phase 5). Private helpers: `#registry()`, `#modelOf(collection)`, `#load(collection, id)`, `#list(collection)`, `#check(collection, model)`, `#save(collection, model)`. Exports the app's one instance, `repository` |
 | DataSource | «M» | `core/data/DataSource.js` | V4 | built | «interface»; new in V3, changed in V4; async. Its methods throw "DataSource is an interface" |
 | HardcodedDataSource | «M» | `core/data/sources/HardcodedDataSource.js` | V3 | built | new in V3; implements DataSource; async. Seeds from the collection registry; copies records in and out |
 | LocalStorageDataSource | «M» | `core/data/sources/LocalStorageDataSource.js` | V4 | stub | new in V4; implements DataSource; async. Keeps data between visits. Not scheduled; `config.js` still uses HardcodedDataSource |
@@ -27,7 +27,7 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | UnitConversionService | «M» | `shared/catalogue/services/UnitConversionService.js` | V2 | built |  |
 | FoodMatchingService | «M» | `shared/catalogue/services/FoodMatchingService.js` | V2 | built | Phase 3; learned corrections last the session only (saving them needs a collection: V4 candidate) |
 | UserProfile | «M» | `shared/user/models/UserProfile.js` | V4 | stub | changed in V3 and V4; schema `user-profile.schema.js`, collection `userProfiles` (seed `shared/user/data/userProfiles.seed.js`). Built: `updatePreference` (Phase 1), `setExpiryAlertDays`, `enableNotifications`, `pairSmartwatch` (Phase 4). `pairHeadset` comes in Phase 7 |
-| NotificationService | «M» | `shared/notifications/services/NotificationService.js` | V2 | stub | async; sends through the engine `notifier-config.js` names (MockNotifier, MOCK). Built: `sendPhoneAlert`, `sendSmartwatchAlert`, `recordFailure` (Phase 4). `sendTimerAlert` comes in Phase 5. Made with the profile: `new NotificationService({ profile })` |
+| NotificationService | «M» | `shared/notifications/services/NotificationService.js` | V2 | built | async; sends through the engine `notifier-config.js` names (MockNotifier, MOCK). Made with the profile: `new NotificationService({ profile })`. `sendTimerAlert` (Phase 5) needs no profile: it doesn't depend on the notifications setting |
 
 ### Inventory master (`features/inventory/`)
 
@@ -36,7 +36,7 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | InventoryStore | «M» | `features/inventory/core/models/InventoryStore.js` | V2 | built | schema `inventory-store.schema.js`, collection `inventoryStores`. Seed `core/data/inventoryStores.seed.js`. Runtime fields `batches`, `transactions`, `cookware`, `catalogue`; uses FoodCatalogue, which is not on V4 (a change for the team to agree) |
 | StorageLocation | «M» | `features/inventory/core/models/StorageLocation.js` | V2 | built | schema `storage-location.schema.js`, collection `storageLocations`. Seed `core/data/storageLocations.seed.js` |
 | InventoryTransaction | «M» | `features/inventory/core/models/InventoryTransaction.js` | V4 | built | changed in V4. schema `inventory-transaction.schema.js`, collection `inventoryTransactions`. Seed `core/data/inventoryTransactions.seed.js` (empty) |
-| InventoryController | «C» | `features/inventory/core/controllers/InventoryController.js` | V4 | stub | changed in V3 and V4. Built: everything but `consumeForRecipe` (Phase 5). Makes KitchenView's `scene` and FoodFormView's `form`. Uses NutritionService through the macros feature |
+| InventoryController | «C» | `features/inventory/core/controllers/InventoryController.js` | V4 | built | changed in V3 and V4. Makes KitchenView's `scene` and FoodFormView's `form`. Uses NutritionService through the macros feature. `consumeForRecipe` (Phase 5) takes from the batches `poolFor` gives, as the recipe page counts them |
 | FoodBatch | «M» | `features/inventory/kinds/food/models/FoodBatch.js` | V2 | built | schema `food-batch.schema.js`, collection `foodBatches`. Seed `kinds/food/data/foodBatches.seed.js` |
 | ExpiryEstimationService | «M» | `features/inventory/kinds/food/services/ExpiryEstimationService.js` | V4 | built | changed in V4 |
 | KitchenView | «V» | `features/inventory/kinds/food/views/KitchenView.js` | V4 | built | changed in V4. `showKitchen` has a second argument, `scene`, not on V4 (a change for the team to agree). Drawn with `views/parts/` |
@@ -66,18 +66,18 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| Recipe | «M» | `features/recipes/core/models/Recipe.js` | V4 | stub | changed in V4 (a multiplicity). schema `recipe.schema.js`, collection `recipes` |
-| RecipeIngredient | «M» | `features/recipes/core/models/RecipeIngredient.js` | V2 | stub | schema `recipe-ingredient.schema.js`, collection `recipeIngredients` |
-| RecipeStep | «M» | `features/recipes/core/models/RecipeStep.js` | V2 | stub | schema `recipe-step.schema.js`, collection `recipeSteps` |
-| RecipeMatch | «M» | `features/recipes/core/models/RecipeMatch.js` | V2 | stub | schema `recipe-match.schema.js`, collection `recipeMatches` |
-| IngredientAvailability | «M» | `features/recipes/core/models/IngredientAvailability.js` | V2 | stub | schema `ingredient-availability.schema.js`, collection `ingredientAvailabilities` |
-| RecipeFilter | «M» | `features/recipes/core/models/RecipeFilter.js` | V2 | stub | schema `recipe-filter.schema.js`, collection `recipeFilters` |
-| RecipeRankingService | «M» | `features/recipes/core/services/RecipeRankingService.js` | V2 | stub |  |
+| Recipe | «M» | `features/recipes/core/models/Recipe.js` | V4 | built | changed in V4 (a multiplicity). schema `recipe.schema.js`, collection `recipes`. Runtime fields `ingredients`, `steps`, `cookware`. Seed `core/data/recipes.seed.js` |
+| RecipeIngredient | «M» | `features/recipes/core/models/RecipeIngredient.js` | V2 | built | schema `recipe-ingredient.schema.js`, collection `recipeIngredients`. Runtime fields `item`, `family`. Seed `core/data/recipeIngredients.seed.js` |
+| RecipeStep | «M» | `features/recipes/core/models/RecipeStep.js` | V2 | built | schema `recipe-step.schema.js`, collection `recipeSteps`. Runtime field `ingredients`. Seed `core/data/recipeSteps.seed.js` |
+| RecipeMatch | «M» | `features/recipes/core/models/RecipeMatch.js` | V2 | built | worked out each time, never stored; schema `recipe-match.schema.js`. Runtime fields `recipe`, `availabilities` |
+| IngredientAvailability | «M» | `features/recipes/core/models/IngredientAvailability.js` | V2 | built | worked out each time, never stored; schema `ingredient-availability.schema.js`. Runtime fields `ingredient`, `pool`, `substitute` |
+| RecipeFilter | «M» | `features/recipes/core/models/RecipeFilter.js` | V2 | built | one for the session (`core/services/recipe-session.js`), never stored; schema `recipe-filter.schema.js` |
+| RecipeRankingService | «M» | `features/recipes/core/services/RecipeRankingService.js` | V2 | built | made with the recipes to rank: `new RecipeRankingService({ recipes, units })` (not on V4). Remembers the kitchen, servings and filter of its last `rank()` or `matchRecipe()` |
 | AIRecipeService | «M» | `features/recipes/core/services/AIRecipeService.js` | V4 | stub | changed in V4. MOCK when built |
-| RecipeController | «C» | `features/recipes/core/controllers/RecipeController.js` | V2 | stub |  |
-| RecipeSuggestionView | «V» | `features/recipes/core/views/RecipeSuggestionView.js` | V2 | stub |  |
-| RecipeDetailView | «V» | `features/recipes/core/views/RecipeDetailView.js` | V2 | stub |  |
-| RecipeDatabase | «M» | `features/recipes/sources/database/services/RecipeDatabase.js` | V2 | stub |  |
+| RecipeController | «C» | `features/recipes/core/controllers/RecipeController.js` | V2 | stub | Built (Phase 5): everything but `generateAIRecipe` (Phase 7). `swapIngredient` has no button on any screen. Gives its views a `scene` (not on V4) |
+| RecipeSuggestionView | «V» | `features/recipes/core/views/RecipeSuggestionView.js` | V2 | stub | Built (Phase 5): `showFilters`, `showMatches`, `showClosestMatches`. `showAIUnavailableMessage` is Phase 7. One view, three routes: `cook`, `recipes`, `saved` |
+| RecipeDetailView | «V» | `features/recipes/core/views/RecipeDetailView.js` | V2 | stub | Built (Phase 5): everything but `showMacrosPerServing` (Phase 6). Makes its own ShoppingListController; opens `cookhow` for the CookingController |
+| RecipeDatabase | «M» | `features/recipes/sources/database/services/RecipeDatabase.js` | V2 | built | async; asks the source `recipe-config.js` names (sample data, not a mock) |
 | ReelImport | «M» | `features/recipes/sources/reel-import/models/ReelImport.js` | V2 | stub | schema `reel-import.schema.js`, collection `reelImports` |
 | VideoEvidence | «M» | `features/recipes/sources/reel-import/models/VideoEvidence.js` | V2 | stub | schema `video-evidence.schema.js`, collection `videoEvidence` |
 | TranscriptionService | «M» | `features/recipes/sources/reel-import/services/TranscriptionService.js` | V2 | stub | MOCK when built |
@@ -88,11 +88,11 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| CookingSession | «M» | `features/cooking/core/models/CookingSession.js` | V4 | stub | changed in V4 (a multiplicity). schema `cooking-session.schema.js`, collection `cookingSessions` |
-| CookingTimer | «M» | `features/cooking/core/models/CookingTimer.js` | V2 | stub | schema `cooking-timer.schema.js`, collection `cookingTimers` |
-| CookingController | «C» | `features/cooking/core/controllers/CookingController.js` | V4 | stub | changed in V4 |
-| CookModeView | «V» | `features/cooking/core/views/CookModeView.js` | V4 | stub | new in V4; How to cook (Phase 5) |
-| CookingView | «V» | `features/cooking/modes/phone/views/CookingView.js` | V2 | stub |  |
+| CookingSession | «M» | `features/cooking/core/models/CookingSession.js` | V4 | built | changed in V4 (a multiplicity). schema `cooking-session.schema.js`. Lasts for the session, never stored. Runtime fields `recipe`, `timers` |
+| CookingTimer | «M» | `features/cooking/core/models/CookingTimer.js` | V2 | built | schema `cooking-timer.schema.js`. Lasts for the session, never stored. Runtime field `step`; works its time left out from the time it ends |
+| CookingController | «C» | `features/cooking/core/controllers/CookingController.js` | V4 | built | changed in V4. Gives its views a `scene` (not on V4). Both screens share `core/services/cooking-session.js` |
+| CookModeView | «V» | `features/cooking/core/views/CookModeView.js` | V4 | built | new in V4; How to cook. AR is faded until its mode can run (Phase 7) |
+| CookingView | «V» | `features/cooking/modes/phone/views/CookingView.js` | V2 | stub | Built (Phase 5): everything but `showLogMealPrompt` (Phase 6) and `showSourceReference` (Phase 7) |
 | ARSession | «M» | `features/cooking/modes/ar/models/ARSession.js` | V2 | stub | schema `ar-session.schema.js`, collection `arSessions` |
 | ARQuantityEstimate | «M» | `features/cooking/modes/ar/models/ARQuantityEstimate.js` | V2 | stub | schema `ar-quantity-estimate.schema.js`, collection `arQuantityEstimates` |
 | ARTrackingService | «M» | `features/cooking/modes/ar/services/ARTrackingService.js` | V2 | stub | MOCK when built |
@@ -111,7 +111,7 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | ShoppingList | «M» | `features/shopping/models/ShoppingList.js` | V2 | built | schema `shopping-list.schema.js`, collection `shoppingLists` (seed `features/shopping/data/shoppingLists.seed.js`). Its entries are held in memory (`entries`) |
 | ShoppingListEntry | «M» | `features/shopping/models/ShoppingListEntry.js` | V2 | built | schema `shopping-list-entry.schema.js`, collection `shoppingListEntries` (seed `features/shopping/data/shoppingListEntries.seed.js`). Its food is held in memory (`item`) |
 | ReplenishmentSuggestion | «M» | `features/shopping/models/ReplenishmentSuggestion.js` | V2 | built | schema `replenishment-suggestion.schema.js`. Worked out each time, never saved: V4's LocalRepository has no method for it |
-| ShoppingListController | «C» | `features/shopping/controllers/ShoppingListController.js` | V2 | stub | built (Phase 4): everything but `addMissingIngredients` (Phase 5). Making, taking off and deleting use `enter({ make })` and `editEntry` with 0 packs |
+| ShoppingListController | «C» | `features/shopping/controllers/ShoppingListController.js` | V2 | built | Making, taking off and deleting use `enter({ make })` and `editEntry` with 0 packs. `addMissingIngredients` (Phase 5) is called by the Recipe page |
 | ShoppingListView | «V» | `features/shopping/views/ShoppingListView.js` | V2 | built | Shopping Day (`shopping`) and My List (`list`), drawn with `views/parts/` |
 
 ### Expiry (`features/expiry/`)
@@ -119,7 +119,7 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
 | ExpiryAlert | «M» | `features/expiry/models/ExpiryAlert.js` | V2 | built | schema `expiry-alert.schema.js`. Kept for the session, never saved: V4's LocalRepository has no method for it. `batches` and `words` are in memory |
-| ExpiryController | «C» | `features/expiry/controllers/ExpiryController.js` | V2 | built | used by Use soon and by Home, which share `services/expiry-session.js`. `findRecipe` opens `cook` once Phase 5 adds it |
+| ExpiryController | «C» | `features/expiry/controllers/ExpiryController.js` | V2 | built | used by Use soon and by Home, which share `services/expiry-session.js`. `findRecipe` picks the food and opens `cook`; the link to RecipeController isn't used for it, the picks are |
 | ExpiryAlertView | «V» | `features/expiry/views/ExpiryAlertView.js` | V2 | built | Use soon (`expiring`) |
 
 ### Macros (`features/macros/`)
@@ -184,7 +184,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `shared/catalogue/data/foodFamilies.seed.js` | Seed: 82 food families, from the prototype's FAM, one-item families and icon families | working |
 | `shared/catalogue/data/foodItems.seed.js` | Seed: their 104 items | working |
 | `shared/catalogue/tests/catalogue.test.js` | Tests for the catalogue, conversions and search, and that every seeded food hangs together | working |
-| `core/router.js` | Screen stack: async `go(name, params)` and `back()`, with the card shuffle; ignores taps during a change. A route may set `params` and `keepBelow`; after `back()` it calls the controller's `resume()` | working |
+| `core/router.js` | Screen stack: async `go(name, params)`, `back()` and `backTo(name)`, with the card shuffle; ignores taps during a change. `backWhenIdle()` goes back once the change has ended. A route may set `params` and `keepBelow`; after going back it calls the controller's `resume()` | working |
 | `core/tests/router.test.js` | Tests for the router | working |
 | `core/event-bus.js` | `on` / `off` / `emit`, events named `feature:thing-happened` | working |
 | `core/dom.js` | `h(tag, attrs, ...children)`, `svg(tag, attrs, ...children)` and `clear(el)` | working |
@@ -197,8 +197,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `core/data/config.js` | Which DataSource to use: `'hardcoded'` | working |
 | `core/data/seed-helpers.js` | `inDays(n)`, `newId(prefix)` | working |
 | `core/data/tests/HardcodedDataSource.test.js` | Tests for HardcodedDataSource | working |
-| `core/data/tests/LocalRepository.test.js` | Tests for LocalRepository: the profile, the kitchen, places, receipts, the shopping list, and the one-line datapoint test | working |
-| `features/inventory/index.js` | Inventory public API: `routes`, `collections`, `kinds`, `FoodCard`, `placeCard`, `cookPicks`, and for the receipt scanner `InventoryController`, `ExpiryEstimationService`, `FoodBatch`, `foodName`, `shortDay`, `fmtAmt`; for the shopping, expiry and settings screens `FoodTile`, `setPicked`, `foodCardData`, `placeText`, `amtText`, `useByText`, `OFF_DAYS` | working |
+| `core/data/tests/LocalRepository.test.js` | Tests for LocalRepository: the profile, the kitchen, places, receipts, the shopping list, saved recipes, and the one-line datapoint test | working |
+| `features/inventory/index.js` | Inventory public API: `routes`, `collections`, `kinds`, `FoodCard`, `placeCard`, `cookPicks`, and for the receipt scanner `InventoryController`, `ExpiryEstimationService`, `FoodBatch`, `foodName`, `shortDay`, `fmtAmt`; for the shopping, expiry and settings screens `FoodTile`, `setPicked`, `foodCardData`, `placeText`, `amtText`, `halves`, `useByText`, `OFF_DAYS`; for recipes `poolFor` | working |
 | `features/inventory/core/kind-contract.js` | The kind contract and `check(kind)` | working |
 | `features/inventory/core/kinds.js` | Kinds registry: food, cookware | working |
 | `features/inventory/core/tests/kind-contract.test.js` | Tests for the kind contract | working |
@@ -208,6 +208,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/inventory/core/tests/inventory-models.test.js` | Tests for InventoryStore, StorageLocation and InventoryTransaction | working |
 | `features/inventory/core/tests/InventoryController.test.js` | Tests for the scene InventoryController gives KitchenView | working |
 | `features/inventory/core/tests/stock-changes.test.js` | Tests for bin, plate, used up, add, edit, move, rename and undo, and their events | working |
+| `features/inventory/core/tests/cooked-food.test.js` | Tests for `consumeForRecipe`: which batches, how much, its transactions, undo and events | working |
 | `features/inventory/kinds/food/kind.js` | The food kind: routes `kitchen`, `fridge`, `cupboard`, `foodedit`; collection `foodBatches` | working |
 | `features/inventory/kinds/food/data/foodBatches.seed.js` | Seed: the prototype's kitchen, two meal prep tubs, and honey and lemon used up | working |
 | `features/inventory/kinds/food/services/food-text.js` | How amounts and dates read: `halves`, `fmtAmt`, `amtText`, `useByText`, `shortDay`, `foodName`, `timeText` | working |
@@ -215,6 +216,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/inventory/kinds/food/services/food-card-data.js` | `foodCardData`: what the food card says, as plain text and numbers | working |
 | `features/inventory/kinds/food/services/food-form.js` | `foodForm`: what Add or edit food holds before it is saved | working |
 | `features/inventory/kinds/food/services/food-changes.js` | `changeWords`: how a change reads in the history and the message after it | working |
+| `features/inventory/kinds/food/services/recipe-pool.js` | `poolFor`: the batches a recipe's ingredient draws on; used by the ranking, the recipe page and cooking | working |
 | `features/inventory/kinds/food/views/parts/kitchen-layout.js` | Which places each screen shows, CAPS and PREVIEW, and the scene's position from the phone's size | working |
 | `features/inventory/kinds/food/views/parts/cook-picks.js` | The foods picked to cook: one set for the session, shared by the three screens | working |
 | `features/inventory/kinds/food/views/parts/motion.js` | Is motion reduced, and waiting as long as a duration token says | working |
@@ -264,18 +266,47 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/ocr/scanners/nutrition-label/data/mock-labels.js` | MOCK label samples: `LABEL_FOODS` (with assumed grams), the label printers, `labelSamples` | working (MOCK) |
 | `features/ocr/scanners/nutrition-label/tests/label.test.js` | Tests for the label parser, the mock label values and LabelScanController | working |
 | `features/ocr/scanners/nutrition-label/tests/label-screen.test.js` | Tests for Scan label on a page (need a page) | working |
-| `features/recipes/index.js` | Recipes public API: `routes`, `collections`, `sources` | working (empty) |
+| `features/recipes/index.js` | Recipes public API: `routes` (`cook`, `recipes`, `saved`, `recipe`), `collections`, `sources`, and for cooking `heroIcons`, `iconOf`, `ingredientAmount`, `timeText` | working |
 | `features/recipes/core/source-contract.js` | The source contract and `check(source)` | working |
 | `features/recipes/core/sources.js` | Sources registry: database, AI generated, reel import | working |
 | `features/recipes/core/tests/source-contract.test.js` | Tests for the source contract | working |
-| `features/recipes/sources/database/source.js` | The recipe database source | stub functions |
-| `features/recipes/sources/ai-generated/source.js` | The AI generated source (uses AIRecipeService) | stub functions |
-| `features/recipes/sources/reel-import/source.js` | The reel import source | stub functions |
-| `features/cooking/index.js` | Cooking public API: `routes`, `collections`, `modes` | working (empty) |
+| `features/recipes/core/data/recipes.seed.js` | Seed: the two saved recipes | working |
+| `features/recipes/core/data/recipeIngredients.seed.js` | Seed: their ingredients | working |
+| `features/recipes/core/data/recipeSteps.seed.js` | Seed: their steps | working |
+| `features/recipes/core/services/recipe-session.js` | The one RecipeFilter every RecipeController shares for the session | working |
+| `features/recipes/core/services/recipe-text.js` | How recipes read: the whole time, the first foods' pictures, an ingredient's amount | working |
+| `features/recipes/core/services/recipe-scenes.js` | What the recipe screens draw, as plain text and numbers: `pickTiles`, `recipeCard`, `recipePage` | working |
+| `features/recipes/core/views/parts/WhatDoICook.js` | Draws What Do I Cook? | working |
+| `features/recipes/core/views/parts/RecipeIdeas.js` | Draws Recipe ideas | working |
+| `features/recipes/core/views/parts/SavedRecipes.js` | Draws Saved recipes | working |
+| `features/recipes/core/views/parts/MatchCard.js` | A recipe card with its badge and missing cookware | working |
+| `features/recipes/core/views/parts/RecipeSummary.js` | The Recipe page's top card: pictures, time, servings, what is ready, cookware | working |
+| `features/recipes/core/views/parts/RecipeIngredients.js` | The Recipe page's ingredients, ticks and buttons | working |
+| `features/recipes/core/tests/recipe-models.test.js` | Tests for the six recipe models | working |
+| `features/recipes/core/tests/RecipeRankingService.test.js` | Tests for the ranking (the evidence for T2.3) | working |
+| `features/recipes/core/tests/RecipeController.test.js` | Tests for RecipeController, with a time limit on `suggestRecipes` | working |
+| `features/recipes/core/tests/suggestion-screens.test.js` | Tests for What Do I Cook?, Recipe ideas and Saved (need a page) | working |
+| `features/recipes/core/tests/recipe-page.test.js` | Tests for the Recipe page (need a page) | working |
+| `features/recipes/core/tests/recipe-screen-setup.js` | What the recipe screen tests share | working |
+| `features/recipes/sources/database/source.js` | The recipe database source (RecipeDatabase) | working |
+| `features/recipes/sources/database/services/recipe-config.js` | Which recipe source to use: `sample` | working |
+| `features/recipes/sources/database/services/recipe-source-contract.js` | The recipe database's source contract and `check(source)` | working |
+| `features/recipes/sources/database/services/SampleRecipeSource.js` | The sample recipe source (`?recipes=offline`) | working |
+| `features/recipes/sources/database/data/recipes-sample.js` | Sample data: the prototype's nine recipes, with grams, steps and timers | working |
+| `features/recipes/sources/database/tests/RecipeDatabase.test.js` | Tests for the recipe database seam and the sample data | working |
+| `features/recipes/sources/ai-generated/source.js` | The AI generated source: not available until Phase 7 | working |
+| `features/recipes/sources/reel-import/source.js` | The reel import source: not available until Phase 7 | working |
+| `features/cooking/index.js` | Cooking public API: `routes` (`cookhow`, `cook-phone`), `collections` (none), `modes` | working |
 | `features/cooking/core/mode-contract.js` | The mode contract and `check(mode)` | working |
 | `features/cooking/core/modes.js` | Modes registry: phone, AR, headset | working |
 | `features/cooking/core/tests/mode-contract.test.js` | Tests for the mode contract | working |
-| `features/cooking/modes/phone/mode.js` | Phone mode | stub functions |
+| `features/cooking/core/services/cooking-session.js` | The one cooking session and the tick of its timers; emits `cooking:timer-changed` | working |
+| `features/cooking/core/services/cooking-text.js` | How a timer reads: `mmss`, `percentLeft`, `timerChipText` | working |
+| `features/cooking/core/tests/cooking-models.test.js` | Tests for CookingSession and CookingTimer | working |
+| `features/cooking/core/tests/CookingController.test.js` | Tests for CookingController and the shared session | working |
+| `features/cooking/core/tests/cooking-screens.test.js` | Tests for How to cook and Cook with phone (need a page) | working |
+| `features/cooking/core/tests/cooking-kit.js` | What the cooking tests share | working |
+| `features/cooking/modes/phone/mode.js` | Phone mode: opens `cook-phone` | working |
 | `features/cooking/modes/ar/mode.js` | AR mode (falls back to phone) | stub functions |
 | `features/cooking/modes/headset/mode.js` | Headset mode (falls back to phone) | stub functions |
 | `features/shopping/index.js` | Shopping public API: `routes`, `collections`, `ShoppingListController`, `ShoppingListEntry`, `listUndo`, `start` | working |
@@ -290,6 +321,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/shopping/views/parts/MyList.js` | Draws My List | working |
 | `features/shopping/tests/shopping-models.test.js` | Tests for the three models and the one-line datapoint test | working |
 | `features/shopping/tests/ShoppingListController.test.js` | Tests for ShoppingListController | working |
+| `features/shopping/tests/add-missing.test.js` | Tests for `addMissingIngredients` | working |
 | `features/shopping/tests/list-listener.test.js` | Tests for the listener | working |
 | `features/shopping/tests/shopping-screens.test.js` | Tests for both screens (need a page) | working |
 | `features/expiry/index.js` | Expiry public API: the `expiring` route, `ExpiryController`, and `expirySession` for tests | working |

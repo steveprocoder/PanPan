@@ -12,7 +12,7 @@ ReelImport, VideoEvidence, TranscriptionService «M» · ReelImportController «
 
 ## Plug-in object (`source.js`)
 
-`id: 'reel-import'`, `icon: 'video'`; `isAvailable`, `listRecipes` and `getRecipe` are stubs until Phase 7.
+`id: 'reel-import'`, `icon: 'video'`; until Phase 7 `isAvailable()` gives `false`, `listRecipes()` nothing and `getRecipe()` `null`, so the app carries on without it.
 
 ## Collections owned
 
@@ -32,4 +32,4 @@ Add one line to `schema/reel-import.schema.js` or `schema/video-evidence.schema.
 
 ## Status
 
-Phase 0: stubs.
+Not built (Phase 7). The source is registered and says it isn't available.

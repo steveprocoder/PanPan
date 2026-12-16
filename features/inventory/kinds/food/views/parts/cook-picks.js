@@ -5,7 +5,7 @@ const picked = new Set();
 
 /**
  * Picks are family ids. Every change emits 'inventory:picks-changed' { familyIds }, so each open screen redraws its ticks and
- * pick bar. They are screen state, not data, so the view changes them itself. What Do I Cook? (Phase 5) reads them
+ * pick bar. They are screen state, not data, so the view changes them itself. The recipes feature reads them
  * through features/inventory/index.js.
  */
 export const cookPicks = {

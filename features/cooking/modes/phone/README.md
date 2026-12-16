@@ -12,15 +12,15 @@ CookingView «V». Its controller is the master's CookingController.
 
 ## Plug-in object (`mode.js`)
 
-`id: 'phone'`, `icon: 'list'`, `route: 'cook-phone'`, `fallback: null`; `start` and `stop` are stubs until Phase 5.
+`id: 'phone'`, `icon: 'list'`, `route: 'cook-phone'`, `fallback: null`; `start(session)` opens `cook-phone`; `stop()` has nothing to let go of. The prototype calls this screen `steps`.
 
 ## Collections owned
 
-None of its own.
+None.
 
 ## Events
 
-None yet.
+None of its own. CookingView listens to `cooking:timer-changed`, and changes only the time and the bar on each tick.
 
 ## Mocks
 
@@ -32,4 +32,4 @@ Session and timer fields are in `../../core/schema/`.
 
 ## Status
 
-Phase 0: stubs.
+Phase 5: Cook with phone is built, up to "Enjoy!". `showLogMealPrompt` (Meal done) is Phase 6 and `showSourceReference` Phase 7.

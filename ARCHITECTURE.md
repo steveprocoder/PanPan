@@ -67,7 +67,7 @@ panpan/
 ├─ core/                       the framework. No PanPan feature logic in here.
 │  ├─ app.js                   boots the app: the notification banner, features, data, data-motion, then the Home screen
 │  ├─ feature-registry.js      one line per feature; merges every collection (the only core file that imports features)
-│  ├─ router.js                screen stack, async go(name, params) and back(), card-shuffle transitions
+│  ├─ router.js                screen stack, async go(name, params), back() and backTo(name), card-shuffle transitions
 │  ├─ event-bus.js             emit / on / off, events named 'feature:thing-happened'
 │  ├─ dom.js                   h(tag, attrs, ...children), svg(...) and clear(el): the only way views build DOM
 │  ├─ base/  Model.js  View.js  Controller.js
@@ -134,7 +134,7 @@ panpan/
 │  │  │          views: RecipeSuggestionView, RecipeDetailView
 │  │  │          source-contract.js  sources.js
 │  │  └─ sources/
-│  │     ├─ database/      services: RecipeDatabase
+│  │     ├─ database/      services: RecipeDatabase   (recipe-config.js names its source)
 │  │     │                 source.js
 │  │     ├─ ai-generated/  source.js   (uses AIRecipeService)
 │  │     └─ reel-import/   models: ReelImport, VideoEvidence
@@ -215,6 +215,7 @@ View  ──user action──>  Controller  ──calls──>  Models and servi
   - `params` are given to every visit, under the ones passed to `go()`. The `kitchen`, `fridge` and `cupboard` routes share KitchenView and InventoryController, each with its own `{ place }`.
   - `keepBelow: true` leaves the screen below in the page, behind this one and `inert`. The fridge and cupboard are see-through, so the kitchen shows behind them. The router takes it away again as soon as the screen on top doesn't keep it.
   - After `back()`, the router calls `resume()` on the controller of the screen that is on top again, so it can show what changed.
+  - `backTo(name)` closes every screen above that one with one shuffle ("Enjoy!" goes straight Home). `backWhenIdle()` goes back as soon as no change is running; a controller whose `enter()` finds nothing to show calls it, without awaiting it.
   - `go(name, params, { replace, below })`: `replace: true` takes the current screen off the stack, so Back doesn't return to it (the router closes it after the shuffle; a scan screen stops its camera there). `below: [{ name, params }]` puts screens under the new one, bottom first, each entered as usual. One shuffle runs. A receipt scan uses both: `[home, scan-receipt]` becomes `[home, receipts, receipt]`, so Back from the new receipt lands on Old receipts (which gets `resume()`), and Back again on Home.
   - `index.html?start=<route>` opens that route on top of Home at start-up (the prototype's `startScreen`), for screens nothing opens yet. The router takes only its own screens (`.pp-door`) off the phone, so the notification banner, which is also in `.pp-phone`, stays while screens change. The other query parameters go to the screen as its params (`?start=scan-label&mode=food`).
 - **Navigation alone.** A view may call `router.go()` and `router.back()` itself when the step reads and changes no data (CLAUDE.md rule 2).
@@ -306,6 +307,30 @@ Nutrition values come through a seam like the data layer's, inside `features/mac
 - A real source (CoFID, Open Food Facts) is a new file beside it, one line in `SOURCES` in `NutritionDatabase.js`, and its name in the config.
 - Other features use `NutritionService` from the macros `index.js`. `forFood(item, grams)` gives an incomplete estimate, never a zero, when the food or the amount is unknown.
 
+### Recipe database
+
+Recipes come through a seam like the nutrition one, inside `features/recipes/sources/database/`. They are sample data, not a mock.
+
+- `RecipeDatabase` asks the one source named in `services/recipe-config.js` (`RECIPE_SOURCE = 'sample'`) and gives Recipe models with their ingredients and steps.
+- A source follows `services/recipe-source-contract.js`: `sourceName`, and async `getAllRecipes()`, `getRecipe(recipeId)` and `isAvailable()`. It gives plain rows that use the app's own food and cookware ids.
+- A real source is a new file beside `SampleRecipeSource.js`, one line in `SOURCES` in `RecipeDatabase.js`, and its name in the config.
+- This is not the plug-in contract (`core/source-contract.js`), which is for where recipes come from: the database, AI or reels.
+- `LocalRepository` keeps saved recipes only, each a full copy (`loadSavedRecipes()`, `saveRecipe(recipe)`). When no source can be reached, Recipe ideas ranks those. `?recipes=offline` shows it.
+
+### Recipe ranking
+
+`RecipeRankingService` scores every recipe against the whole kitchen and puts the highest first. It loads and saves nothing.
+
+- The score is 10 for each ingredient that is picked, plus 2 for each that would use food going off, plus 10 × the share of its ingredients there is enough of, minus 15 for each piece of cookware you don't own.
+- `poolFor(store, ingredient)`, from the inventory `index.js`, is the one rule for which batches an ingredient can use. The ranking, the Recipe page and `consumeForRecipe` all ask it, so what the page promises is what cooking takes.
+- The recipes README has the details and a worked example.
+
+### Cooking sessions and timers
+
+- `features/cooking/core/services/cooking-session.js` holds the one cooking session for every CookingController, and ticks twice a second while a timer runs. Timers go on when their screen closes. Nothing is stored: a reload ends the session.
+- A CookingTimer keeps the moment it ends, not a count, so it is right after the phone was asleep.
+- Each change and each tick emits `cooking:timer-changed` `{ timerId, status, remainingSeconds }`. When a timer ends, `NotificationService.sendTimerAlert` is called whichever screen is open.
+
 ### OCR engine
 
 Reading a picture goes through a seam like the nutrition one, inside `features/ocr/core/engines/`. The engine only turns an image into text; parsing and matching stay in the scanners.
@@ -326,6 +351,7 @@ Alerts go through a seam like the OCR engine's, in `shared/notifications/` (its 
 - An engine follows `notifier-contract.js`: `name`, `async notify({ kind, icon, title, text }) → bool` and `async pair(deviceType, deviceId) → bool`. A real engine is a new file beside `MockNotifier.js`, one line in `ENGINES`, and `NOTIFIER` changed.
 - `MockNotifier` (MOCK) emits `notification:shown` with plain strings. The banner (`views/banner.js`), which `core/app.js` mounts once on the phone, draws it over any screen for 4 seconds. `?notify=fail` makes every notification fail.
 - `ExpiryController.checkInventory` sends the use-soon alert, and Home asks for it as it opens. If it can't be delivered, Home's chip still shows the food.
+- `CookingController` sends the timer alert when a cooking timer ends. The user started that timer, so it is sent even when notifications are switched off in Settings.
 
 ### Receipts into the kitchen
 
@@ -353,7 +379,7 @@ export default {
 |---|---|
 | kind | `id`, `icon`, `model`, `schema`, `collection`, `views`, `routes`; optional `collections` (`{ name: { model, seed } }`), which the inventory `index.js` adds to the master's |
 | scanner | `id`, `icon`, `route`, `scanView`, `reviewView`, `controller`, `parse`, `mockSamples` |
-| source | `id`, `icon`, `isAvailable()`, `listRecipes(filter)`, `getRecipe(id)` |
+| source | `id`, `icon`, `isAvailable()`, `listRecipes(filter)`, `getRecipe(id)` (the last three async) |
 | mode | `id`, `icon`, `route`, `start(session)`, `stop()`, `fallback` (the mode to use if this one fails) |
 
 ## 6. Views and the design system

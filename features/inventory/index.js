@@ -9,7 +9,7 @@ export { kinds };
 /** The food card and placeCard, for any screen that shows food (Shopping Day, What Do I Cook?, ...) */
 export { FoodCard, placeCard } from './kinds/food/views/parts/FoodCard.js';
 
-/** The foods picked to cook, shared for the session; every change emits 'inventory:picks-changed'. What Do I Cook? reads it (Phase 5) */
+/** The foods picked to cook, shared for the session; every change emits 'inventory:picks-changed'. What Do I Cook? and the ranking read it */
 export { cookPicks } from './kinds/food/views/parts/cook-picks.js';
 
 /**

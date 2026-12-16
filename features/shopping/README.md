@@ -14,7 +14,7 @@ ShoppingList, ShoppingListEntry, ReplenishmentSuggestion «M» · ShoppingListCo
 
 - `routes`: `shopping` (params `{ screen: 'day' }`) and `list` (params `{ screen: 'list' }`; `router.go('list', { make: true })` turns the draft into the active list)
 - `collections`: `shoppingLists`, `shoppingListEntries`
-- `ShoppingListController`: for Home (`loadList`) and Use soon (`addManualEntry`)
+- `ShoppingListController`: for Home (`loadList`), Use soon (`addManualEntry`) and the Recipe page (`addMissingIngredients`, `offerInventoryUpdate`)
 - `ShoppingListEntry`: for Use soon, which adds binned food
 - `listUndo.remember(transactionId, entryId)`: undoing that kitchen change takes the entry off again
 - `start()`: the list starts to follow the kitchen and the receipts. `core/app.js` calls it once, after the seeds load
@@ -29,7 +29,7 @@ ShoppingList, ShoppingListEntry, ReplenishmentSuggestion «M» · ShoppingListCo
 
 | Event | Payload | When |
 |---|---|---|
-| `shopping:changed` | `{ reason }` | after every saved change. `reason` is `add`, `remove`, `edit`, `made`, `bought`, `ran-out`, `undone` or `completed`. Both screens and Home listen |
+| `shopping:changed` | `{ reason }` | after every saved change. `reason` is `add`, `remove`, `edit`, `made`, `bought`, `recipe`, `ran-out`, `undone` or `completed`. Both screens, Home and the Recipe page listen |
 
 `services/list-listener.js` listens to:
 
@@ -44,6 +44,7 @@ ShoppingList, ShoppingListEntry, ReplenishmentSuggestion «M» · ShoppingListCo
 - **One current list.** It is the newest list that isn't `done`: `draft` is Shopping Day's picks, `active` is My List, `done` is bought or deleted. Every change goes through `changeList` (`services/current-list.js`): one after another, saved, then announced.
 - **One entry per family**, in whole packs (1 to 99). Adding food that is there keeps the larger pack count.
 - **While a list is active** Shopping Day's picks are locked, and its button reads "Open my list".
+- **Add missing** (`addMissingIngredients(match)`, from the Recipe page) puts each food the recipe is short of on the list, in shop packs, with `entrySource: 'recipe'`. It gives back how many foods were added. Food that is already there keeps its one entry, and its packs go up if the recipe needs more. A draft becomes the active list, with its picks.
 - **Make, take off and delete** have no operation on V4. They are `enter({ make })`, `editEntry(entry)` with `packCount` 0, and the same for every entry. An active list that loses its last entry is completed.
 - **Bought food reaches the kitchen through Confirm shop**, not from the ticks. "Scan my receipt" (`offerInventoryUpdate`) opens `scan-receipt`; the receipt feature then calls `InventoryController.addItem`.
 - **Chips** on Shopping Day are typed or searched food, and picked food with no tile on the screen, so nothing on the list is hidden.
@@ -58,4 +59,4 @@ Add one line to the model's schema (for example `schema/shopping-list-entry.sche
 
 ## Status
 
-Phase 4: built, except `addMissingIngredients` (Phase 5, with recipes). The ~kcal tag logs `Not built yet: macroedit` until Phase 6.
+Built: Phase 4, and `addMissingIngredients` in Phase 5. The ~kcal tag logs `Not built yet: macroedit` until Phase 6.

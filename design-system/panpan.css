@@ -153,6 +153,7 @@
             .pp-step-row  .pp-step-label  .pp-step-btn  .pp-step-val  .pp-qty  .pp-row-tag
             .pp-suggest  .pp-confirm  .pp-confirm-btn  .pp-list-bubble  .pp-recipe-badge  .pp-toast  .pp-mock  .pp-banner  .pp-switch
             .pp-meter  .pp-r-row  .pp-r-fix  .pp-r-q  .pp-choice  .pp-warn
+            .pp-recipe-list  .pp-recipe-spot  .pp-recipe-empty  .pp-hero-icons  .pp-exp-tile
    Type     .wordmark  .title  .section-heading  .button-label  .body  .caption
    JavaScript components in design-system/components/ (they use the classes below):
             PanPan.PrimaryButton  PanPan.TitlePill  PanPan.BackButton  PanPan.Panel
