@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · tests for core/data/LocalRepository.js: the user profile, the kitchen, the receipts and the shopping list go from seed to model and back, invalid models are refused, and a new datapoint is one schema line */
+/* Helper, not on class diagram · tests for core/data/LocalRepository.js: the user profile, the kitchen, the receipts, the shopping list and the saved recipes go from seed to model and back, invalid models are refused, and a new datapoint is one schema line */
 import { LocalRepository } from '../LocalRepository.js';
 import { HardcodedDataSource } from '../sources/HardcodedDataSource.js';
 import { UserProfile } from '../../../shared/user/models/UserProfile.js';
@@ -214,4 +214,51 @@ export async function savesNothingWhenOneEntryIsInvalid() {
   list.entries[0].packCount = 0;
   await rejects(() => repo.saveShoppingList(list));
   equal((await repo.loadShoppingList()).entries.length, 2);
+}
+
+const Recipe = appCollections.recipes.model;
+const RecipeIngredient = appCollections.recipeIngredients.model;
+const RecipeStep = appCollections.recipeSteps.model;
+
+export async function loadsTheSeededSavedRecipesWithTheirParts() {
+  const recipes = await (await repositoryWith(appCollections)).loadSavedRecipes();
+  deepEqual(recipes.map((recipe) => [recipe.title, recipe.ingredients.length, recipe.steps.length]), [['Chicken tomato pasta', 6, 4], ['Banana pancakes', 4, 4]], 'the last one added first');
+  assert(recipes[0] instanceof Recipe && recipes[0].ingredients[0] instanceof RecipeIngredient && recipes[0].steps[0] instanceof RecipeStep, 'models');
+  deepEqual(recipes[0].getSteps()[3].getIngredients().map((i) => i.displayText), ['Pasta (penne)', 'Cheese (parmesan)']);
+}
+
+export async function savesARecipeWithIngredientsAndStepsAddedAndTakenOff() {
+  const repo = await repositoryWith(appCollections);
+  const recipe = new Recipe({ recipeId: 'rec-toast', title: 'Toast', baseServings: 1, saved: true });
+  const ingredient = (ingredientId) => new RecipeIngredient({ ingredientId, recipeId: 'rec-toast', itemId: 'item-bread' });
+  const step = (stepId, stepNumber) => new RecipeStep({ stepId, stepNumber, recipeId: 'rec-toast', instruction: 'Toast it.' });
+  recipe.ingredients = [ingredient('i1'), ingredient('i2')];
+  recipe.steps = [step('s1', 1), step('s2', 2)];
+  equal(await repo.saveRecipe(recipe), true);
+  deepEqual((await repo.loadSavedRecipes()).map((r) => r.recipeId), ['rec-toast', 'rec-chicken-tomato-pasta', 'rec-banana-pancakes']);
+  recipe.ingredients = [recipe.ingredients[1], ingredient('i3')];
+  recipe.steps = [recipe.steps[0]];
+  await repo.saveRecipe(recipe);
+  const [again] = await repo.loadSavedRecipes();
+  deepEqual([again.ingredients.map((i) => i.ingredientId), again.steps.map((s) => s.stepId)], [['i2', 'i3'], ['s1']]);
+  deepEqual([await repo.source.get('recipeIngredients', 'i1'), await repo.source.get('recipeSteps', 's2')], [null, null], 'gone from the data source too');
+  equal((await repo.source.get('recipeSteps', 'rec-banana-pancakes-s1')).stepNumber, 1, 'other recipes keep theirs');
+}
+
+export async function anUnsavedRecipeStaysButIsNotLoaded() {
+  const repo = await repositoryWith(appCollections);
+  const [recipe] = await repo.loadSavedRecipes();
+  recipe.setSaved(false);
+  await repo.saveRecipe(recipe);
+  deepEqual((await repo.loadSavedRecipes()).map((r) => r.title), ['Banana pancakes']);
+  equal((await repo.source.get('recipes', recipe.recipeId)).saved, false);
+}
+
+export async function savesNothingWhenOnePartOfARecipeIsInvalid() {
+  const repo = await repositoryWith(appCollections);
+  const [recipe] = await repo.loadSavedRecipes();
+  recipe.title = 'Changed';
+  recipe.steps[1].timerSeconds = 'ages';
+  await rejects(() => repo.saveRecipe(recipe));
+  equal((await repo.loadSavedRecipes())[0].title, 'Chicken tomato pasta');
 }

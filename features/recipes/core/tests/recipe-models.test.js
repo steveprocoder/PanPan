@@ -8,7 +8,7 @@ import { RecipeFilter } from '../models/RecipeFilter.js';
 import { RecipeIngredient } from '../models/RecipeIngredient.js';
 import { RecipeMatch } from '../models/RecipeMatch.js';
 import { RecipeStep } from '../models/RecipeStep.js';
-import { assert, deepEqual, equal, throws } from '../../../../tools/assert.js';
+import { deepEqual, equal, throws } from '../../../../tools/assert.js';
 
 const pasta = (values = {}) => new RecipeIngredient({ ingredientId: 'i1', recipeId: 'r1', familyId: 'fam-pasta', itemId: 'item-pasta-penne', baseGrams: 200, quantityKnown: true, gramsKnown: true, ...values });
 const item = (itemId, familyId, measure = 'g', gramsPerUnit = null) => new FoodItem({ itemId, familyId, itemName: itemId, measure, gramsPerUnit });
@@ -108,13 +108,18 @@ class TestRecipe extends Recipe {
 }
 
 export async function aNewDatapointOnRecipeIsOneSchemaLine() {
-  const collections = { recipes: { model: TestRecipe, seed: async () => ({ default: [{ recipeId: 'r1', spiciness: 3 }, { recipeId: 'r2' }] }) } };
+  const none = { seed: async () => ({ default: [] }) };
+  const collections = {
+    recipes: { model: TestRecipe, seed: async () => ({ default: [{ recipeId: 'r1', saved: true, spiciness: 3 }, { recipeId: 'r2', saved: true }] }) },
+    recipeIngredients: { model: RecipeIngredient, ...none },
+    recipeSteps: { model: RecipeStep, ...none },
+  };
   const source = new HardcodedDataSource({ collections });
   await source.loadSeeds();
-  assert(new LocalRepository({ source, collections }), 'the repository needs no change');
-  const recipes = (await source.list('recipes')).map((record) => TestRecipe.fromJSON(record));
-  deepEqual(recipes.map((recipe) => recipe.spiciness), [3, 0], 'from the seed, or the default');
-  recipes[1].spiciness = 2;
-  await source.save('recipes', recipes[1].toJSON());
-  equal((await source.get('recipes', 'r2')).spiciness, 2, 'and saved');
+  const repository = new LocalRepository({ source, collections });
+  const [second, first] = await repository.loadSavedRecipes();
+  deepEqual([first.spiciness, second.spiciness], [3, 0], 'from the seed, or the default');
+  second.spiciness = 2;
+  await repository.saveRecipe(second);
+  equal((await repository.loadSavedRecipes())[0].spiciness, 2, 'and saved');
 }

@@ -19,7 +19,7 @@ const SOURCES = { hardcoded: HardcodedDataSource };
  *
  * Built so far: loadUserProfile, saveUserProfile (Phase 1); loadInventory, saveInventory, saveTransaction, loadCatalogue,
  * loadStorageLocations, saveStorageLocation (Phase 2); loadReceipts, saveReceipt (Phase 3);
- * loadShoppingList, saveShoppingList (Phase 4). The rest are built in the phase that needs them.
+ * loadShoppingList, saveShoppingList (Phase 4); loadSavedRecipes, saveRecipe (Phase 5). The rest are built in the phase that needs them.
  *
  * repository                                       the app's one shared instance
  * new LocalRepository({ source, collections })     another one (tests)
@@ -100,14 +100,30 @@ export class LocalRepository {
     return true;
   }
 
-  /** +loadSavedRecipes() List<Recipe> */
+  /** +loadSavedRecipes() List<Recipe> · the recipes with saved true, with their ingredients and steps; the one added last comes first */
   async loadSavedRecipes() {
-    throw new Error('Not built yet: LocalRepository.loadSavedRecipes');
+    const [recipes, ingredients, steps] = await Promise.all([this.#list('recipes'), this.#list('recipeIngredients'), this.#list('recipeSteps')]);
+    const saved = recipes.filter((recipe) => recipe.saved).reverse();
+    for (const recipe of saved) {
+      const mine = (part) => part.recipeId === recipe.recipeId;
+      recipe.ingredients = ingredients.filter(mine);
+      recipe.steps = steps.filter(mine);
+    }
+    return saved;
   }
 
-  /** +saveRecipe(Recipe recipe) bool */
+  /** +saveRecipe(Recipe recipe) bool · saves the recipe with its ingredients and steps, and removes the ones that were taken off it. Throws, saving nothing, if any is not valid */
   async saveRecipe(recipe) {
-    throw new Error('Not built yet: LocalRepository.saveRecipe');
+    const parts = [['recipes', recipe], ...recipe.ingredients.map((ingredient) => ['recipeIngredients', ingredient]), ...recipe.steps.map((step) => ['recipeSteps', step])];
+    for (const [collection, model] of parts) this.#check(collection, model);
+    for (const [collection, idField, models] of [['recipeIngredients', 'ingredientId', recipe.ingredients], ['recipeSteps', 'stepId', recipe.steps]]) {
+      const kept = new Set(models.map((model) => model[idField]));
+      for (const record of await this.source.list(collection)) {
+        if (record.recipeId === recipe.recipeId && !kept.has(record[idField])) await this.source.remove(collection, record[idField]);
+      }
+    }
+    for (const [collection, model] of parts) await this.#save(collection, model);
+    return true;
   }
 
   /** +saveTransaction(InventoryTransaction item) bool · throws if it is not valid */
