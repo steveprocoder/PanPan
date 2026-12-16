@@ -43,5 +43,6 @@ export default [
   '../features/home/tests/HomeController.test.js',
   '../features/home/tests/home-screen.test.js',
   '../features/recipes/core/tests/source-contract.test.js',
+  '../features/recipes/core/tests/recipe-models.test.js',
   '../features/cooking/core/tests/mode-contract.test.js',
 ];
