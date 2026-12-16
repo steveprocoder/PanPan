@@ -5,6 +5,7 @@ import { LocalRepository } from '../../../../../core/data/LocalRepository.js';
 import { HardcodedDataSource } from '../../../../../core/data/sources/HardcodedDataSource.js';
 import { collections } from '../../../../../core/feature-registry.js';
 import { h } from '../../../../../core/dom.js';
+import { emptyTheAppsList } from './no-list.js';
 import { assert, equal } from '../../../../../tools/assert.js';
 
 const settle = (ms = 40) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -13,6 +14,7 @@ const settle = (ms = 40) => new Promise((resolve) => { setTimeout(resolve, ms); 
 async function inReview(test, { receiptId = null, reduced = true } = {}) {
   const phone = h('div', { class: 'pp-phone', 'data-motion': reduced ? 'reduced' : null });
   document.body.append(phone);
+  await emptyTheAppsList();
   const source = new HardcodedDataSource({ collections });
   await source.loadSeeds();
   const repository = new LocalRepository({ source, collections });

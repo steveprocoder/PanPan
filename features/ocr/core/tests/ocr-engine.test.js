@@ -5,6 +5,7 @@ import { MockEngine } from '../engines/MockEngine.js';
 import { MIN_READABLE_QUALITY, OCRService } from '../services/OCRService.js';
 import { scanners } from '../scanners.js';
 import { NO_FOOD_LINES, SAMPLE_SETS, garble } from '../../scanners/receipt/data/mock-receipts.js';
+import { emptyTheAppsList } from '../../scanners/receipt/tests/no-list.js';
 import { assert, equal, rejects, throws } from '../../../../tools/assert.js';
 
 const fake = (more = {}) => ({ name: 'fake', readText: async () => 'text', imageQuality: async () => 0.7, ...more });
@@ -51,6 +52,7 @@ export async function theMockScoresEveryPictureWellExceptTheBlurryOne() {
 }
 
 export async function theMockPlaysBackTheReceiptSamplesInTurn() {
+  await emptyTheAppsList();
   const engine = new MockEngine();
   const first = await engine.readText('mock:receipt/0');
   const lines = first.split('\n');
@@ -80,6 +82,7 @@ export async function aBlurryOrUnknownPictureHasNoText() {
 }
 
 export async function everyScannerThatIsBuiltGivesTheSampleShapeMockEngineNeeds() {
+  await emptyTheAppsList();
   const receipt = scanners.find((scanner) => scanner.id === 'receipt');
   const samples = await receipt.mockSamples();
   assert(Array.isArray(samples.kinds) && samples.kinds.includes('receipt'), 'kinds lists the picture kinds it prints');

@@ -4,6 +4,7 @@ import { OCRService } from '../../../core/services/OCRService.js';
 import { LocalRepository } from '../../../../../core/data/LocalRepository.js';
 import { HardcodedDataSource } from '../../../../../core/data/sources/HardcodedDataSource.js';
 import { collections } from '../../../../../core/feature-registry.js';
+import { emptyTheAppsList } from './no-list.js';
 import { assert, equal } from '../../../../../tools/assert.js';
 
 async function setup(engine) {
@@ -56,6 +57,7 @@ export async function aReceiptWithNoFoodSaysSoAndSavesNothing() {
 }
 
 export async function theMockEngineScansTheFirstSampleAndTheEmptyOne() {
+  await emptyTheAppsList();
   const { controller } = await setup(undefined);
   const first = await controller.captureReceipt('mock:receipt/0');
   assert(first && first.lines.some((l) => l.foodLine), 'the fallback sample has food');

@@ -14,7 +14,6 @@ export const SAMPLE_SETS = [
   [{ name: 'PENNE', qty: '500G' }, { name: 'BASMATI', qty: '1KG' }, { name: 'GARLIC', qty: '×1' }, { name: 'APPLES', qty: '×4' }, { name: 'BANANAS', qty: '×6' }],
   [{ name: 'STEAK', qty: '×2' }, { name: 'FISH', qty: '×2' }, { name: 'BACON', qty: '300G' }, { name: 'YOGHURT', qty: '500G' }, { name: 'JUICE', qty: '1L' }, { name: 'BUTTER', qty: '250G' }],
 ];
-export const FALLBACK_LINES = SAMPLE_SETS[0];
 
 /** A receipt with nothing to eat on it, so the no-food path can be tried (mock:receipt/empty) */
 export const NO_FOOD_LINES = [{ name: 'BAG FOR LIFE', qty: '' }];
@@ -39,18 +38,19 @@ export function printReceipt(lines, now = new Date()) {
 }
 
 /**
- * What the receipt scanner's mockSamples() gives MockEngine: { kinds, text(rest) }.
- * linesToPrint is the seam for Phase 4: a function (n) → [{ name, qty }] for the n-th scan. Today it plays SAMPLE_SETS in turn;
- * Phase 4 passes one that returns the shopping list's lines. No lines means the fallback, as the prototype's.
+ * What the receipt scanner's mockSamples() gives MockEngine: { kinds, async text(rest) }.
+ * linesToPrint(n) → [{ name, qty }] says what the n-th scan prints; the scanner passes one that reads the shopping list (list-lines.js).
+ * It is called on every text(), so a receipt always prints the list as it is now, even though MockEngine keeps these samples.
+ * No lines (an empty list) means SAMPLE_SETS in turn.
  */
-export function receiptSamples({ linesToPrint = (n) => SAMPLE_SETS[n % SAMPLE_SETS.length] } = {}) {
+export function receiptSamples({ linesToPrint = () => [] } = {}) {
   return {
     kinds: ['receipt'],
-    text(rest) {
+    async text(rest) {
       if (rest === 'empty') return printReceipt(NO_FOOD_LINES);
-      const n = Number.parseInt(rest, 10);
-      const lines = linesToPrint(Number.isFinite(n) ? n : 0);
-      return printReceipt(lines?.length ? lines : FALLBACK_LINES);
+      const n = Number.parseInt(rest, 10) || 0;
+      const lines = await linesToPrint(n);
+      return printReceipt(lines?.length ? lines : SAMPLE_SETS[n % SAMPLE_SETS.length]);
     },
   };
 }

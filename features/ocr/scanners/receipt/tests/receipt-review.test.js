@@ -6,12 +6,14 @@ import { HardcodedDataSource } from '../../../../../core/data/sources/HardcodedD
 import { collections } from '../../../../../core/feature-registry.js';
 import { on } from '../../../../../core/event-bus.js';
 import { addDays, today } from '../../../../../core/util/dates.js';
+import { emptyTheAppsList } from './no-list.js';
 import { assert, deepEqual, equal } from '../../../../../tools/assert.js';
 
 const USER = 'user-1';
 
 /** A kitchen with the seed data, a stub screen that records what it was told, and a controller reading the mock engine (or the text given) */
 async function setup({ text = null, learned = new Map(), macros = true } = {}) {
+  await emptyTheAppsList();
   const source = new HardcodedDataSource({ collections });
   await source.loadSeeds();
   const repository = new LocalRepository({ source, collections });

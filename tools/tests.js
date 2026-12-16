@@ -25,6 +25,7 @@ export default [
   '../features/ocr/scanners/receipt/tests/receipt-models.test.js',
   '../features/ocr/scanners/receipt/tests/ReceiptController.test.js',
   '../features/ocr/scanners/receipt/tests/receipt-review.test.js',
+  '../features/ocr/scanners/receipt/tests/list-lines.test.js',
   '../features/ocr/scanners/receipt/tests/receipt-screens.test.js',
   '../features/ocr/scanners/receipt/tests/receipt-review-screen.test.js',
   '../features/ocr/scanners/nutrition-label/tests/label.test.js',
