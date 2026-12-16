@@ -3,6 +3,9 @@
 /** Macros for an amount of a food: new NutritionService().forFood(item, grams) → MacroEstimate (the food card uses it) */
 export { NutritionService } from './services/NutritionService.js';
 
+/** What a nutrition label scan makes: new NutritionProfile({ kcalPer100g, ... }) (the label scanner uses it) */
+export { NutritionProfile } from './models/NutritionProfile.js';
+
 /** Screens: { name, view, controller }. Empty until Phase 6. */
 export const routes = [];
 

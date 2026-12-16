@@ -12,6 +12,16 @@ export { FoodCard, placeCard } from './kinds/food/views/parts/FoodCard.js';
 /** The foods picked to cook, shared for the session; every change emits 'inventory:picks-changed'. What Do I Cook? reads it (Phase 5) */
 export { cookPicks } from './kinds/food/views/parts/cook-picks.js';
 
+/**
+ * For the receipt scanner, which puts confirmed food into the kitchen (ocr imports this file, never inventory's internals):
+ * InventoryController.addItem and undo, ExpiryEstimationService for proposed dates, FoodBatch for a proposal that isn't saved,
+ * and the texts foodName, shortDay and fmtAmt (amounts and days as the kitchen reads them)
+ */
+export { InventoryController } from './core/controllers/InventoryController.js';
+export { ExpiryEstimationService } from './kinds/food/services/ExpiryEstimationService.js';
+export { FoodBatch } from './kinds/food/models/FoodBatch.js';
+export { foodName, shortDay, fmtAmt } from './kinds/food/services/food-text.js';
+
 /** Screens: { name, view, controller, params, transition, keepBelow }, from every kind. */
 export const routes = kinds.flatMap((kind) => kind.routes);
 
