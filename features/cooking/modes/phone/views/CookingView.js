@@ -1,30 +1,103 @@
 /* CookingView «V» · diagram V2 · feature: cooking/phone · status: stub */
 import { View } from '../../../../../core/base/View.js';
+import { h } from '../../../../../core/dom.js';
+import { on } from '../../../../../core/event-bus.js';
+import { router } from '../../../../../core/router.js';
+import { PanPan } from '../../../../../design-system/components/index.js';
+import { mmss, percentLeft, timerChipText } from '../../../core/services/cooking-text.js';
 
 /**
  * Links on the diagram:
  *   ───> CookingController (association) navigates steps and timers
- *   ───> MacroController (association) logs confirmed portion eaten
+ *   ───> MacroController (association) logs confirmed portion eaten · Phase 6
+ *
+ * Cook with phone: one step at a time with the food it uses and its timer, then "Enjoy!". The controller calls showStep, showProgress,
+ * showStepIngredients and, when the step has a time, showTimer. On each tick only the time and the bar change, so the timer's buttons
+ * keep their focus and every tap counts.
+ * Built: everything but showLogMealPrompt (Meal done, Phase 6) and showSourceReference (imported recipes, Phase 7).
+ * The second argument of showStep, `scene`, is not on V4 (see CookingController).
  */
 export class CookingView extends View {
-  /** +showStep(RecipeStep step) void */
-  showStep(step) {
-    throw new Error('Not built yet: CookingView.showStep');
+  #scene = null;
+  #stepId = null;
+  #timer = null;
+  #shownTimer = null; // { timerId, state } of the timer drawn now
+  #last = false;
+  #parts = null;
+  #stop = null;
+
+  render() {
+    this.el = h('div', { class: 'pp-screen', 'data-screen-label': 'Cook with phone' });
+    this.#stop = on('cooking:timer-changed', (change) => this.#tick(change));
+    return this.el;
   }
 
-  /** +showProgress(int current, int total) void */
+  destroy() {
+    this.#stop?.();
+    this.#stop = null;
+    super.destroy();
+  }
+
+  /** +showStep(RecipeStep step) void · what to do now. The first call builds the screen; the same step again only redraws the other timers */
+  showStep(step, scene) {
+    if (!this.el) return;
+    this.#scene = scene;
+    if (!this.#parts) this.#build();
+    const { card, text, timer } = this.#parts;
+    if (step.stepId !== this.#stepId) {
+      this.#stepId = step.stepId;
+      text.textContent = step.instruction;
+      timer.replaceChildren();
+      this.#timer = null;
+      this.#shownTimer = null;
+      card.scrollTop = 0;
+      card.classList.remove('is-new');
+      void card.offsetWidth; // so the slide starts again
+      card.classList.add('is-new');
+    }
+    this.#showOtherTimers();
+  }
+
+  /** +showProgress(int current, int total) void · the dots, the number and "Step 2 of 4", and which of Back, Next and Done there are */
   showProgress(current, total) {
-    throw new Error('Not built yet: CookingView.showProgress');
+    if (!this.el) return;
+    const { dots, number, of, back, next } = this.#parts;
+    dots.replaceChildren(...Array.from({ length: total }, (_, i) => h('span', { class: ['pp-steps-dot', i + 1 < current && 'is-done', i + 1 === current && 'is-now'] })));
+    number.textContent = current;
+    of.textContent = `Step ${current} of ${total}`;
+    this.#last = current === total;
+    back.disabled = current === 1;
+    next.querySelector('span').textContent = this.#last ? 'Done' : 'Next';
   }
 
-  /** +showStepIngredients(List<RecipeIngredient> items) void */
+  /** +showStepIngredients(List<RecipeIngredient> items) void · the food this step uses, with how much for this many people */
   showStepIngredients(items) {
-    throw new Error('Not built yet: CookingView.showStepIngredients');
+    if (!this.el) return;
+    this.#parts.food.replaceChildren(...items.map(({ ingredientId, displayText }) => {
+      const { icon, text } = this.#scene.amounts[ingredientId];
+      return h('span', { class: 'pp-chip pp-steps-chip', role: 'img', 'aria-label': `${displayText}, ${text}` }, PanPan.Emoji({ name: icon, size: 28, alt: '' }), text);
+    }));
   }
 
-  /** +showTimer(CookingTimer timer) void */
+  /** +showTimer(CookingTimer timer) void · this step's timer: not started, running, paused or done */
   showTimer(timer) {
-    throw new Error('Not built yet: CookingView.showTimer');
+    if (!this.el) return;
+    this.#timer = timer;
+    const { timerId, status: state, remainingSeconds, durationSeconds } = timer;
+    if (this.#shownTimer?.timerId === timerId && this.#shownTimer.state === state) {
+      this.#showTime(remainingSeconds);
+      return;
+    }
+    const slot = this.#parts.timer;
+    const focused = slot.contains(document.activeElement);
+    const { actions } = this.#scene;
+    slot.replaceChildren(PanPan.StepTimer({
+      state, time: mmss(remainingSeconds), pct: percentLeft(remainingSeconds, durationSeconds), mock: state === 'running' || state === 'paused',
+      label: `Timer for step ${this.#parts.number.textContent}`,
+      onStart: () => this.controller?.startStepTimer(), onPause: actions.pauseTimer, onResume: actions.resumeTimer, onCancel: actions.cancelTimer,
+    }));
+    this.#shownTimer = { timerId, state };
+    if (focused) slot.querySelector('button')?.focus();
   }
 
   /** +showSourceReference(String url, int timestampSeconds) void */
@@ -32,13 +105,74 @@ export class CookingView extends View {
     throw new Error('Not built yet: CookingView.showSourceReference');
   }
 
-  /** +showCompletion() void */
+  /** +showCompletion() void · "Enjoy!", and the way Home */
   showCompletion() {
-    throw new Error('Not built yet: CookingView.showCompletion');
+    if (!this.el || !this.#parts || this.#parts.finished) return;
+    const home = PanPan.PrimaryButton({ onClick: () => router.backTo('home'), children: [PanPan.Emoji({ name: 'kitchen', size: 26, alt: '' }), h('span', {}, 'Home')] });
+    this.#parts.finished = true;
+    this.#parts.body.replaceChildren(h('div', { class: 'pp-steps-finished' },
+      PanPan.Emoji({ name: 'done', size: 72, alt: '' }),
+      h('h2', { class: 'section-heading' }, 'Enjoy!'),
+      h('div', { class: 'body pp-muted pp-steps-words' }, 'What you used has come out of your kitchen. Undo it from the history by the bin if you need to.'),
+      h('div', { class: 'pp-steps-home' }, home)));
+    home.focus();
   }
 
   /** +showLogMealPrompt(CookingSession session) void */
   showLogMealPrompt(session) {
     throw new Error('Not built yet: CookingView.showLogMealPrompt');
+  }
+
+  #build() {
+    const button = (label, onClick, name) => PanPan.PrimaryButton({ onClick, 'aria-label': name, children: h('span', {}, label) });
+    const parts = {
+      dots: h('div', { class: 'pp-steps-dots', 'aria-hidden': true }),
+      number: h('span', { class: 'pp-steps-number', 'aria-hidden': true }),
+      of: h('span', { class: 'caption pp-muted' }),
+      text: h('div', { class: 'pp-steps-text', 'aria-live': 'polite' }),
+      food: h('div', { class: 'pp-steps-food' }),
+      timer: h('div', { class: 'pp-steps-timer' }),
+      others: h('div', { class: 'pp-steps-others' }),
+      back: button('Back', () => this.controller?.previousStep(), 'Back one step'),
+      next: button('Next', () => (this.#last ? this.controller?.completeSession(true) : this.controller?.nextStep())),
+      finished: false,
+    };
+    parts.card = h('section', { class: 'pp-card pp-steps-card' }, h('div', { class: 'pp-shine-line' }),
+      h('div', { class: 'pp-steps-head' }, parts.number, parts.of), parts.text, parts.food, parts.timer);
+    parts.body = h('div', { class: 'pp-screen-body' }, parts.dots, parts.card, parts.others,
+      h('div', { class: 'pp-receipt-actions' }, h('div', { class: 'pp-receipt-action' }, parts.back), h('div', { class: 'pp-receipt-action' }, parts.next)));
+    this.#parts = parts;
+    this.el.replaceChildren(
+      h('div', { class: 'pp-screen-head' }, PanPan.BackButton({ onClick: () => router.back() }),
+        h('div', { class: 'pp-screen-title' }, PanPan.TitlePill({ children: this.#scene.title }))),
+      parts.body);
+  }
+
+  /** The recipe's timers on other steps: a chip each, which goes to its step */
+  #showOtherTimers() {
+    const { others, next } = this.#parts;
+    const focused = others.contains(document.activeElement);
+    others.replaceChildren(...this.#scene.timers.map(({ timerId, stepNumber, status, remainingSeconds }) =>
+      h('button', { type: 'button', class: 'pp-chip pp-steps-other', 'data-timer': timerId, 'aria-label': `Go to step ${stepNumber}, its timer`, onClick: () => this.#scene.actions.goToStep(stepNumber) },
+        PanPan.Emoji({ name: 'timer', size: 18, alt: '' }), h('span', {}, timerChipText(stepNumber, status, remainingSeconds)))));
+    if (focused) next.focus();
+  }
+
+  /** A timer ticked, changed or finished: change what is on the screen, not the whole step */
+  #tick({ timerId, status, remainingSeconds }) {
+    if (!this.el || !this.#parts || this.#parts.finished) return;
+    if (timerId === this.#timer?.timerId) {
+      if (status !== 'cancelled') this.showTimer(this.#timer); // a cancelled one is replaced by the controller
+      return;
+    }
+    const other = this.#scene.timers.find((timer) => timer.timerId === timerId);
+    const words = [...this.#parts.others.children].find((chip) => chip.dataset.timer === timerId)?.querySelector('span');
+    if (other && words) words.textContent = timerChipText(other.stepNumber, status, remainingSeconds);
+  }
+
+  #showTime(remainingSeconds) {
+    const slot = this.#parts.timer;
+    slot.querySelector('.pp-timer-time').textContent = mmss(remainingSeconds);
+    slot.querySelector('.pp-timer-bar > span').style.width = percentLeft(remainingSeconds, this.#timer.durationSeconds) + '%';
   }
 }

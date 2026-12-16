@@ -54,4 +54,5 @@ export default [
   '../features/cooking/core/tests/mode-contract.test.js',
   '../features/cooking/core/tests/cooking-models.test.js',
   '../features/cooking/core/tests/CookingController.test.js',
+  '../features/cooking/core/tests/cooking-screens.test.js',
 ];

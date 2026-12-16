@@ -407,6 +407,33 @@
 .pp-mode-button { height: 96px; gap: var(--space-12); font: var(--text-button-large); }
 .pp-mode-note { text-align: center; text-wrap: pretty; }
 
+/* Cook with phone: a dot for each step: done in caramel, the one on screen wider */
+.pp-steps-dots { flex: none; display: flex; justify-content: center; gap: var(--space-6); }
+.pp-steps-dot { display: block; width: 12px; height: 12px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); }
+.pp-steps-dot.is-done { background: var(--caramel); }
+.pp-steps-dot.is-now { width: 24px; background: var(--brownie); }
+/* Cook with phone: the step's card, which slides in: its number, what to do, the food it uses and its timer */
+.pp-steps-card { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-16); overflow-y: auto; padding: var(--space-16); }
+.pp-steps-card.is-new { animation: pp-step-in var(--duration-pop) var(--easing-glide) both; }
+.pp-steps-head { display: flex; align-items: center; gap: var(--space-10); }
+.pp-steps-number { flex: none; display: grid; place-items: center; width: 48px; height: 48px; background: var(--caramel); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--brownie); font: var(--text-step-number); }
+.pp-steps-text { color: var(--brownie); font: var(--text-step); text-wrap: pretty; }
+.pp-steps-food { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.pp-steps-food:empty, .pp-steps-timer:empty, .pp-steps-others:empty { display: none; }
+.pp-steps-chip { padding-left: var(--space-4); }
+/* Cook with phone: the recipe's timers on other steps, each a chip that goes there (its tap area is bigger than it looks) */
+.pp-steps-others { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-16) var(--space-8); }
+.pp-steps-other { position: relative; cursor: pointer; font-variant-numeric: tabular-nums; }
+.pp-steps-other::after { content: ""; position: absolute; inset: -10px 0; }
+/* Cook with phone: Enjoy!, in the middle of the screen */
+.pp-steps-finished { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-stack); text-align: center; animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
+.pp-steps-finished > h2 { margin: 0; }
+.pp-steps-words { max-width: 260px; text-wrap: pretty; }
+.pp-steps-home { width: 100%; max-width: 300px; }
+/* Cook with phone: no slide or pop when motion is reduced */
+@media (prefers-reduced-motion: reduce) { .pp-steps-card.is-new, .pp-steps-finished { animation: none; } }
+[data-motion="reduced"] .pp-steps-card.is-new, [data-motion="reduced"] .pp-steps-finished { animation: none; }
+
 /* Saved recipes: how to keep a recipe, while there are none */
 .pp-saved-hint { max-width: 240px; }
 
