@@ -3,6 +3,9 @@ import { Model } from '../../../../../core/base/Model.js';
 import { ReceiptLineSchema } from '../schema/receipt-line.schema.js';
 import { UnitConversionService } from '../../../../../shared/catalogue/services/UnitConversionService.js';
 
+/** A matched line scoring under this is unsure: the review screen shows it amber, to be fixed (the prototype's 0.75) */
+export const UNSURE_BELOW = 0.75;
+
 const units = new UnitConversionService();
 const round2 = (n) => Math.round(n * 100) / 100;
 

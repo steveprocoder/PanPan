@@ -15,3 +15,9 @@ export const itemsText = (count) => `${count} ${count === 1 ? 'item' : 'items'}`
 
 /** '£23.40' */
 export const money = (amount) => `£${(Number(amount) || 0).toFixed(2)}`;
+
+/** The date stamped on the receipt photo: '16/12/2026' (the prototype adds the time of day; purchaseDate is a date) */
+export function stamp(isoDate) {
+  const [y, m, d] = String(isoDate).split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB');
+}
