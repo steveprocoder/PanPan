@@ -16,6 +16,7 @@ export default [
   '../features/inventory/core/tests/inventory-models.test.js',
   '../features/inventory/core/tests/InventoryController.test.js',
   '../features/inventory/core/tests/stock-changes.test.js',
+  '../features/inventory/core/tests/cooked-food.test.js',
   '../features/inventory/kinds/food/tests/food.test.js',
   '../features/inventory/kinds/food/tests/food-form.test.js',
   '../features/inventory/kinds/food/tests/KitchenView.test.js',

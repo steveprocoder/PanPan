@@ -17,14 +17,15 @@ export function changeWords(transaction, { store }) {
   const family = item && store.catalogue.findFamily(item.familyId);
   const name = item ? foodName(item, family) : 'Food';
   const type = transaction.transactionType;
+  const some = type === 'used' && transaction.amount < (transaction.before?.amount ?? 0); // cooking often leaves some: "Used milk"
   const amount = (n) => (item ? amtText(item.measure, n, family.foodType === MEAL_PREP) : '');
   const time = timeText(transaction.occurredAt);
   return {
     icon: family?.iconName ?? 'list',
     name,
     time,
-    undoLabel: `Undo ${UNDOING[type]} ${name.toLowerCase()} at ${time}`,
-    text: `${MESSAGE[type] ?? transaction.getDescription()} ${name.toLowerCase()}`,
+    undoLabel: `Undo ${some ? 'using' : UNDOING[type]} ${name.toLowerCase()} at ${time}`,
+    text: `${some ? 'Used' : MESSAGE[type] ?? transaction.getDescription()} ${name.toLowerCase()}`,
     sub: type === 'add' ? '' : type === 'edit' ? editedText(batch, amount) : amount(transaction.amount),
     locationId: type === 'add' ? batch?.locationId ?? null : null,
   };

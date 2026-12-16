@@ -1,4 +1,4 @@
-/* InventoryController «C» · diagram V4 · feature: inventory · status: stub */
+/* InventoryController «C» · diagram V4 · feature: inventory · status: built */
 import { Controller } from '../../../../core/base/Controller.js';
 import { emit } from '../../../../core/event-bus.js';
 import { today } from '../../../../core/util/dates.js';
@@ -12,6 +12,7 @@ import { ExpiryEstimationService } from '../../kinds/food/services/ExpiryEstimat
 import { changeWords } from '../../kinds/food/services/food-changes.js';
 import { foodForm } from '../../kinds/food/services/food-form.js';
 import { MEAL_PREP } from '../../kinds/food/services/food-text.js';
+import { poolFor } from '../../kinds/food/services/recipe-pool.js';
 import { tilesOf } from '../../kinds/food/services/food-tiles.js';
 import { foodCardData, portionOf } from '../../kinds/food/services/food-card-data.js';
 import { InventoryTransaction } from '../models/InventoryTransaction.js';
@@ -22,6 +23,8 @@ const USER_ID = 'user-1';
 const HISTORY_LENGTH = 20;
 /** The longest name for your own cookware */
 const MAX_COOKWARE_NAME = 30;
+/** Cooking stops looking for more of a food when no more than this is missing (the prototype's takeG) */
+const CLOSE_ENOUGH_G = 0.5;
 
 /** Changes that load, alter and save the kitchen run one after another, so two quick taps can't overwrite each other */
 let lastChange = Promise.resolve();
@@ -46,7 +49,7 @@ function inTurn(change) {
  *   { mode: 'add', place: 'fridge' | 'cupboard' } or { mode: 'edit', batchId }   FoodFormView
  *   {}                                                                 CookwareView
  * Every saved change emits 'inventory:changed' { reason }, and open screens load again when they hear it. The other events
- * are in the inventory README. Built: everything but consumeForRecipe (Phase 5).
+ * are in the inventory README.
  *
  * new InventoryController()                                       the app's repository and services
  * new InventoryController({ repository, nutrition, expiry, units })   others (tests)
@@ -156,9 +159,39 @@ export class InventoryController extends Controller {
     });
   }
 
-  /** +consumeForRecipe(CookingSession session) bool */
+  /**
+   * +consumeForRecipe(CookingSession session) bool · takes what was cooked out of the kitchen; false when none of it was there
+   * Each ingredient's amount for that many people, as the recipe page showed it, comes from the batches that page counted (poolFor),
+   * soonest to expire first. What isn't there is skipped. One change and one save, with a 'used' transaction for each batch, so each can
+   * be undone. Nothing is logged as eaten: the meal is, once (Phase 6).
+   */
   consumeForRecipe(session) {
-    throw new Error('Not built yet: InventoryController.consumeForRecipe');
+    return inTurn(async () => {
+      const store = await this.#repository.loadInventory();
+      if (!store) return false;
+      const befores = new Map();
+      for (const ingredient of session.getUsedIngredients()) {
+        let left = ingredient.getScaledGrams(session.recipe.baseServings, session.servings) ?? 0;
+        for (const batch of poolFor(store, ingredient)) {
+          if (left <= CLOSE_ENOUGH_G) break;
+          const item = store.catalogue.findItem(batch.itemId);
+          const before = snapshot(batch);
+          if (!batch.consume(amountFor(item, left))) continue;
+          left -= item.toGrams(before.amount - batch.amount);
+          if (!befores.has(batch)) befores.set(batch, before); // two ingredients from one batch are one change
+        }
+      }
+      if (!befores.size) return false;
+      await this.#repository.saveInventory(store);
+      const lastOf = new Map();
+      for (const [batch, before] of befores) {
+        const { transactionId } = await this.#log(store, batch, 'used', before.amount - batch.amount, before);
+        lastOf.set(store.catalogue.findItem(batch.itemId).familyId, transactionId);
+      }
+      for (const [familyId, transactionId] of lastOf) tellIfRanOut(store, familyId, transactionId);
+      emit('inventory:changed', { reason: 'cooked' });
+      return true;
+    });
   }
 
   /** +undo(String transactionId) bool · puts the batch back as it was, or takes out one that was added; false if it was already undone */
@@ -281,8 +314,7 @@ export class InventoryController extends Controller {
       const transaction = await this.#save(store, batch, transactionType, amount, before);
       const { transactionId } = transaction;
       if (transactionType === 'plate') emit('inventory:food-eaten', { itemId: item.itemId, grams: item.toGrams(amount), transactionId });
-      const family = store.catalogue.findFamily(item.familyId);
-      if (family.foodType !== MEAL_PREP && !store.getBatchesByFamily(family.familyId).length) emit('inventory:ran-out', { familyId: family.familyId, transactionId });
+      tellIfRanOut(store, item.familyId, transactionId);
       emit('inventory:changed', { reason: transactionType });
       return true;
     });
@@ -290,11 +322,16 @@ export class InventoryController extends Controller {
 
   /** Save the kitchen, and the change to one batch in its history */
   async #save(store, batch, transactionType, amount, before) {
+    await this.#repository.saveInventory(store);
+    return this.#log(store, batch, transactionType, amount, before);
+  }
+
+  /** Put a change to one batch in the history */
+  async #log(store, batch, transactionType, amount, before) {
     const transaction = new InventoryTransaction({
       transactionId: newId('txn'), transactionType, amount, before, occurredAt: new Date().toISOString(),
       reversed: false, inventoryId: store.inventoryId, batchId: batch.batchId,
     });
-    await this.#repository.saveInventory(store);
     await this.#repository.saveTransaction(transaction);
     return transaction;
   }
@@ -320,6 +357,17 @@ export class InventoryController extends Controller {
       return true;
     });
   }
+}
+
+/** Grams in the item's own measure, units up to the next half (the prototype's takeG) */
+function amountFor(item, grams) {
+  const amount = item.fromGrams(grams);
+  return item.measure === 'unit' ? Math.ceil(amount * 2 - 1e-9) / 2 : amount;
+}
+
+/** 'inventory:ran-out' when a change took the last of a family. Meal prep is never bought, so it says nothing */
+function tellIfRanOut(store, familyId, transactionId) {
+  if (store.catalogue.findFamily(familyId).foodType !== MEAL_PREP && !store.getBatchesByFamily(familyId).length) emit('inventory:ran-out', { familyId, transactionId });
 }
 
 /** The changes the history shows */
