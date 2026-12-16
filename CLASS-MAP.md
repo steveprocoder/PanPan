@@ -292,7 +292,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/shopping/tests/ShoppingListController.test.js` | Tests for ShoppingListController | working |
 | `features/shopping/tests/list-listener.test.js` | Tests for the listener | working |
 | `features/shopping/tests/shopping-screens.test.js` | Tests for both screens (need a page) | working |
-| `features/expiry/index.js` | Expiry public API: the `expiring` route and `ExpiryController` | working |
+| `features/expiry/index.js` | Expiry public API: the `expiring` route, `ExpiryController`, and `expirySession` for tests | working |
 | `features/expiry/services/expiry-session.js` | The food kept and the alerts made this session, shared by every ExpiryController | working |
 | `features/expiry/services/alert-text.js` | `alertWords`: what an alert says | working |
 | `features/expiry/views/parts/MessageToast.js` | The message after an action, with Undo | working |

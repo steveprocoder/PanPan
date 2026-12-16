@@ -1,7 +1,6 @@
 /* Helper, not on class diagram · tests for HomeController: the food to use soon and its alert, what is left to buy, and the macros button's preference */
 import { HomeController } from '../controllers/HomeController.js';
-import { ExpiryController } from '../../expiry/index.js';
-import { expirySession } from '../../expiry/services/expiry-session.js';
+import { ExpiryController, expirySession } from '../../expiry/index.js';
 import { ShoppingListController } from '../../shopping/index.js';
 import { LocalRepository } from '../../../core/data/LocalRepository.js';
 import { HardcodedDataSource } from '../../../core/data/sources/HardcodedDataSource.js';

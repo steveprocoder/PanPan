@@ -14,6 +14,7 @@ ExpiryAlert «M» · ExpiryController «C» · ExpiryAlertView «V».
 
 - `routes`: `expiring`
 - `ExpiryController`: for Home, whose `checkInventory(today)` gives the latest alert (its `getAffectedBatches()` are the food still to use soon) and sends it when it is new
+- `expirySession`: for Home's tests, which `reset()` it
 - `collections`: none
 
 ## Collections owned
