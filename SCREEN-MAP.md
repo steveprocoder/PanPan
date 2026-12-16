@@ -17,10 +17,10 @@ Every screen in the prototype (`_reference/prototype/`), the view on the class d
 | 4 | Cupboard | `cupboard` | KitchenView | inventory/food | 2 | **built**: as Fridge; Edit mode also moves food and renames shelves |
 | 5 | Shopping Day | `shopping` | ShoppingListView | shopping | 4 | picking what to buy: `showSuggestions` |
 | 6 | My List | `list` | ShoppingListView | shopping | 4 | the list itself: `showList`, `showGroupedEntries`, `showBasketProgress` |
-| 7 | Scan Receipt | `scan-receipt` | ReceiptScanView | ocr/receipt | 3 | built (Part A). Nothing opens it yet (Shopping Day, Phase 4; `?start=scan-receipt`). The same screen in label or food mode ("Scan label", "Scan food") is LabelScanView (ocr/nutrition-label, route `scan-label`, Part B), extends ScanView; built without a way in until Phase 6 |
+| 7 | Scan Receipt | `scan-receipt` | ReceiptScanView | ocr/receipt | 3 | built (Part A). Nothing opens it yet (Shopping Day, Phase 4; `?start=scan-receipt`). The same screen in label or food mode ("Scan label", "Scan food") is LabelScanView (ocr/nutrition-label, route `scan-label`), extends ScanView; built (Part B), with no way in until Phase 6 (`?start=scan-label`, `&mode=food` for Scan food) |
 | 8 | What Do I Cook? | `cook` | RecipeSuggestionView | recipes | 5 | picking key ingredients: `showFilters` (RecipeFilter `prioritisedFamilyIds`) |
 | 9 | Old receipts | `receipts` | ReceiptHistoryView | ocr/receipt | 3 | built (Part A): `showReceipts`, `showEmptyMessage`; opens one in ReceiptReviewView. Nothing opens it yet (Phase 4; `?start=receipts`); no time of day, `purchaseDate` is a date |
-| 10 | Receipt summary | `receipt` | ReceiptReviewView | ocr/receipt | 3 | Part A: a placeholder (date and item count) so a scan can land; Part B builds it |
+| 10 | Receipt summary | `receipt` | ReceiptReviewView | ocr/receipt | 3 | built (Part B): rows with ~kcal tag, proposed date and amount steppers, amber lines to fix, search for missed food, Confirm shop, Receipt photo. Opened by a scan and by a row of Old receipts; `?start=receipt&receiptId=rcpt-3` opens an old one |
 | 11 | Recipe ideas | `recipes` | RecipeSuggestionView | recipes | 5 | "Make something up" uses the `ai-generated` source (Phase 7) |
 | 12 | My Inventory | `inventory` | CookwareView | inventory/cookware | 2 | **built**: the cookware you own (not FoodFormView) |
 | 13 | Settings | `settings` | SettingsView | settings | 4 | the daily goals inside it are MacroGoalView (macros, Phase 6) |
@@ -54,7 +54,7 @@ First-run setup, on the class diagram since V4. IntroView shows all five as step
 | View | Where it appears |
 |---|---|
 | ScanView | parent of ReceiptScanView and LabelScanView; never shown by itself |
-| LabelScanView | the Scan screen (`scan`) in label or food mode |
+| LabelScanView | the Scan screen (`scan-label`) in label or food mode; built, with no way in until Phase 6 |
 | LabelReviewView | inside Food macros |
 | MealLogView | inside My Macros, and as Food macros |
 | MacroGoalView | the daily goals inside Settings |

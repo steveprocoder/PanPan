@@ -20,6 +20,7 @@ My Kitchen, Fridge, Cupboard, Add or edit food (kind `food`) · My Inventory (ki
 - `routes`: every kind's screens: `kitchen`, `fridge`, `cupboard`, `foodedit` (params `{ mode: 'add', place: 'fridge' | 'cupboard' }` or `{ mode: 'edit', batchId }`), `inventory`
 - `collections`: the master's own, then each kind's
 - `FoodCard({ data, where, showMacros })` and `placeCard(card, food, frame)`: the food card beside a food, for any screen that shows food
+- `InventoryController`, `ExpiryEstimationService`, `FoodBatch`, `foodName`, `shortDay`, `fmtAmt`: for the receipt scanner, which adds the food of a confirmed receipt with `addItem` and proposes best-before dates
 - `cookPicks`: the foods picked to cook (`list()`, `has()`, `toggle()`, `remove()`, `clear()`, by family id); What Do I Cook? reads it in Phase 5
 
 ## Collections owned

@@ -53,14 +53,14 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | Receipt | «M» | `features/ocr/scanners/receipt/models/Receipt.js` | V2 | built | schema `receipt.schema.js`, collection `receipts` |
 | ReceiptLine | «M» | `features/ocr/scanners/receipt/models/ReceiptLine.js` | V2 | built | schema `receipt-line.schema.js`, collection `receiptLines`; builds V4's three conversion operations, `reject()` (Phase 0 stub only) is gone |
 | ReceiptParser | «M» | `features/ocr/scanners/receipt/services/ReceiptParser.js` | V2 | built | `removeNonFoodLines` marks lines `foodLine: false` and returns only the food ones |
-| ReceiptController | «C» | `features/ocr/scanners/receipt/controllers/ReceiptController.js` | V4 | stub | changed in V4. Built (Phase 3 Part A): `captureReceipt`, `loadReceipts`, `openReceipt`. Part B: `editLine`, `removeLine`, `addMissedLine`, `proposeBestBefore`, `confirmReceipt` |
+| ReceiptController | «C» | `features/ocr/scanners/receipt/controllers/ReceiptController.js` | V4 | built | changed in V4. `showReceipt(receipt, scene)` takes a `scene` (not on V4). `removeLine` has no button on any screen (the prototype has none). Confirmed lines enter through `InventoryController.addItem`, so `entrySource` is `manual` (V4 candidate) |
 | ReceiptScanView | «V» | `features/ocr/scanners/receipt/views/ReceiptScanView.js` | V3 | built | changed in V3; extends ScanView; `showNoFoodFoundMessage` |
-| ReceiptReviewView | «V» | `features/ocr/scanners/receipt/views/ReceiptReviewView.js` | V2 | stub | Part A: a placeholder that shows the date and the item count (`showReceipt`); Part B builds the screen |
+| ReceiptReviewView | «V» | `features/ocr/scanners/receipt/views/ReceiptReviewView.js` | V2 | built | Receipt summary. `showReceipt` takes the controller's `scene` as a second argument (not on V4) |
 | ReceiptHistoryView | «V» | `features/ocr/scanners/receipt/views/ReceiptHistoryView.js` | V4 | built | new in V4; Old receipts |
-| NutritionLabelParser | «M» | `features/ocr/scanners/nutrition-label/services/NutritionLabelParser.js` | V3 | stub | new in V3 |
-| LabelScanController | «C» | `features/ocr/scanners/nutrition-label/controllers/LabelScanController.js` | V3 | stub | new in V3 |
-| LabelScanView | «V» | `features/ocr/scanners/nutrition-label/views/LabelScanView.js` | V3 | stub | new in V3; extends ScanView |
-| LabelReviewView | «V» | `features/ocr/scanners/nutrition-label/views/LabelReviewView.js` | V3 | stub | new in V3 |
+| NutritionLabelParser | «M» | `features/ocr/scanners/nutrition-label/services/NutritionLabelParser.js` | V3 | built | new in V3. `findMissingValues` names profile fields (`kcalPer100g` ...); `extractServingGrams` gives null when the label has none |
+| LabelScanController | «C» | `features/ocr/scanners/nutrition-label/controllers/LabelScanController.js` | V3 | stub | new in V3. Built (Phase 3): `captureLabel`, `editValues`. `confirmForItem` and `logScannedFood` are Phase 6 (Food macros, My Macros) |
+| LabelScanView | «V» | `features/ocr/scanners/nutrition-label/views/LabelScanView.js` | V3 | built | new in V3; extends ScanView; Scan label and Scan food. Nothing opens it until Phase 6 (`?start=scan-label`) |
+| LabelReviewView | «V» | `features/ocr/scanners/nutrition-label/views/LabelReviewView.js` | V3 | stub | new in V3. Phase 6: the values are shown inside Food macros and My Macros |
 
 ### Recipes master (`features/recipes/`)
 
@@ -192,7 +192,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `core/data/seed-helpers.js` | `inDays(n)`, `newId(prefix)` | working |
 | `core/data/tests/HardcodedDataSource.test.js` | Tests for HardcodedDataSource | working |
 | `core/data/tests/LocalRepository.test.js` | Tests for LocalRepository: the profile, the kitchen, places, and the one-line datapoint test | working |
-| `features/inventory/index.js` | Inventory public API: `routes`, `collections`, `kinds`, `FoodCard`, `placeCard`, `cookPicks` | working |
+| `features/inventory/index.js` | Inventory public API: `routes`, `collections`, `kinds`, `FoodCard`, `placeCard`, `cookPicks`, and for the receipt scanner `InventoryController`, `ExpiryEstimationService`, `FoodBatch`, `foodName`, `shortDay`, `fmtAmt` | working |
 | `features/inventory/core/kind-contract.js` | The kind contract and `check(kind)` | working |
 | `features/inventory/core/kinds.js` | Kinds registry: food, cookware | working |
 | `features/inventory/core/tests/kind-contract.test.js` | Tests for the kind contract | working |
@@ -247,9 +247,14 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/ocr/scanners/receipt/services/receipt-text.js` | Receipt texts: `fmtDate`, `itemsText`, `money` | working |
 | `features/ocr/scanners/receipt/tests/receipt-models.test.js` | Tests for the parser, matching on the samples, Receipt and ReceiptLine, the datapoint | working |
 | `features/ocr/scanners/receipt/tests/ReceiptController.test.js` | Tests for the three scan outcomes and the screens opening | working |
+| `features/ocr/scanners/receipt/tests/receipt-review.test.js` | Tests for proposed dates, the steppers, fixing, adding and removing lines, Confirm shop and its event | working |
+| `features/ocr/scanners/receipt/tests/receipt-review-screen.test.js` | Tests for the Receipt summary screen (need a page) | working |
 | `features/ocr/scanners/receipt/tests/receipt-screens.test.js` | Tests for the scan screen, camera, Old receipts and the scan's stack (need a page) | working |
 | `shared/catalogue/tests/FoodMatchingService.test.js` | Tests for FoodMatchingService | working |
-| `features/ocr/scanners/nutrition-label/scanner.js` | The nutrition label scanner | stub functions |
+| `features/ocr/scanners/nutrition-label/scanner.js` | The nutrition label scanner: `parse`, `mockSamples`, route `scan-label` | working |
+| `features/ocr/scanners/nutrition-label/data/mock-labels.js` | MOCK label samples: `LABEL_FOODS` (with assumed grams), the label printers, `labelSamples` | working (MOCK) |
+| `features/ocr/scanners/nutrition-label/tests/label.test.js` | Tests for the label parser, the mock label values and LabelScanController | working |
+| `features/ocr/scanners/nutrition-label/tests/label-screen.test.js` | Tests for Scan label on a page (need a page) | working |
 | `features/recipes/index.js` | Recipes public API: `routes`, `collections`, `sources` | working (empty) |
 | `features/recipes/core/source-contract.js` | The source contract and `check(source)` | working |
 | `features/recipes/core/sources.js` | Sources registry: database, AI generated, reel import | working |
@@ -266,7 +271,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/cooking/modes/headset/mode.js` | Headset mode (falls back to phone) | stub functions |
 | `features/shopping/index.js` | Shopping public API | working (empty) |
 | `features/expiry/index.js` | Expiry public API | working (empty) |
-| `features/macros/index.js` | Macros public API: `NutritionService` (routes and collections come in Phase 6) | working |
+| `features/macros/index.js` | Macros public API: `NutritionService`, `NutritionProfile` (routes and collections come in Phase 6) | working |
 | `features/macros/data/nutrition-sample.js` | Sample nutrition per 100 g for every seeded food | working |
 | `features/macros/services/nutrition-config.js` | Which nutrition source to use: `sample` | working |
 | `features/macros/services/nutrition-source-contract.js` | The nutrition source contract and `check(source)` | working |

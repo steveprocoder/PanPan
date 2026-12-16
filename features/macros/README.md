@@ -13,6 +13,7 @@ MacroValues, MacroGoal, MealLogEntry, NutritionLog, DailyMacroSummary, Nutrition
 ## Public API (`index.js`)
 
 - `NutritionService`: `forFood(item, grams)` gives a MacroEstimate (its other methods come in Phase 6)
+- `NutritionProfile`: the label scanner makes one from a nutrition label
 - `routes`: empty until Phase 6
 - `collections`: empty until Phase 6
 
@@ -26,7 +27,7 @@ NutritionDatabase asks one source, named in `services/nutrition-config.js`. Toda
 
 ## Events
 
-None yet. Phase 6 listens for `inventory:food-eaten` and `inventory:undone`.
+None yet. Phase 6 listens for `inventory:food-eaten` and `inventory:undone`, and for `ocr:label-read` (a nutrition label was scanned for a food or a packaged food).
 
 ## Mocks
 

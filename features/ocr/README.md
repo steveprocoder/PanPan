@@ -14,12 +14,14 @@ Scan Receipt (ReceiptScanView; the same screen in label or food mode is LabelSca
 | `scanners/receipt/` | Receipt, ReceiptLine, ReceiptParser «M» · ReceiptController «C» · ReceiptScanView, ReceiptReviewView, ReceiptHistoryView «V» |
 | `scanners/nutrition-label/` | NutritionLabelParser «M» · LabelScanController «C» · LabelScanView, LabelReviewView «V» |
 
+Imports from other features: `features/inventory/index.js` (`InventoryController`, `ExpiryEstimationService`, `FoodBatch`, `foodName`, `shortDay`, `fmtAmt`) and `features/macros/index.js` (`NutritionService`, `NutritionProfile`).
+
 Helpers in `core/`: `CameraCapture.js` (MOCK stand-in), `motion.js`, `views/scan-message.js`, `engines/engine-contract.js`, `engines/ocr-config.js`, `engines/MockEngine.js` (MOCK), `scanner-contract.js`, `scanners.js`.
 
 ## Public API (`index.js`)
 
 - `scanners`: the checked scanner plug-ins (`receipt`, `nutrition-label`)
-- `routes`: each scanner's routes: `scan-receipt`, `receipts`, `receipt` (`scan-label` comes in Part B)
+- `routes`: each scanner's routes: `scan-receipt`, `receipts`, `receipt` (params `{ receiptId }`), `scan-label` (params `{ mode: 'label' | 'food', itemId }`)
 - `collections`: each scanner's: `receipts`, `receiptLines`
 
 ## Collections owned
@@ -28,7 +30,14 @@ Helpers in `core/`: `CameraCapture.js` (MOCK stand-in), `motion.js`, `views/scan
 
 ## Events
 
-None emitted yet. Part B emits `ocr:receipt-confirmed` and `ocr:label-read`.
+On `core/event-bus.js`. Payloads carry ids and numbers only.
+
+| Event | Payload | When |
+|---|---|---|
+| `ocr:receipt-confirmed` | `{ receiptId, batchCount }` | Confirm shop has put the receipt's food in the kitchen and saved the receipt. Phase 4 clears the shopping list on it; Phase 5 uses it for "scan what the recipe needs" |
+| `ocr:label-read` | `{ mode, itemId, servingGrams, kcalPer100g, proteinPer100g, carbohydratePer100g, fatPer100g }` | a nutrition label was read (or its values corrected): `mode` is `label` or `food`, `itemId` the food scanned for (null in food mode), a value the label didn't give is null. Phase 6 (Food macros, My Macros) listens |
+
+It listens for nothing. It calls `inventory:changed` indirectly: every batch added by Confirm shop comes through `InventoryController.addItem`, which emits it.
 
 ## The engine switch
 
@@ -39,6 +48,7 @@ None emitted yet. Part B emits `ocr:receipt-confirmed` and `ocr:label-read`.
 ## Mocks
 
 - **The OCR engine:** `core/engines/MockEngine.js` plays back each scanner's `mockSamples` like the prototype's `shoot()`. It prints made-up receipt text (every third line garbled, a carrier bag added, £2.35 a line) and scores every picture 0.9, except `mock:blurry` (0.2).
+- **Nutrition labels:** `scanners/nutrition-label/data/mock-labels.js` prints a food's label as its sample values × 0.90 to 1.10 (a hash of its ids, as the prototype's `readLabel`), and plays four packaged foods in turn for Scan food. Their weights are assumed: the prototype gives none.
 - **The camera:** `core/CameraCapture.js` shows a "camera feed" placeholder and hands out made-up picture paths (`mock:receipt/<n>`). A real camera (getUserMedia over HTTPS, with a file upload as the fallback) is Yaksh's package.
 - Page address switches for trying the exits: `?camera=denied`, `?scan=blurry`, `?scan=nofood`.
 - Screens open with `?start=<route>` (for example `index.html?start=scan-receipt`) because nothing opens them yet.
@@ -57,4 +67,4 @@ Never put scanner-specific code in `core/`.
 
 ## Status
 
-Phase 3, Part A: OCRService, MockEngine, ScanView, ReceiptScanView, ReceiptHistoryView, Receipt, ReceiptLine and ReceiptParser are built, and ReceiptController can capture, load and open receipts. ReceiptReviewView is a placeholder and the nutrition label scanner is still a stub (Part B).
+Phase 3 is built: a mock scan makes a draft receipt you can review, fix, add to and confirm into the kitchen; Old receipts lists the past ones; the nutrition label scanner reads a label into a NutritionProfile and announces it. Still stubs: LabelScanController's `confirmForItem` and `logScannedFood`, and LabelReviewView, which belong to Food macros and My Macros (Phase 6).

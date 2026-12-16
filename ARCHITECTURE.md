@@ -309,6 +309,11 @@ Reading a picture goes through a seam like the nutrition one, inside `features/o
 - `MockEngine` (MOCK) reads the path `mock:<kind>/<rest>` that `CameraCapture` made and plays back that scanner's `mockSamples()`. `mock:blurry` scores 0.2, any other path 0.9. For receipts the lines to print come from `linesToPrint` in `scanners/receipt/data/mock-receipts.js`, the one place Phase 4 swaps in the shopping list.
 - Confidence comes from matching, not from the engine: `FoodMatchingService` scores each line 0 to 1, and a line under 0.75 is unsure (amber).
 - The mock can be steered from the page address: `?camera=denied`, `?scan=blurry`, `?scan=nofood`.
+- A scanner with more than one picture kind gets the kind as `text(rest, kind)`. The label scanner uses it: `mock:label/<itemId>` prints that food's label, `mock:food/<n>` plays four packaged foods in turn.
+
+### Receipts into the kitchen
+
+`ReceiptController.confirmReceipt` is the one place a scan reaches the inventory: each confirmed food line goes through `InventoryController.addItem` (imported from `features/inventory/index.js`), in the item's usual place on its proposed date. The proposals are `FoodBatch`es that are never saved (`prop-<lineId>`), held by the controller until Confirm shop. It then emits `ocr:receipt-confirmed` `{ receiptId, batchCount }`; the label scanner emits `ocr:label-read` (see `features/ocr/README.md`). Both carry ids and numbers only.
 
 ## 5. Plug-in contracts
 
