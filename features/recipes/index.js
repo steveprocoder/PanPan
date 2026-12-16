@@ -8,6 +8,9 @@ import { RecipeSuggestionView } from './core/views/RecipeSuggestionView.js';
 
 export { sources } from './core/sources.js';
 
+/** For cooking, which shows a recipe the way its page does: its first pictures, its whole time, an ingredient's picture and its amount */
+export { heroIcons, iconOf, ingredientAmount, timeText } from './core/services/recipe-text.js';
+
 /**
  * Screens (names: the prototype's keys, SCREEN-MAP.md). What Do I Cook?, Recipe ideas and Saved share one view; the params say which.
  * The Recipe page is opened with { recipeId }.

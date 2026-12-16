@@ -6,7 +6,7 @@ import { EMOJI } from '../../../design-system/icons/icons.js';
  * @property {string} id      short name, e.g. 'phone'
  * @property {string} icon    a PanPan.Emoji name (must be in design-system/icons/icons.js)
  * @property {string} route   the name of its cooking screen, e.g. 'cook-phone'
- * @property {(session: CookingSession) => void} start   start guiding this cooking session
+ * @property {(session: CookingSession) => void} start   start guiding this cooking session (it may return a promise, for when its screen is open)
  * @property {() => void} stop                          stop guiding
  * @property {string|null} fallback   the mode to use if this one fails ('phone'), or null
  */
