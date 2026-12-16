@@ -21,7 +21,7 @@ export async function loadsTheSeededProfileAsAUserProfile() {
   const repo = await repositoryWith(sharedCollections);
   const profile = await repo.loadUserProfile('user-1');
   assert(profile instanceof UserProfile, 'a UserProfile model');
-  equal(profile.expiryAlertDays, 2);
+  equal(profile.expiryAlertDays, 3, 'the default alert period on the diagram');
   equal(profile.macroTrackingEnabled, true);
   equal(await repo.loadUserProfile('user-404'), null, 'an unknown user is null');
 }
