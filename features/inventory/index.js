@@ -32,6 +32,9 @@ export { placeText } from './kinds/food/views/parts/kitchen-layout.js';
 export { amtText, useByText } from './kinds/food/services/food-text.js';
 export { OFF_DAYS } from './kinds/food/services/food-tiles.js';
 
+/** For recipes: which batches an ingredient draws on (poolFor). consumeForRecipe takes from the same ones */
+export { poolFor } from './kinds/food/services/recipe-pool.js';
+
 /** Screens: { name, view, controller, params, transition, keepBelow }, from every kind. */
 export const routes = kinds.flatMap((kind) => kind.routes);
 
