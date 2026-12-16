@@ -5,9 +5,12 @@ import { EMOJI } from '../../../design-system/icons/icons.js';
  * @typedef {Object} Source
  * @property {string} id     short name, e.g. 'database'
  * @property {string} icon   a PanPan.Emoji name (must be in design-system/icons/icons.js)
- * @property {() => boolean} isAvailable                 false when the source cannot be used right now
- * @property {(filter: RecipeFilter) => Recipe[]} listRecipes   the recipes this source offers for a filter
- * @property {(id: string) => Recipe} getRecipe         one recipe by its id
+ * @property {() => Promise<boolean>} isAvailable                        false when the source cannot be used right now
+ * @property {(filter: RecipeFilter) => Promise<Recipe[]>} listRecipes   the recipes this source offers that the filter matches, each with
+ *                                                                       its ingredients and steps
+ * @property {(id: string) => Promise<Recipe|null>} getRecipe            one recipe by its id, or null when the source doesn't have it
+ *
+ * All three are async, as every real source is (CLAUDE.md rule 6).
  */
 
 const FIELDS = {

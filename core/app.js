@@ -34,5 +34,5 @@ await router.go('home');
 // The other parameters go to the screen: ?start=scan-label&mode=food
 const start = query.get('start');
 if (start && router.has(start)) {
-  await router.go(start, Object.fromEntries([...query].filter(([name]) => !['start', 'device', 'camera', 'scan', 'notify'].includes(name))));
+  await router.go(start, Object.fromEntries([...query].filter(([name]) => !['start', 'device', 'camera', 'scan', 'notify', 'recipes'].includes(name))));
 }
