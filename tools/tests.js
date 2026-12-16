@@ -38,6 +38,8 @@ export default [
   '../features/shopping/tests/shopping-screens.test.js',
   '../features/expiry/tests/ExpiryController.test.js',
   '../features/expiry/tests/use-soon-screen.test.js',
+  '../features/settings/tests/SettingsController.test.js',
+  '../features/settings/tests/settings-screen.test.js',
   '../features/recipes/core/tests/source-contract.test.js',
   '../features/cooking/core/tests/mode-contract.test.js',
 ];

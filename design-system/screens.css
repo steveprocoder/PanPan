@@ -450,6 +450,27 @@
 .pp-exp-when.is-urgent { color: var(--tomato); }
 .pp-exp-when.is-soon { color: var(--amber-ink); }
 
+/* Settings: cards of settings, each with its name, what it does and its switch; a rule between them, and above what belongs to the one before */
+.pp-set-card { flex: none; padding: var(--space-4) var(--space-16) var(--space-6); }
+.pp-set-row { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-12) 0; }
+.pp-set-row + .pp-set-row, .pp-set-row + .pp-set-more { border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-set-row > .pp-icon-button { flex: none; }
+.pp-set-text { flex: 1; min-width: 0; }
+.pp-set-name { margin: 0; font-weight: 600; }
+.pp-set-more { padding-bottom: var(--space-8); }
+.pp-set-foot { text-align: center; }
+/* Settings: pairing a watch, and its face */
+.pp-set-alerts { display: flex; flex-direction: column; gap: var(--space-8); padding-top: var(--space-8); }
+.pp-set-alerts[hidden], .pp-set-pairing > [hidden] { display: none; }
+.pp-set-pairing, .pp-set-mocks { display: flex; align-items: center; gap: var(--space-8); }
+.pp-set-pair { flex: 1; min-width: 0; }
+.pp-set-watch { display: flex; justify-content: center; }
+.pp-set-watch:empty { display: none; }
+.pp-set-mocks { padding: var(--space-8) 0 var(--space-4); }
+/* Settings: the pop-up that asks before Reset demo, above its button */
+.pp-set-confirm { position: absolute; right: var(--space-10); top: -52px; z-index: 5; }
+.pp-set-reset-sign { padding: 0 var(--space-4) 0 var(--space-8); color: var(--brownie); font: var(--text-stepper); }
+
 /* Design system specimen page (rendered by design-system/specimen.html) ------------ */
 .pp-gallery { display: flex; flex-direction: column; gap: var(--space-24); max-width: 342px; margin: 0 auto; padding: var(--space-8) 0; }
 .pp-gallery.is-sheet { display: block; max-width: none; column-width: 342px; column-gap: var(--space-32); padding: 0; }

@@ -1,5 +1,20 @@
 /* SettingsController «C» · diagram V3 · feature: settings · status: stub */
 import { Controller } from '../../../core/base/Controller.js';
+import { repository } from '../../../core/data/LocalRepository.js';
+import { emit } from '../../../core/event-bus.js';
+import { makeNotifier } from '../../../shared/notifications/services/notifier-config.js';
+import { foodName, useByText } from '../../inventory/index.js';
+
+/** The one user until there are accounts (shared/user/data/userProfiles.seed.js) */
+const USER_ID = 'user-1';
+
+/** Changes load, alter and save the profile one after another, so two quick taps can't overwrite each other */
+let lastChange = Promise.resolve();
+function inTurn(change) {
+  const mine = lastChange.then(change);
+  lastChange = mine.catch(() => {});
+  return mine;
+}
 
 /**
  * Diagram: (new in V3)
@@ -7,40 +22,107 @@ import { Controller } from '../../../core/base/Controller.js';
  *   ───> UserProfile (association) manages
  *   - - > LocalRepository (dependency) loads and saves
  *   - - > HeadsetSyncService (dependency) pairs headset
+ *
+ * Every change is saved at once and emits 'settings:changed' { key }, the profile's field. core/app.js sets the motion from it, and the
+ * screens below Settings show it when they are back on top (resume).
+ * Built: everything but pairHeadset, so the status stays stub until Phase 7.
+ *
+ * The second argument of the view's showSettings and the third of showPairingStatus are not on V4 (a change for the team to agree):
+ *   showSettings(profile, { mock })               mock: the notification engine is the mock (the Mock badge)
+ *   showPairingStatus('watch', paired, face)      face: { icon, name, when }, what the paired watch shows
+ *
+ * new SettingsController()                          the app's repository and notification engine
+ * new SettingsController({ repository, engine })    others (tests)
  */
 export class SettingsController extends Controller {
-  /** +loadProfile() UserProfile */
-  loadProfile() {
-    throw new Error('Not built yet: SettingsController.loadProfile');
+  #repository;
+  #engine;
+
+  constructor({ repository: repo = repository, engine = makeNotifier() } = {}) {
+    super();
+    this.#repository = repo;
+    this.#engine = engine;
   }
 
-  /** +setExpiryAlertDays(int days) void */
-  setExpiryAlertDays(days) {
-    throw new Error('Not built yet: SettingsController.setExpiryAlertDays');
+  async enter() {
+    await this.loadProfile();
+  }
+
+  async resume() {
+    await this.loadProfile();
+  }
+
+  /** +loadProfile() UserProfile · the user's settings, shown when a screen is attached */
+  async loadProfile() {
+    const profile = await this.#repository.loadUserProfile(USER_ID);
+    this.view?.showSettings?.(profile, { mock: this.#engine.name === 'mock' });
+    this.view?.showAlertDaysPicker?.(profile.expiryAlertDays);
+    await this.#showWatch(profile);
+    return profile;
+  }
+
+  /** +setExpiryAlertDays(int days) void · 1 to 7 (anything else throws). Food newly within the period gets its alert when Home is back on top */
+  async setExpiryAlertDays(days) {
+    const profile = await this.#change('expiryAlertDays', (p) => p.setExpiryAlertDays(days));
+    this.view?.showAlertDaysPicker?.(profile.expiryAlertDays);
+    await this.#showWatch(profile);
   }
 
   /** +setNotifications(bool enabled) void */
-  setNotifications(enabled) {
-    throw new Error('Not built yet: SettingsController.setNotifications');
+  async setNotifications(enabled) {
+    await this.#change('notificationsEnabled', (profile) => profile.enableNotifications(enabled));
+    await this.loadProfile();
   }
 
-  /** +updatePreference(String key, bool value) void */
-  updatePreference(key, value) {
-    throw new Error('Not built yet: SettingsController.updatePreference');
+  /** +updatePreference(String key, bool value) void · reducedMotion, foodCardsEnabled, undoPromptEnabled or macroTrackingEnabled */
+  async updatePreference(key, value) {
+    await this.#change(key, (profile) => profile.updatePreference(key, value));
+    await this.loadProfile();
   }
 
-  /** +pairSmartwatch(String deviceId) bool */
-  pairSmartwatch(deviceId) {
-    throw new Error('Not built yet: SettingsController.pairSmartwatch');
+  /** +pairSmartwatch(String deviceId) bool · pairs a watch through the notification engine, or unpairs it with null. True when one is paired now */
+  async pairSmartwatch(deviceId) {
+    const found = deviceId ? await this.#engine.pair('watch', deviceId) : false;
+    let profile;
+    if (found || !deviceId) profile = await this.#change('smartwatchPaired', (p) => p.pairSmartwatch(deviceId));
+    else profile = await this.#repository.loadUserProfile(USER_ID); // it wasn't found: as it was
+    await this.#showWatch(profile);
+    return profile.smartwatchPaired;
   }
 
   /** +pairHeadset(String deviceId) bool */
-  pairHeadset(deviceId) {
+  async pairHeadset(deviceId) {
     throw new Error('Not built yet: SettingsController.pairHeadset');
   }
 
-  /** +resetData() void */
-  resetData() {
-    throw new Error('Not built yet: SettingsController.resetData');
+  /**
+   * +resetData() void · Reset demo: every collection goes back to its seed file. Emits 'settings:reset'; the view then opens the app again, so what is only
+   * kept for the session starts again too. It calls the data source itself, as core/app.js does at the start: V4's LocalRepository has no method for it.
+   */
+  async resetData() {
+    await inTurn(() => this.#repository.source.loadSeeds?.());
+    emit('settings:reset', {});
+  }
+
+  #change(key, change) {
+    return inTurn(async () => {
+      const profile = await this.#repository.loadUserProfile(USER_ID);
+      change(profile);
+      await this.#repository.saveUserProfile(profile);
+      emit('settings:changed', { key });
+      return profile;
+    });
+  }
+
+  /** The pairing button and, when a watch is paired, what its face shows: the food to use soonest */
+  async #showWatch(profile) {
+    if (!this.view) return;
+    const store = await this.#repository.loadInventory();
+    const [batch] = store?.getExpiring(profile.expiryAlertDays) ?? [];
+    const item = batch && store.catalogue.findItem(batch.itemId);
+    const family = item && store.catalogue.findFamily(item.familyId);
+    this.view.showPairingStatus?.('watch', profile.smartwatchPaired, batch
+      ? { icon: family.iconName, name: foodName(item, family), when: useByText(batch.daysUntilExpiry()) }
+      : { icon: 'done', name: 'All good', when: 'Nothing going off' });
   }
 }
