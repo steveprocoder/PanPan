@@ -53,6 +53,12 @@
 /* Home: the main buttons. HomeView sets --pp-home-btn-h from the phone's height; the label is a share of it */
 .pp-home-buttons { flex: none; display: flex; flex-direction: column; gap: var(--home-btn-gap); padding-bottom: var(--base-offset); }
 .pp-home-btn { flex: none; height: var(--pp-home-btn-h); margin: 0; gap: var(--space-12); font-size: calc(var(--pp-home-btn-h) * var(--home-btn-type)); }
+/* Home: the use-soon chip, tomato because food is going off, and the bubble by the logo while a shopping list is in progress */
+.pp-home-soon { border-color: var(--tomato); }
+.pp-home-soon .pp-badge { background: var(--tomato); }
+.pp-home-bubble { position: absolute; right: -34px; top: -4px; z-index: 2; transform-origin: 0 100%; animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
+@media (prefers-reduced-motion: reduce) { .pp-home-bubble { animation: none; } }
+[data-motion="reduced"] .pp-home-bubble { animation: none; }
 
 /* Kitchen: the striped wall, checked floor and skirting; KitchenScene sets heights and positions from the phone's size.
    The furniture is drawn 375px wide and stays centred */

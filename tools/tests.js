@@ -40,6 +40,8 @@ export default [
   '../features/expiry/tests/use-soon-screen.test.js',
   '../features/settings/tests/SettingsController.test.js',
   '../features/settings/tests/settings-screen.test.js',
+  '../features/home/tests/HomeController.test.js',
+  '../features/home/tests/home-screen.test.js',
   '../features/recipes/core/tests/source-contract.test.js',
   '../features/cooking/core/tests/mode-contract.test.js',
 ];

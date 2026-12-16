@@ -1,6 +1,7 @@
 /* HomeView «V» · diagram V4 · feature: home · status: stub */
 import { View } from '../../../core/base/View.js';
 import { h } from '../../../core/dom.js';
+import { on } from '../../../core/event-bus.js';
 import { router } from '../../../core/router.js';
 import { PanPan } from '../../../design-system/components/index.js';
 
@@ -10,11 +11,12 @@ import { PanPan } from '../../../design-system/components/index.js';
  *   ───> HomeController (association) loads the home summary
  *
  * The start screen, as the prototype's Home: the settings button, the logo and wordmark, the chip strip
- * (empty until Phases 4 to 7 fill it; .pp-home-strip:empty hides it) and the five main buttons.
- * Built: showNavigation. The other show...() methods come with their data (Phases 4 to 7).
+ * (.pp-home-strip:empty hides it when it has no chip), the bubble of the list in progress, and the five main buttons.
+ * Built: showNavigation, showExpiringItems and showActiveListIndicator. showMacroSummary comes in Phase 6, showImportShortcut in Phase 7.
  *
- * HomeController is a stub until Phase 4, so the home route has no controller yet. Navigation reads and changes no data,
- * so the view calls the router itself (CLAUDE.md rule 2); #macrosOn comes from HomeController once it reads the preferences.
+ * Navigation reads and changes no data, so the view calls the router itself (CLAUDE.md rule 2). While Home is on top it asks the
+ * controller for a new summary when the kitchen, the list or the settings change; otherwise the controller does that on the way back.
+ * The extra arguments of the show methods are explained in HomeController.
  */
 
 /** The logo, wherever the page that shows Home lives. */
@@ -37,10 +39,18 @@ const LOGO_PER_BTN = 1.5;         // the logo's height, in button heights
 const EMOJI_PER_BTN = 0.36;       // each button's icon, in button heights (the label's size is in screens.css)
 const PHONE_H = 844;              // if the phone's height can't be read
 
+const CHIP_ICONS = 3;             // the use-soon chip shows the first few foods, and how many there are
+const CHANGES = ['inventory:changed', 'shopping:changed', 'settings:changed'];
+
 export class HomeView extends View {
-  #macrosOn = true; // the prototype's default; hidden when tracking is off once HomeController is built
+  #macrosOn = true; // until the controller has read the preference
   #buttons = null;
   #logo = null;
+  #logoWrap = null;
+  #strip = null;
+  #useSoon = null;
+  #bubble = null;
+  #stops = [];
   #onResize = () => this.#size();
 
   render() {
@@ -50,22 +60,29 @@ export class HomeView extends View {
       h('button', { type: 'button', class: 'pp-icon-button pp-home-settings', 'aria-label': 'Settings', onClick: () => this.#open('settings') },
         PanPan.Emoji({ name: 'settings', size: 30, alt: '' })),
       h('div', { class: 'pp-home-top' },
-        h('div', { class: 'pp-home-logo-wrap' }, this.#logo),
+        this.#logoWrap = h('div', { class: 'pp-home-logo-wrap' }, this.#logo),
         h('div', { class: 'wordmark pp-home-wordmark' }, 'PanPan')),
-      h('div', { class: 'pp-home-strip' }),
+      this.#strip = h('div', { class: 'pp-home-strip' }),
       this.#buttons);
     this.showNavigation();
     window.addEventListener('resize', this.#onResize);
+    const refresh = () => { if (!router.current || router.current === 'home') this.controller?.refreshSummary(); };
+    this.#stops = CHANGES.map((name) => on(name, refresh));
     return this.el;
   }
 
   destroy() {
     window.removeEventListener('resize', this.#onResize);
+    for (const stop of this.#stops) stop();
+    this.#stops = [];
     super.destroy();
   }
 
-  /** +showNavigation() void · the main buttons, each opening its screen */
-  showNavigation() {
+  /** +showNavigation() void · the main buttons, each opening its screen. My Macros is there while macro tracking is on */
+  showNavigation({ macrosOn = this.#macrosOn } = {}) {
+    if (!this.el) return; // closed while the summary was loading
+    if (this.#buttons.childElementCount && macrosOn === this.#macrosOn) return; // as they are: a pressed or focused button stays itself
+    this.#macrosOn = macrosOn;
     const buttons = BUTTONS.filter((button) => this.#macrosOn || button.screen !== 'macros');
     this.#buttons.replaceChildren(...buttons.map((button) => PanPan.PrimaryButton({
       className: 'pp-home-btn',
@@ -75,14 +92,34 @@ export class HomeView extends View {
     this.#size();
   }
 
-  /** +showExpiringItems(List<FoodBatch> batches) void */
-  showExpiringItems(batches) {
-    throw new Error('Not built yet: HomeView.showExpiringItems');
+  /** +showExpiringItems(List<FoodBatch> batches) void · the chip with the first foods and how many; it opens Use soon. No chip when nothing goes off */
+  showExpiringItems(batches, { days, icons = [] } = {}) {
+    if (!this.el) return;
+    if (!batches.length) {
+      this.#useSoon?.remove();
+      this.#useSoon = null;
+      return;
+    }
+    if (!this.#useSoon) this.#strip.append(this.#useSoon = h('button', { type: 'button', class: 'pp-chip pp-home-chip pp-home-soon', onClick: () => this.#open('expiring') }));
+    const count = batches.length;
+    this.#useSoon.setAttribute('aria-label', `${count} ${count === 1 ? 'food goes' : 'foods go'} off within ${days} ${days === 1 ? 'day' : 'days'}`);
+    this.#useSoon.replaceChildren(...icons.slice(0, CHIP_ICONS).map((name) => PanPan.Emoji({ name, size: 22, alt: '' })), h('span', { class: 'pp-badge' }, String(count)));
   }
 
-  /** +showActiveListIndicator(int count) void */
+  /** +showActiveListIndicator(int count) void · the bubble by the logo: a list is in progress, with count left to buy. null: no list, no bubble */
   showActiveListIndicator(count) {
-    throw new Error('Not built yet: HomeView.showActiveListIndicator');
+    if (!this.el) return;
+    if (count === null) {
+      this.#bubble?.remove();
+      this.#bubble = null;
+      return;
+    }
+    if (!this.#bubble) {
+      this.#bubble = h('button', { type: 'button', class: 'pp-list-bubble pp-home-bubble', onClick: () => this.#open('list') },
+        PanPan.Emoji({ name: 'list', size: 28, alt: '' }), h('span', { class: 'pp-dot', 'aria-hidden': true }));
+      this.#logoWrap.append(this.#bubble);
+    }
+    this.#bubble.setAttribute('aria-label', `Shopping list in progress, ${count} left to buy`);
   }
 
   /** +showMacroSummary(DailyMacroSummary summary) void */
