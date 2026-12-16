@@ -357,6 +357,49 @@
 .pp-ideas-kit { align-self: flex-start; border-style: dashed; border-color: var(--tomato); }
 .pp-ideas-kit-mark { color: var(--tomato); font-weight: 600; }
 
+/* Recipe: the heart, which beats when it is turned on */
+.pp-recipe-heart { flex: none; margin-bottom: var(--base-offset); }
+.pp-recipe-heart > span { display: grid; place-items: center; }
+.pp-recipe-heart.is-new > span { animation: pp-beat var(--duration-move) ease both; }
+/* Recipe: the first card: pictures, chips (time, how many people, what is ready), and the cookware, dashed and faded until you own it */
+.pp-recipe-top { display: flex; flex-direction: column; align-items: center; gap: var(--space-10); padding: var(--space-12); }
+.pp-recipe-chips { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-6); }
+.pp-recipe-chips:empty { display: none; }
+.pp-recipe-serves { padding: 1px var(--space-2) 1px var(--space-10); }
+.pp-recipe-ready.is-all { background: var(--mint); }
+.pp-recipe-kit { padding-left: var(--space-4); }
+.pp-recipe-kit.is-missing { background: var(--beige); border-style: dashed; opacity: .6; }
+/* Recipe: too many people for what you have, with a way back to the most there is enough for */
+.pp-recipe-warn { display: flex; align-items: center; gap: var(--space-8); width: 100%; padding: var(--space-6) var(--space-6) var(--space-6) var(--space-12); background: var(--milk); border: var(--border-small) solid var(--tomato); border-radius: var(--radius-14); animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
+.pp-recipe-warn:empty { display: none; }
+.pp-recipe-warn > .pp-pill-button { flex: none; }
+.pp-recipe-warn-text { flex: 1; min-width: 0; color: var(--tomato); font-weight: 600; }
+/* Recipe: the ingredients card, with the shopping list bubble beside its heading */
+.pp-ing-card { padding: var(--space-12) var(--space-12) var(--space-4); }
+.pp-ing-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); min-height: 46px; margin-bottom: var(--space-4); }
+.pp-ing-head > h2 { margin: 0; }
+.pp-ing-bubble { flex: none; margin-bottom: var(--space-4); transform-origin: 100% 100%; animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
+/* Recipe: a row for each ingredient: its tile, name and "use soon", how much and where, then Need or the box to tick when it is prepared (its tap area is bigger than it looks) */
+.pp-ing-list { margin: 0; padding: 0; list-style: none; }
+.pp-ing-row { display: flex; align-items: center; gap: var(--space-10); padding: var(--space-6) 0; border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-ing-text { flex: 1; min-width: 0; }
+.pp-ing-name { display: flex; align-items: center; gap: var(--space-6); min-width: 0; }
+.pp-ing-soon { flex: none; padding: 0 var(--space-6); background: var(--tomato); border-radius: var(--radius-pill); color: var(--milk); }
+.pp-ing-amount { color: var(--brownie); font-weight: 600; }
+.pp-ing-where { color: var(--coffee); }
+.pp-ing-where.is-missing { color: var(--tomato); }
+.pp-ing-where.is-short { color: var(--amber-ink); }
+.pp-ing-need { flex: none; padding: 1px var(--space-8) 1px var(--space-4); border-style: dashed; }
+.pp-ing-tick { position: relative; flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; background: var(--milk); border: var(--outline); border-radius: var(--radius-small); box-shadow: var(--shadow-tiny); cursor: pointer; }
+.pp-ing-tick::after { content: ""; position: absolute; inset: -8px; }
+.pp-ing-tick[aria-checked="true"] { background: var(--mint); }
+.pp-ing-actions { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-10) 0; border-top: var(--border-divider) solid var(--beige-pressed); }
+/* Recipe: Add missing and Cook anyway, side by side with room for their words */
+.pp-ing-half { gap: var(--space-6); padding-left: var(--space-8); padding-right: var(--space-8); font: var(--text-button-small); }
+/* Recipe: nothing beats or pops when motion is reduced */
+@media (prefers-reduced-motion: reduce) { .pp-recipe-heart.is-new > span, .pp-recipe-warn, .pp-ing-bubble { animation: none; } }
+[data-motion="reduced"] .pp-recipe-heart.is-new > span, [data-motion="reduced"] .pp-recipe-warn, [data-motion="reduced"] .pp-ing-bubble { animation: none; }
+
 /* Saved recipes: how to keep a recipe, while there are none */
 .pp-saved-hint { max-width: 240px; }
 
@@ -477,7 +520,6 @@
 .pp-exp-head > h2 { margin: 0; }
 .pp-exp-food, .pp-exp-empty { display: flex; align-items: center; gap: var(--space-8); }
 .pp-exp-empty { padding: var(--space-8) 0; }
-.pp-exp-tile { width: 42px; height: 42px; }
 .pp-exp-names { flex: 1; min-width: 0; }
 .pp-exp-when { color: var(--coffee); font-weight: 600; }
 .pp-exp-when.is-urgent { color: var(--tomato); }

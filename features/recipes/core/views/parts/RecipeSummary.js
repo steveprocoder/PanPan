@@ -1,0 +1,70 @@
+/* Helper, not on class diagram · the first card on the Recipe page: its pictures, the time, how many people, what is ready, the warning when there isn't enough, and the cookware */
+import { h } from '../../../../../core/dom.js';
+import { PanPan } from '../../../../../design-system/components/index.js';
+
+/**
+ * RecipeSummary({ onServings }) → { el, setServings(servings), recipe(scene), availability(match, servings), cookware(items) }
+ *   onServings(servings)   −, + or "Make it N"
+ * The scene is RecipeController's (recipePage in core/services/recipe-scenes.js). The stepper stays the same buttons, so it keeps its focus.
+ */
+export function RecipeSummary({ onServings }) {
+  let scene = null;
+  let servings = 0;
+  const hero = h('div', { class: 'pp-hero-icons', 'aria-hidden': true });
+  const time = h('span', { class: 'pp-chip' });
+  const step = (label, sign, by) => h('button', { type: 'button', class: 'pp-step-btn', 'aria-label': label, onClick: () => onServings(servings + by) }, sign);
+  const fewer = step('One person fewer', '−', -1);
+  const more = step('One person more', '+', 1);
+  const people = h('span', { class: 'pp-step-val caption', 'aria-live': 'polite' });
+  const ready = h('span', { class: 'pp-chip pp-recipe-ready' });
+  const warning = h('span', { class: 'caption pp-recipe-warn-text' });
+  const fit = h('button', { type: 'button', class: 'pp-pill-button' });
+  const warn = h('div', { class: 'pp-recipe-warn', role: 'status' });
+  const kit = h('div', { class: 'pp-recipe-chips' });
+  let most = 0;
+  fit.addEventListener('click', () => onServings(most));
+  const el = h('section', { class: 'pp-card pp-recipe-top' },
+    h('div', { class: 'pp-shine-line' }), hero,
+    h('div', { class: 'pp-recipe-chips' }, time,
+      h('span', { class: 'pp-chip pp-qty pp-recipe-serves', role: 'group', 'aria-label': 'How many people' }, h('span', { class: 'caption' }, 'Serves'), fewer, people, more),
+      ready),
+    warn, kit);
+
+  function setServings(next) {
+    servings = next;
+    people.textContent = servings;
+    fewer.disabled = servings <= scene.minServings;
+    more.disabled = servings >= scene.maxServings;
+  }
+
+  return {
+    el,
+    setServings,
+    recipe(next) {
+      scene = next;
+      hero.replaceChildren(...scene.hero.map((name) => PanPan.Emoji({ name, size: 44, alt: '' })));
+      time.textContent = `⏱ ${scene.time}`;
+      setServings(scene.servings);
+    },
+    availability(match) {
+      const all = match.isFullyAvailable();
+      ready.textContent = all ? 'Got everything' : `${scene.ready} of ${scene.total} ready`;
+      ready.classList.toggle('is-all', all);
+      most = match.maxServings;
+      if (!(most >= 1 && match.requestedServings > most)) {
+        warn.replaceChildren();
+        return;
+      }
+      warning.textContent = `Only enough for ${most} ${most === 1 ? 'person' : 'people'}`;
+      fit.textContent = `Make it ${most}`;
+      if (!warn.childElementCount) warn.append(warning, fit); // already there: it doesn't pop in again
+    },
+    cookware(items) {
+      kit.replaceChildren(...items.map(({ cookwareId, owned }) => {
+        const { icon, label } = scene.cookware[cookwareId];
+        const chip = { class: ['pp-chip pp-recipe-kit', !owned && 'is-missing'], ...(owned ? {} : { role: 'img', 'aria-label': `${label}, you don’t have it` }) };
+        return h('span', chip, PanPan.Emoji({ name: icon, size: 22, alt: '' }), label);
+      }));
+    },
+  };
+}

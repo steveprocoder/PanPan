@@ -325,6 +325,9 @@
 
   /* Shopping */
   --opacity-locked: 0.45;                            /* Shopping Day's picks while a list is already made: there, but not to be changed */
+
+  /* Recipes and cooking */
+  --text-button-small: 600 17px/22px var(--font-fredoka);   /* two longer button labels side by side (Recipe) */
 }
 
 
@@ -990,6 +993,10 @@
 .pp-recipe-list { display: flex; flex-direction: column; gap: var(--gap-stack); }
 .pp-recipe-spot { position: relative; display: flex; flex-direction: column; gap: var(--space-4); }
 .pp-recipe-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-8); padding: var(--space-16) 0; text-align: center; }
+/* 7.30 A row of big food pictures at the top of a recipe (Recipe, How to cook) */
+.pp-hero-icons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); }
+/* 7.31 A food tile in a row of text, 42px (Use soon, Recipe; moved here from screens.css when the second screen used it) */
+.pp-exp-tile { width: 42px; height: 42px; }
 
 
 /* 8. MOTION ------------------------------------------------------------------- */

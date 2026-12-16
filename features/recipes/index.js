@@ -3,15 +3,20 @@ import { RecipeController } from './core/controllers/RecipeController.js';
 import { Recipe } from './core/models/Recipe.js';
 import { RecipeIngredient } from './core/models/RecipeIngredient.js';
 import { RecipeStep } from './core/models/RecipeStep.js';
+import { RecipeDetailView } from './core/views/RecipeDetailView.js';
 import { RecipeSuggestionView } from './core/views/RecipeSuggestionView.js';
 
 export { sources } from './core/sources.js';
 
-/** Screens: What Do I Cook?, Recipe ideas and Saved share one view; the params say which (names: the prototype's keys, SCREEN-MAP.md) */
+/**
+ * Screens (names: the prototype's keys, SCREEN-MAP.md). What Do I Cook?, Recipe ideas and Saved share one view; the params say which.
+ * The Recipe page is opened with { recipeId }.
+ */
 export const routes = [
   { name: 'cook', view: RecipeSuggestionView, controller: RecipeController, params: { screen: 'pick' } },
   { name: 'recipes', view: RecipeSuggestionView, controller: RecipeController, params: { screen: 'ideas' } },
   { name: 'saved', view: RecipeSuggestionView, controller: RecipeController, params: { screen: 'saved' } },
+  { name: 'recipe', view: RecipeDetailView, controller: RecipeController },
 ];
 
 /**
