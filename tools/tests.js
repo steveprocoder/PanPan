@@ -24,7 +24,11 @@ export default [
   '../features/ocr/core/tests/ocr-engine.test.js',
   '../features/ocr/scanners/receipt/tests/receipt-models.test.js',
   '../features/ocr/scanners/receipt/tests/ReceiptController.test.js',
+  '../features/ocr/scanners/receipt/tests/receipt-review.test.js',
   '../features/ocr/scanners/receipt/tests/receipt-screens.test.js',
+  '../features/ocr/scanners/receipt/tests/receipt-review-screen.test.js',
+  '../features/ocr/scanners/nutrition-label/tests/label.test.js',
+  '../features/ocr/scanners/nutrition-label/tests/label-screen.test.js',
   '../features/recipes/core/tests/source-contract.test.js',
   '../features/cooking/core/tests/mode-contract.test.js',
 ];
