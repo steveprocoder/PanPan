@@ -13,23 +13,29 @@ import { UserProfileSchema } from '../schema/user-profile.schema.js';
 /** The preference flags updatePreference may set (diagram V3). */
 const PREFERENCES = ['reducedMotion', 'foodCardsEnabled', 'undoPromptEnabled', 'macroTrackingEnabled'];
 
+/** The longest alert period (the prototype's stepper) */
+export const MAX_ALERT_DAYS = 7;
+
 export class UserProfile extends Model {
   static schema = UserProfileSchema;
   static collection = 'userProfiles';
 
-  /** +setExpiryAlertDays(int days) void */
+  /** +setExpiryAlertDays(int days) void · 1 to 7 (Settings' stepper) */
   setExpiryAlertDays(days) {
-    throw new Error('Not built yet: UserProfile.setExpiryAlertDays');
+    if (!Number.isInteger(days) || days < 1 || days > MAX_ALERT_DAYS) throw new Error(`The alert period is 1 to ${MAX_ALERT_DAYS} days`);
+    this.expiryAlertDays = days;
   }
 
   /** +enableNotifications(bool enabled) void */
   enableNotifications(enabled) {
-    throw new Error('Not built yet: UserProfile.enableNotifications');
+    if (typeof enabled !== 'boolean') throw new Error('Notifications are on (true) or off (false)');
+    this.notificationsEnabled = enabled;
   }
 
-  /** +pairSmartwatch(String deviceId) bool */
+  /** +pairSmartwatch(String deviceId) bool · true when a watch is paired now; null unpairs it (V4 has no operation for that). Only whether one is paired is kept */
   pairSmartwatch(deviceId) {
-    throw new Error('Not built yet: UserProfile.pairSmartwatch');
+    this.smartwatchPaired = Boolean(deviceId);
+    return this.smartwatchPaired;
   }
 
   /** +pairHeadset(String deviceId) bool */
