@@ -37,6 +37,7 @@ export default [
   '../features/shopping/tests/list-listener.test.js',
   '../features/shopping/tests/shopping-screens.test.js',
   '../features/expiry/tests/ExpiryController.test.js',
+  '../features/expiry/tests/use-soon-screen.test.js',
   '../features/recipes/core/tests/source-contract.test.js',
   '../features/cooking/core/tests/mode-contract.test.js',
 ];

@@ -176,6 +176,8 @@ export class ExpiryController extends Controller {
       message: this.#message,
       undo: () => this.#undo(),
     });
+    for (const batch of batches) this.view.showItemActions?.(batch);
+    this.view.showFindRecipeAction?.();
   }
 
   #row(batch, catalogue, places) {
