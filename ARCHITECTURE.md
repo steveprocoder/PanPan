@@ -65,7 +65,7 @@ panpan/
 │  └─ specimen.html            renders every component, to compare with the prototype by eye
 │
 ├─ core/                       the framework. No PanPan feature logic in here.
-│  ├─ app.js                   boots the app: loads features, data, then the Home screen
+│  ├─ app.js                   boots the app: the notification banner, features, data, data-motion, then the Home screen
 │  ├─ feature-registry.js      one line per feature; merges every collection (the only core file that imports features)
 │  ├─ router.js                screen stack, async go(name, params) and back(), card-shuffle transitions
 │  ├─ event-bus.js             emit / on / off, events named 'feature:thing-happened'
@@ -85,7 +85,9 @@ panpan/
 │  │                 services: FoodCatalogue, UnitConversionService, FoodMatchingService
 │  │                 data: foodFamilies.seed.js, foodItems.seed.js
 │  ├─ user/          models: UserProfile   data: userProfiles.seed.js
-│  └─ notifications/ services: NotificationService   (MOCK)
+│  └─ notifications/ services: NotificationService
+│                    (+ notifier-contract.js, notifier-config.js, MockNotifier.js; MockNotifier is MOCK)
+│                    views: banner.js
 │
 ├─ features/
 │  ├─ _template/                  copy to start a new feature
@@ -162,10 +164,12 @@ panpan/
 │  │
 │  ├─ shopping/   models: ShoppingList, ShoppingListEntry, ReplenishmentSuggestion
 │  │              controllers: ShoppingListController
-│  │              views: ShoppingListView
+│  │              views: ShoppingListView   (+ parts/)
+│  │              services (helpers): current-list, entries, suggestions, list-listener, list-undo
 │  ├─ expiry/     models: ExpiryAlert
 │  │              controllers: ExpiryController
-│  │              views: ExpiryAlertView
+│  │              views: ExpiryAlertView   (+ parts/)
+│  │              services (helpers): expiry-session, alert-text
 │  ├─ macros/     models: MacroValues, MacroGoal, MealLogEntry, NutritionLog,
 │  │                      DailyMacroSummary, NutritionProfile, MacroEstimate
 │  │              services: NutritionService, NutritionDatabase
@@ -177,6 +181,7 @@ panpan/
 │  │              views: HomeView
 │  ├─ settings/   controllers: SettingsController
 │  │              views: SettingsView
+│  │              data: mocks.js (what Settings lists as mocked)
 │  └─ intro/      controllers: IntroController
 │                 views: IntroView
 │
@@ -204,12 +209,14 @@ View  ──user action──>  Controller  ──calls──>  Models and servi
 - **Models** hold data and rules (`FoodBatch.daysUntilExpiry()`). They never touch the page or the repository.
 - **Services** are logic with no state of their own (`UnitConversionService`, `RecipeRankingService`).
 - **Events.** When data changes, the controller emits on `core/event-bus.js` (`'inventory:changed'`), so other open views can refresh. Events never carry DOM.
+- **Following other features' events.** A feature that must hear events with none of its screens open exports `start()` from its `index.js`. `core/app.js` calls it once for every feature that has one, after the seeds load (the shopping list follows the kitchen and Confirm shop this way). It isn't started by importing the file, so tests decide when it listens.
+- **Motion.** Settings' Animations is `UserProfile.reducedMotion`. `core/app.js` sets `data-motion="reduced"` on `.pp-phone` from it at the start and on `settings:changed`; the router, the CSS and every motion helper follow that.
 - **Routing.** Each feature's `index.js` exports `routes`: `[{ name: 'kitchen', view: KitchenView, controller: InventoryController }]`. Route names are the prototype's screen keys (SCREEN-MAP.md). `router.go('kitchen', params)` and `router.back()` are async and move between screens with the card-shuffle transition from the prototype (the `.is-card-*` classes in `panpan.css` section 8). `go()` awaits the controller's `enter(params)` before the shuffle starts. Taps are ignored while a screen changes, and there is no shuffle when motion is reduced. A route with `transition: 'none'` skips it (the kitchen to fridge zoom). Two more route options and one hook:
   - `params` are given to every visit, under the ones passed to `go()`. The `kitchen`, `fridge` and `cupboard` routes share KitchenView and InventoryController, each with its own `{ place }`.
   - `keepBelow: true` leaves the screen below in the page, behind this one and `inert`. The fridge and cupboard are see-through, so the kitchen shows behind them. The router takes it away again as soon as the screen on top doesn't keep it.
   - After `back()`, the router calls `resume()` on the controller of the screen that is on top again, so it can show what changed.
   - `go(name, params, { replace, below })`: `replace: true` takes the current screen off the stack, so Back doesn't return to it (the router closes it after the shuffle; a scan screen stops its camera there). `below: [{ name, params }]` puts screens under the new one, bottom first, each entered as usual. One shuffle runs. A receipt scan uses both: `[home, scan-receipt]` becomes `[home, receipts, receipt]`, so Back from the new receipt lands on Old receipts (which gets `resume()`), and Back again on Home.
-  - `index.html?start=<route>` opens that route on top of Home at start-up (the prototype's `startScreen`), for screens nothing opens yet. The other query parameters go to the screen as its params (`?start=scan-label&mode=food`).
+  - `index.html?start=<route>` opens that route on top of Home at start-up (the prototype's `startScreen`), for screens nothing opens yet. The router takes only its own screens (`.pp-door`) off the phone, so the notification banner, which is also in `.pp-phone`, stays while screens change. The other query parameters go to the screen as its params (`?start=scan-label&mode=food`).
 - **Navigation alone.** A view may call `router.go()` and `router.back()` itself when the step reads and changes no data (CLAUDE.md rule 2).
 
 ### Imports (enforced by tools/design-check.html)
@@ -306,10 +313,19 @@ Reading a picture goes through a seam like the nutrition one, inside `features/o
 - `OCRService` reads through the one engine named in `ocr-config.js` (`OCR_ENGINE = 'mock'`). `engineName` is the engine's `name`; `isReadable(quality)` is `quality >= MIN_READABLE_QUALITY` (0.5).
 - An engine follows `engine-contract.js`: `name`, `async readText(imagePath) → String` (plain text, one printed line per line, reading order) and `async imageQuality(imagePath) → 0..1`. `check(engine)` throws if one is missing.
 - A real engine is a new file beside `MockEngine.js`, one line in `ENGINES` in `ocr-config.js`, and `OCR_ENGINE` changed. Nothing in the scanners changes.
-- `MockEngine` (MOCK) reads the path `mock:<kind>/<rest>` that `CameraCapture` made and plays back that scanner's `mockSamples()`. `mock:blurry` scores 0.2, any other path 0.9. For receipts the lines to print come from `linesToPrint` in `scanners/receipt/data/mock-receipts.js`, the one place Phase 4 swaps in the shopping list.
+- `MockEngine` (MOCK) reads the path `mock:<kind>/<rest>` that `CameraCapture` made and plays back that scanner's `mockSamples()`. `mock:blurry` scores 0.2, any other path 0.9. For receipts the lines to print come from `linesToPrint` in `scanners/receipt/data/mock-receipts.js`, which `scanners/receipt/data/list-lines.js` fills with the shopping list. It is read through LocalRepository on every reading, so OCR imports nothing from shopping and never prints an old list.
 - Confidence comes from matching, not from the engine: `FoodMatchingService` scores each line 0 to 1, and a line under 0.75 is unsure (amber).
 - The mock can be steered from the page address: `?camera=denied`, `?scan=blurry`, `?scan=nofood`.
 - A scanner with more than one picture kind gets the kind as `text(rest, kind)`. The label scanner uses it: `mock:label/<itemId>` prints that food's label, `mock:food/<n>` plays four packaged foods in turn.
+
+### Notifications
+
+Alerts go through a seam like the OCR engine's, in `shared/notifications/` (its README has the details).
+
+- `NotificationService` checks the user's settings and sends through the one engine named in `notifier-config.js` (`NOTIFIER = 'mock'`). It is a model, so the controller that makes it hands it the profile: `new NotificationService({ profile })`.
+- An engine follows `notifier-contract.js`: `name`, `async notify({ kind, icon, title, text }) → bool` and `async pair(deviceType, deviceId) → bool`. A real engine is a new file beside `MockNotifier.js`, one line in `ENGINES`, and `NOTIFIER` changed.
+- `MockNotifier` (MOCK) emits `notification:shown` with plain strings. The banner (`views/banner.js`), which `core/app.js` mounts once on the phone, draws it over any screen for 4 seconds. `?notify=fail` makes every notification fail.
+- `ExpiryController.checkInventory` sends the use-soon alert, and Home asks for it as it opens. If it can't be delivered, Home's chip still shows the food.
 
 ### Receipts into the kitchen
 

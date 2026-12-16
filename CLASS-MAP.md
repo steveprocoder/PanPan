@@ -12,7 +12,7 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| LocalRepository | «M» | `core/data/LocalRepository.js` | V4 | stub | changed in V3 and V4; async. Built: `loadUserProfile`, `saveUserProfile` (Phase 1); `loadInventory`, `saveInventory`, `saveTransaction`, and `loadCatalogue`, `loadStorageLocations`, `saveStorageLocation` (Phase 2). Private helpers: `#registry()`, `#modelOf(collection)`, `#load(collection, id)`, `#list(collection)`, `#check(collection, model)`, `#save(collection, model)`. Exports the app's one instance, `repository` |
+| LocalRepository | «M» | `core/data/LocalRepository.js` | V4 | stub | changed in V3 and V4; async. Built: `loadUserProfile`, `saveUserProfile` (Phase 1); `loadInventory`, `saveInventory`, `saveTransaction`, and `loadCatalogue`, `loadStorageLocations`, `saveStorageLocation` (Phase 2); `loadReceipts`, `saveReceipt` (Phase 3); `loadShoppingList`, `saveShoppingList` (Phase 4). Private helpers: `#registry()`, `#modelOf(collection)`, `#load(collection, id)`, `#list(collection)`, `#check(collection, model)`, `#save(collection, model)`. Exports the app's one instance, `repository` |
 | DataSource | «M» | `core/data/DataSource.js` | V4 | built | «interface»; new in V3, changed in V4; async. Its methods throw "DataSource is an interface" |
 | HardcodedDataSource | «M» | `core/data/sources/HardcodedDataSource.js` | V3 | built | new in V3; implements DataSource; async. Seeds from the collection registry; copies records in and out |
 | LocalStorageDataSource | «M» | `core/data/sources/LocalStorageDataSource.js` | V4 | stub | new in V4; implements DataSource; async. Keeps data between visits. Not scheduled; `config.js` still uses HardcodedDataSource |
@@ -26,8 +26,8 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | FoodCatalogue | «M» | `shared/catalogue/services/FoodCatalogue.js` | V2 | built | built by `LocalRepository.loadCatalogue()`; `search` is the prototype's `suggestFoods` (no meal prep, no item twice) |
 | UnitConversionService | «M» | `shared/catalogue/services/UnitConversionService.js` | V2 | built |  |
 | FoodMatchingService | «M» | `shared/catalogue/services/FoodMatchingService.js` | V2 | built | Phase 3; learned corrections last the session only (saving them needs a collection: V4 candidate) |
-| UserProfile | «M» | `shared/user/models/UserProfile.js` | V4 | stub | changed in V3 and V4; schema `user-profile.schema.js`, collection `userProfiles` (seed `shared/user/data/userProfiles.seed.js`). Built: `updatePreference` (Phase 1) |
-| NotificationService | «M» | `shared/notifications/services/NotificationService.js` | V2 | stub | MOCK when built |
+| UserProfile | «M» | `shared/user/models/UserProfile.js` | V4 | stub | changed in V3 and V4; schema `user-profile.schema.js`, collection `userProfiles` (seed `shared/user/data/userProfiles.seed.js`). Built: `updatePreference` (Phase 1), `setExpiryAlertDays`, `enableNotifications`, `pairSmartwatch` (Phase 4). `pairHeadset` comes in Phase 7 |
+| NotificationService | «M» | `shared/notifications/services/NotificationService.js` | V2 | stub | async; sends through the engine `notifier-config.js` names (MockNotifier, MOCK). Built: `sendPhoneAlert`, `sendSmartwatchAlert`, `recordFailure` (Phase 4). `sendTimerAlert` comes in Phase 5. Made with the profile: `new NotificationService({ profile })` |
 
 ### Inventory master (`features/inventory/`)
 
@@ -108,19 +108,19 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| ShoppingList | «M» | `features/shopping/models/ShoppingList.js` | V2 | stub | schema `shopping-list.schema.js`, collection `shoppingLists` |
-| ShoppingListEntry | «M» | `features/shopping/models/ShoppingListEntry.js` | V2 | stub | schema `shopping-list-entry.schema.js`, collection `shoppingListEntries` |
-| ReplenishmentSuggestion | «M» | `features/shopping/models/ReplenishmentSuggestion.js` | V2 | stub | schema `replenishment-suggestion.schema.js`, collection `replenishmentSuggestions` |
-| ShoppingListController | «C» | `features/shopping/controllers/ShoppingListController.js` | V2 | stub |  |
-| ShoppingListView | «V» | `features/shopping/views/ShoppingListView.js` | V2 | stub |  |
+| ShoppingList | «M» | `features/shopping/models/ShoppingList.js` | V2 | built | schema `shopping-list.schema.js`, collection `shoppingLists` (seed `features/shopping/data/shoppingLists.seed.js`). Its entries are held in memory (`entries`) |
+| ShoppingListEntry | «M» | `features/shopping/models/ShoppingListEntry.js` | V2 | built | schema `shopping-list-entry.schema.js`, collection `shoppingListEntries` (seed `features/shopping/data/shoppingListEntries.seed.js`). Its food is held in memory (`item`) |
+| ReplenishmentSuggestion | «M» | `features/shopping/models/ReplenishmentSuggestion.js` | V2 | built | schema `replenishment-suggestion.schema.js`. Worked out each time, never saved: V4's LocalRepository has no method for it |
+| ShoppingListController | «C» | `features/shopping/controllers/ShoppingListController.js` | V2 | stub | built (Phase 4): everything but `addMissingIngredients` (Phase 5). Making, taking off and deleting use `enter({ make })` and `editEntry` with 0 packs |
+| ShoppingListView | «V» | `features/shopping/views/ShoppingListView.js` | V2 | built | Shopping Day (`shopping`) and My List (`list`), drawn with `views/parts/` |
 
 ### Expiry (`features/expiry/`)
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| ExpiryAlert | «M» | `features/expiry/models/ExpiryAlert.js` | V2 | stub | schema `expiry-alert.schema.js`, collection `expiryAlerts` |
-| ExpiryController | «C» | `features/expiry/controllers/ExpiryController.js` | V2 | stub |  |
-| ExpiryAlertView | «V» | `features/expiry/views/ExpiryAlertView.js` | V2 | stub |  |
+| ExpiryAlert | «M» | `features/expiry/models/ExpiryAlert.js` | V2 | built | schema `expiry-alert.schema.js`. Kept for the session, never saved: V4's LocalRepository has no method for it. `batches` and `words` are in memory |
+| ExpiryController | «C» | `features/expiry/controllers/ExpiryController.js` | V2 | built | used by Use soon and by Home, which share `services/expiry-session.js`. `findRecipe` opens `cook` once Phase 5 adds it |
+| ExpiryAlertView | «V» | `features/expiry/views/ExpiryAlertView.js` | V2 | built | Use soon (`expiring`) |
 
 ### Macros (`features/macros/`)
 
@@ -144,15 +144,15 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| HomeController | «C» | `features/home/controllers/HomeController.js` | V4 | stub | new in V4; built in Phase 4. The home route has no controller until then |
-| HomeView | «V» | `features/home/views/HomeView.js` | V4 | stub | changed in V4. Built: `render`, `showNavigation` (Phase 1). The other show...() methods come with their data (Phases 4 to 7) |
+| HomeController | «C» | `features/home/controllers/HomeController.js` | V4 | built | new in V4 (Phase 4). Asks MacroController (Phase 6) and ReelImportController (Phase 7) for their part once those are built |
+| HomeView | «V» | `features/home/views/HomeView.js` | V4 | stub | changed in V4. Built: `showNavigation` (Phase 1), `showExpiringItems`, `showActiveListIndicator` (Phase 4). `showMacroSummary` comes in Phase 6, `showImportShortcut` in Phase 7 |
 
 ### Settings (`features/settings/`)
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| SettingsController | «C» | `features/settings/controllers/SettingsController.js` | V3 | stub | new in V3 |
-| SettingsView | «V» | `features/settings/views/SettingsView.js` | V3 | stub | new in V3 |
+| SettingsController | «C» | `features/settings/controllers/SettingsController.js` | V3 | stub | new in V3. Built (Phase 4): everything but `pairHeadset` (Phase 7) |
+| SettingsView | «V» | `features/settings/views/SettingsView.js` | V3 | built | new in V3. `showPairingStatus` covers the watch; the headset comes in Phase 7 |
 
 ### Intro (`features/intro/`)
 
@@ -170,11 +170,17 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | File | What it does | Status |
 |---|---|---|
 | `index.html` | The app page: loads the two CSS files and `core/app.js`; holds the `.pp-phone` frame on the `.pp-shell` desk; `?device=se` for the iPhone SE size | working |
-| `core/app.js` | Boots the app: marks `?device=se`, mounts the router, registers every feature's routes, loads the seeds, opens Home | working |
+| `core/app.js` | Boots the app: marks `?device=se`, mounts the router, mounts the notification banner, registers every feature's routes, loads the seeds, calls each feature's `start()`, sets `data-motion` from Settings, opens Home | working |
 | `core/feature-registry.js` | Every feature, one import line each; `collections`: shared/'s and every feature's, merged | working |
 | `shared/collections.js` | The collections shared/ owns (`userProfiles`, `foodFamilies`, `foodItems`), as `{ model, seed }` | working |
-| `shared/user/data/userProfiles.seed.js` | Seed: the demo user with the prototype's default settings | working |
-| `shared/user/tests/UserProfile.test.js` | Tests for `UserProfile.updatePreference` | working |
+| `shared/user/data/userProfiles.seed.js` | Seed: the demo user with the prototype's default settings, except the alert period (3 days, as the diagram says) | working |
+| `shared/user/tests/UserProfile.test.js` | Tests for UserProfile's operations and their limits | working |
+| `shared/notifications/services/notifier-contract.js` | The notification engine contract and `check(engine)` | working |
+| `shared/notifications/services/notifier-config.js` | `NOTIFIER`, the `ENGINES` map and `makeNotifier()`: the engine switch | working |
+| `shared/notifications/services/MockNotifier.js` | MOCK notification engine: emits `notification:shown`, pairs any device (`?notify=fail`) | working (MOCK) |
+| `shared/notifications/views/banner.js` | `mountBanner(phone)`: the notification banner over any screen | working |
+| `shared/notifications/tests/notifications.test.js` | Tests for the engine contract, the switch, the mock and NotificationService | working |
+| `shared/notifications/tests/banner.test.js` | Tests for the banner (need a page) | working |
 | `shared/catalogue/data/foodFamilies.seed.js` | Seed: 82 food families, from the prototype's FAM, one-item families and icon families | working |
 | `shared/catalogue/data/foodItems.seed.js` | Seed: their 104 items | working |
 | `shared/catalogue/tests/catalogue.test.js` | Tests for the catalogue, conversions and search, and that every seeded food hangs together | working |
@@ -191,8 +197,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `core/data/config.js` | Which DataSource to use: `'hardcoded'` | working |
 | `core/data/seed-helpers.js` | `inDays(n)`, `newId(prefix)` | working |
 | `core/data/tests/HardcodedDataSource.test.js` | Tests for HardcodedDataSource | working |
-| `core/data/tests/LocalRepository.test.js` | Tests for LocalRepository: the profile, the kitchen, places, and the one-line datapoint test | working |
-| `features/inventory/index.js` | Inventory public API: `routes`, `collections`, `kinds`, `FoodCard`, `placeCard`, `cookPicks`, and for the receipt scanner `InventoryController`, `ExpiryEstimationService`, `FoodBatch`, `foodName`, `shortDay`, `fmtAmt` | working |
+| `core/data/tests/LocalRepository.test.js` | Tests for LocalRepository: the profile, the kitchen, places, receipts, the shopping list, and the one-line datapoint test | working |
+| `features/inventory/index.js` | Inventory public API: `routes`, `collections`, `kinds`, `FoodCard`, `placeCard`, `cookPicks`, and for the receipt scanner `InventoryController`, `ExpiryEstimationService`, `FoodBatch`, `foodName`, `shortDay`, `fmtAmt`; for the shopping, expiry and settings screens `FoodTile`, `setPicked`, `foodCardData`, `placeText`, `amtText`, `useByText`, `OFF_DAYS` | working |
 | `features/inventory/core/kind-contract.js` | The kind contract and `check(kind)` | working |
 | `features/inventory/core/kinds.js` | Kinds registry: food, cookware | working |
 | `features/inventory/core/tests/kind-contract.test.js` | Tests for the kind contract | working |
@@ -241,7 +247,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/ocr/core/tests/ocr-engine.test.js` | Tests for the engine contract, the switch, OCRService and MockEngine | working |
 | `features/ocr/core/engines/MockEngine.js` | MOCK OCR engine that OCRService reads through: plays back the scanners' `mockSamples` | working (MOCK) |
 | `features/ocr/scanners/receipt/scanner.js` | The receipt scanner: `parse`, `mockSamples`, `collections`, `routes` | working |
-| `features/ocr/scanners/receipt/data/mock-receipts.js` | MOCK receipt samples (the Phase 4 seam is `linesToPrint`) | working (MOCK) |
+| `features/ocr/scanners/receipt/data/mock-receipts.js` | MOCK receipt samples, or the lines `linesToPrint` gives | working (MOCK) |
+| `features/ocr/scanners/receipt/data/list-lines.js` | `listLines`: the shopping list as receipt lines, for the mock to print | working (MOCK) |
 | `features/ocr/scanners/receipt/data/receipts.seed.js` | Seed: the 3 old receipts | working |
 | `features/ocr/scanners/receipt/data/receiptLines.seed.js` | Seed: their lines | working |
 | `features/ocr/scanners/receipt/services/receipt-text.js` | Receipt texts: `fmtDate`, `itemsText`, `money` | working |
@@ -250,6 +257,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/ocr/scanners/receipt/tests/receipt-review.test.js` | Tests for proposed dates, the steppers, fixing, adding and removing lines, Confirm shop and its event | working |
 | `features/ocr/scanners/receipt/tests/receipt-review-screen.test.js` | Tests for the Receipt summary screen (need a page) | working |
 | `features/ocr/scanners/receipt/tests/receipt-screens.test.js` | Tests for the scan screen, camera, Old receipts and the scan's stack (need a page) | working |
+| `features/ocr/scanners/receipt/tests/list-lines.test.js` | Tests that the printed list parses and matches back, with every third line amber | working |
+| `features/ocr/scanners/receipt/tests/no-list.js` | `emptyTheAppsList`: for tests that expect the samples, not the list | working |
 | `shared/catalogue/tests/FoodMatchingService.test.js` | Tests for FoodMatchingService | working |
 | `features/ocr/scanners/nutrition-label/scanner.js` | The nutrition label scanner: `parse`, `mockSamples`, route `scan-label` | working |
 | `features/ocr/scanners/nutrition-label/data/mock-labels.js` | MOCK label samples: `LABEL_FOODS` (with assumed grams), the label printers, `labelSamples` | working (MOCK) |
@@ -269,8 +278,26 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/cooking/modes/phone/mode.js` | Phone mode | stub functions |
 | `features/cooking/modes/ar/mode.js` | AR mode (falls back to phone) | stub functions |
 | `features/cooking/modes/headset/mode.js` | Headset mode (falls back to phone) | stub functions |
-| `features/shopping/index.js` | Shopping public API | working (empty) |
-| `features/expiry/index.js` | Expiry public API | working (empty) |
+| `features/shopping/index.js` | Shopping public API: `routes`, `collections`, `ShoppingListController`, `ShoppingListEntry`, `listUndo`, `start` | working |
+| `features/shopping/data/shoppingLists.seed.js` | Seed: one draft list, `list-1` | working |
+| `features/shopping/data/shoppingListEntries.seed.js` | Seed: honey and lemon, which have run out | working |
+| `features/shopping/services/current-list.js` | `currentList`, `changeList`: the one path for every list change | working |
+| `features/shopping/services/entries.js` | `fillEntry`, `entryForFamily`, `entryOfFamily`: entries from food | working |
+| `features/shopping/services/suggestions.js` | Shopping Day's three rows, worked out from the kitchen | working |
+| `features/shopping/services/list-listener.js` | `start()`: the list follows food running out, undo and Confirm shop | working |
+| `features/shopping/services/list-undo.js` | `listUndo`: which entry a kitchen change added, for the session | working |
+| `features/shopping/views/parts/ShoppingDay.js` | Draws Shopping Day | working |
+| `features/shopping/views/parts/MyList.js` | Draws My List | working |
+| `features/shopping/tests/shopping-models.test.js` | Tests for the three models and the one-line datapoint test | working |
+| `features/shopping/tests/ShoppingListController.test.js` | Tests for ShoppingListController | working |
+| `features/shopping/tests/list-listener.test.js` | Tests for the listener | working |
+| `features/shopping/tests/shopping-screens.test.js` | Tests for both screens (need a page) | working |
+| `features/expiry/index.js` | Expiry public API: the `expiring` route and `ExpiryController` | working |
+| `features/expiry/services/expiry-session.js` | The food kept and the alerts made this session, shared by every ExpiryController | working |
+| `features/expiry/services/alert-text.js` | `alertWords`: what an alert says | working |
+| `features/expiry/views/parts/MessageToast.js` | The message after an action, with Undo | working |
+| `features/expiry/tests/ExpiryController.test.js` | Tests for ExpiryAlert and ExpiryController | working |
+| `features/expiry/tests/use-soon-screen.test.js` | Tests for Use soon (need a page) | working |
 | `features/macros/index.js` | Macros public API: `NutritionService`, `NutritionProfile` (routes and collections come in Phase 6) | working |
 | `features/macros/data/nutrition-sample.js` | Sample nutrition per 100 g for every seeded food | working |
 | `features/macros/services/nutrition-config.js` | Which nutrition source to use: `sample` | working |
@@ -278,7 +305,12 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/macros/services/SampleNutritionSource.js` | The sample nutrition source | working |
 | `features/macros/tests/nutrition.test.js` | Tests for the nutrition seam | working |
 | `features/home/index.js` | Home public API: the `home` route | working |
-| `features/settings/index.js` | Settings public API | working (empty) |
+| `features/home/tests/HomeController.test.js` | Tests for HomeController | working |
+| `features/home/tests/home-screen.test.js` | Tests for Home's chip, bubble and buttons (need a page) | working |
+| `features/settings/index.js` | Settings public API: the `settings` route | working |
+| `features/settings/data/mocks.js` | `MOCKS`: what the app fakes, for "What's mocked" | working |
+| `features/settings/tests/SettingsController.test.js` | Tests for SettingsController and Reset demo | working |
+| `features/settings/tests/settings-screen.test.js` | Tests for Settings (need a page) | working |
 | `features/intro/index.js` | Intro public API | working (empty) |
 | `features/_template/index.js` | Template: copy to start a new feature | template |
 | `features/inventory/_template/kind.js` | Template: a new inventory kind | template |

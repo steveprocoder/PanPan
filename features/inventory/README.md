@@ -21,6 +21,7 @@ My Kitchen, Fridge, Cupboard, Add or edit food (kind `food`) · My Inventory (ki
 - `collections`: the master's own, then each kind's
 - `FoodCard({ data, where, showMacros })` and `placeCard(card, food, frame)`: the food card beside a food, for any screen that shows food
 - `InventoryController`, `ExpiryEstimationService`, `FoodBatch`, `foodName`, `shortDay`, `fmtAmt`: for the receipt scanner, which adds the food of a confirmed receipt with `addItem` and proposes best-before dates
+- `FoodTile` (with `setPicked`), `foodCardData`, `placeText`, `amtText`, `useByText`, `OFF_DAYS`: for Shopping Day, Use soon and Settings, which show food the same way. `FoodTile` takes an optional `className` and `iconSize`
 - `cookPicks`: the foods picked to cook (`list()`, `has()`, `toggle()`, `remove()`, `clear()`, by family id); What Do I Cook? reads it in Phase 5
 
 ## Collections owned
@@ -36,8 +37,8 @@ On `core/event-bus.js`. Payloads carry ids and numbers only, never models or pag
 | `inventory:picks-changed` | `{ familyIds }` | a food is picked or unpicked to cook |
 | `inventory:changed` | `{ reason }` | after every saved change, last of all. `reason` is `bin`, `plate`, `used`, `add`, `edit`, `move`, `rename`, `undo` or `cookware`. Every open inventory screen listens and loads again |
 | `inventory:food-eaten` | `{ itemId, grams, transactionId }` | food goes on the plate; Phase 6 logs its macros |
-| `inventory:ran-out` | `{ familyId, transactionId }` | the last of a family is eaten, binned or used up (never meal prep); Phase 4 adds it to the shopping list |
-| `inventory:undone` | `{ transactionId, transactionType }` | a change is undone, so Phases 4 and 6 can reverse their side |
+| `inventory:ran-out` | `{ familyId, transactionId }` | the last of a family is eaten, binned or used up (never meal prep); the shopping feature adds it to the list |
+| `inventory:undone` | `{ transactionId, transactionType }` | a change is undone, so others can reverse their side: the shopping list does, the meal log will (Phase 6) |
 
 ## Mocks
 
@@ -57,7 +58,7 @@ Never put kind-specific code in `core/`.
 
 ## Status
 
-Phase 2 is done: every screen works on seeded data, and a reload puts the seeds back. InventoryController is built except `consumeForRecipe` (Phase 5). `markUsedUp` has no button yet: Use soon calls it in Phase 4.
+Phase 2 is done: every screen works on seeded data, and a reload puts the seeds back. InventoryController is built except `consumeForRecipe` (Phase 5). `markUsedUp` is Use soon's Used up button.
 
 ## What changes the kitchen
 

@@ -20,11 +20,18 @@ Receipt, ReceiptLine, ReceiptParser «M» · ReceiptController «C» · ReceiptS
 
 ## Events
 
-`ocr:receipt-confirmed` `{ receiptId, batchCount }`, after Confirm shop has saved. Nothing listens yet (Phase 4 clears the shopping list; Phase 5 uses it for "scan what the recipe needs").
+`ocr:receipt-confirmed` `{ receiptId, batchCount }`, after Confirm shop has saved. The shopping feature ends an active list on it; Phase 5 uses it for "scan what the recipe needs".
 
 ## Mocks
 
-`data/mock-receipts.js` is the sample text MockEngine prints. The shop line, a date line, `NAME  AMOUNT  £2.35` per item, TOTAL and a card line; every third item garbled. `linesToPrint` there is where Phase 4 passes the shopping list.
+`data/mock-receipts.js` is the sample text MockEngine prints. The shop line, a date line, `NAME  AMOUNT  £2.35` per item, TOTAL and a card line; every third item garbled.
+
+**It prints your shopping list.** `data/list-lines.js` reads the current list (active, or the draft's picks) and the catalogue through LocalRepository, so nothing here imports the shopping feature:
+
+- Each food on the list is one line: a printed name that FoodMatchingService reads back as the same item, and the packs × the pack size. Typed entries with no food are left out.
+- `linesToPrint` is async and runs on every reading, so an old list is never printed.
+- With nothing on the list, the samples play in turn, as before.
+- Peas, ice cream, oats, oil and tea don't read back as themselves when their line is garbled (their names are too short), so that line may need fixing by hand.
 
 ## How to add a datapoint
 
@@ -32,7 +39,7 @@ Add one line to `schema/receipt.schema.js` or `schema/receipt-line.schema.js`.
 
 ## Status
 
-Phase 3 is built.
+Phase 3 is built, and the mock prints the shopping list since Phase 4. Shopping Day opens Scan receipt and Old receipts; My List opens Scan receipt.
 
 - **A scan** has three outcomes: a draft receipt, a retake message (picture under 0.5 quality), or a no-food message (nothing saved).
 - **Receipt summary** shows each line with its picture, name, `~kcal` tag (always with `~`, from `NutritionService.forFood` for one portion, while macro tracking is on) and amount stepper (a pack, or 1 unit, at a time, from one step to 50). A draft also shows a proposed best-before date per food line (a day sooner, not before today, or later) and amber lines (confidence under 0.75) with a `?` to fix them.

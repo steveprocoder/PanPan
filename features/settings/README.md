@@ -1,10 +1,10 @@
 # Settings
 
-**Purpose.** Your preferences: use-soon alert period and notifications, pairing a smartwatch or headset, reduced motion, food cards, the undo prompt, macro tracking and daily goals, what is mocked, and resetting the demo.
+**Purpose.** Your preferences: animations, food cards, the Undo pop-up, macro tracking, use-soon alerts and their period, pairing a smartwatch, what is mocked, and resetting the demo.
 
 ## Screens
 
-Settings (SettingsView; the daily goals are MacroGoalView from macros). See `SCREEN-MAP.md`.
+Settings (route `settings`, SettingsView). The daily goals (MacroGoalView, from macros) join it in Phase 6. See `SCREEN-MAP.md`.
 
 ## Diagram classes
 
@@ -12,8 +12,8 @@ SettingsController «C» · SettingsView «V». It manages UserProfile (`shared/
 
 ## Public API (`index.js`)
 
-- `routes`: empty until Phase 4
-- `collections`: empty (UserProfile's `userProfiles` collection is registered and seeded in `shared/collections.js`)
+- `routes`: `settings`
+- `collections`: none (`userProfiles` is registered and seeded in `shared/collections.js`)
 
 ## Collections owned
 
@@ -21,11 +21,26 @@ None of its own.
 
 ## Events
 
-None yet.
+| Event | Payload | When |
+|---|---|---|
+| `settings:changed` | `{ key }` | a setting was saved. `key` is the UserProfile field: `reducedMotion`, `foodCardsEnabled`, `undoPromptEnabled`, `macroTrackingEnabled`, `notificationsEnabled`, `expiryAlertDays` or `smartwatchPaired`. `core/app.js` sets `data-motion` from `reducedMotion`; Home refreshes |
+| `settings:reset` | `{}` | Reset demo put the seeds back. The view then opens the app again |
+
+It listens for nothing.
+
+## How it works
+
+- Each change loads the profile, changes it through UserProfile, saves it and emits. Changes wait for each other, so quick taps can't overwrite one another.
+- Screens below Settings show a change when they are back on top (`resume()`).
+- **Animations** shows the opposite of `reducedMotion`.
+- **Alert me** goes from 1 to 7 days; `UserProfile.setExpiryAlertDays` refuses anything else.
+- **Pairing** calls the notification engine's `pair('watch', id)`, then `UserProfile.pairSmartwatch(id)`. Unpairing is `pairSmartwatch(null)`. The watch face shows the food to use soonest; it doesn't know which food you kept in Use soon.
+- **Reset demo** asks first, then calls `repository.source.loadSeeds?.()`, as `core/app.js` does at the start. The app opens again with no query in its address, so what is only kept for the session (picks, kept food, alerts, learned corrections) starts again too. `LocalStorageDataSource` will need `clear()` there.
 
 ## Mocks
 
-Phone notifications and smartwatch pairing (MOCK when built, through NotificationService); headset pairing through HeadsetSyncService (MOCK).
+- `data/mocks.js` is the "What's mocked" list (the prototype's `MOCKS`). Change a row there when a mock becomes real.
+- Pairing a watch is MOCK (`shared/notifications/`). The headset comes in Phase 7.
 
 ## How to add a datapoint
 
@@ -33,4 +48,4 @@ A new preference is one line in `shared/user/schema/user-profile.schema.js`.
 
 ## Status
 
-Phase 0: every class is a stub.
+Phase 4: built, except `pairHeadset` (Phase 7). The daily goals come in Phase 6. The prototype's "Preview alert" button and "Show mock labels" switch are left out: V4 has no link or field for them.

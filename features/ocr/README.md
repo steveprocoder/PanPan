@@ -34,7 +34,7 @@ On `core/event-bus.js`. Payloads carry ids and numbers only.
 
 | Event | Payload | When |
 |---|---|---|
-| `ocr:receipt-confirmed` | `{ receiptId, batchCount }` | Confirm shop has put the receipt's food in the kitchen and saved the receipt. Phase 4 clears the shopping list on it; Phase 5 uses it for "scan what the recipe needs" |
+| `ocr:receipt-confirmed` | `{ receiptId, batchCount }` | Confirm shop has put the receipt's food in the kitchen and saved the receipt. The shopping feature ends an active list on it; Phase 5 uses it for "scan what the recipe needs" |
 | `ocr:label-read` | `{ mode, itemId, servingGrams, kcalPer100g, proteinPer100g, carbohydratePer100g, fatPer100g }` | a nutrition label was read (or its values corrected): `mode` is `label` or `food`, `itemId` the food scanned for (null in food mode), a value the label didn't give is null. Phase 6 (Food macros, My Macros) listens |
 
 It listens for nothing. It calls `inventory:changed` indirectly: every batch added by Confirm shop comes through `InventoryController.addItem`, which emits it.
@@ -47,11 +47,11 @@ It listens for nothing. It calls `inventory:changed` indirectly: every batch add
 
 ## Mocks
 
-- **The OCR engine:** `core/engines/MockEngine.js` plays back each scanner's `mockSamples` like the prototype's `shoot()`. It prints made-up receipt text (every third line garbled, a carrier bag added, £2.35 a line) and scores every picture 0.9, except `mock:blurry` (0.2).
+- **The OCR engine:** `core/engines/MockEngine.js` plays back each scanner's `mockSamples` like the prototype's `shoot()`. It keeps a scanner's samples, but asks for their text on every reading, so a receipt always prints the list as it is now. It prints made-up receipt text (every third line garbled, a carrier bag added, £2.35 a line) and scores every picture 0.9, except `mock:blurry` (0.2).
 - **Nutrition labels:** `scanners/nutrition-label/data/mock-labels.js` prints a food's label as its sample values × 0.90 to 1.10 (a hash of its ids, as the prototype's `readLabel`), and plays four packaged foods in turn for Scan food. Their weights are assumed: the prototype gives none.
 - **The camera:** `core/CameraCapture.js` shows a "camera feed" placeholder and hands out made-up picture paths (`mock:receipt/<n>`). A real camera (getUserMedia over HTTPS, with a file upload as the fallback) is Yaksh's package.
 - Page address switches for trying the exits: `?camera=denied`, `?scan=blurry`, `?scan=nofood`.
-- Screens open with `?start=<route>` (for example `index.html?start=scan-receipt`) because nothing opens them yet.
+- Shopping Day opens `scan-receipt` and `receipts`, and My List opens `scan-receipt`. `scan-label` has no way in until Phase 6: use `index.html?start=scan-label`.
 
 ## How to add a datapoint
 
