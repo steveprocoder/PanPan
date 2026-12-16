@@ -165,10 +165,8 @@ export class ShoppingListController extends Controller {
     this.view.showList?.(list, {
       rows: Object.fromEntries(list.entries.map((entry) => [entry.entryId, this.#row(entry, catalogue, macroOn)])),
       actions: {
-        tick: (entryId, bought) => this.markBought(entryId, bought),
         less: (entryId) => this.#step(entryId, -1),
         more: (entryId) => this.#step(entryId, 1),
-        scan: () => this.offerInventoryUpdate(),
         deleteList: () => this.#deleteList(),
       },
     });
@@ -196,7 +194,6 @@ export class ShoppingListController extends Controller {
         return { itemId: item.itemId, icon: family.iconName, label: foodName(item, family) };
       }),
       actions: {
-        respond: (suggestionId, accepted) => this.respondToSuggestion(suggestionId, accepted),
         addFood: (itemId) => this.addManualEntry(new ShoppingListEntry({ itemId, entrySource: 'manual' })),
         addTyped: (displayName) => this.addManualEntry(new ShoppingListEntry({ displayName, entrySource: 'manual' })),
         takeOff: (entryId) => this.#takeOff(list.entries.find((entry) => entry.entryId === entryId)),

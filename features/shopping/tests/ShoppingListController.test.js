@@ -241,5 +241,5 @@ export async function shoppingDayIsLockedWhileAListIsActive() {
   await controller.enter({ screen: 'day' });
   deepEqual([shown.scene.locked, shown.scene.chips.length], [true, 0]);
   equal(shown.suggestions.some((s) => s.accepted), false, 'the picks went onto the list');
-  deepEqual(await reasonsDuring(() => shown.scene.actions.respond('sug-running-low-fam-rice', true)), [], 'and tapping a tile does nothing');
+  deepEqual(await reasonsDuring(() => controller.respondToSuggestion('sug-running-low-fam-rice', true)), [], 'and tapping a tile does nothing');
 }

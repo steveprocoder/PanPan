@@ -322,6 +322,9 @@
   --text-receipt: 500 13px/20px var(--font-mono);    /* the printed lines on the paper receipt */
   --text-done: 600 17px/1 var(--font-fredoka);       /* "In your kitchen", the status that replaces Confirm shop */
   --easing-exit: cubic-bezier(0.5,0,0.75,0);         /* the paper receipt flying out: slow start, fast end */
+
+  /* Shopping */
+  --opacity-locked: 0.45;                            /* Shopping Day's picks while a list is already made: there, but not to be changed */
 }
 
 
@@ -962,6 +965,22 @@
 .pp-edit-hint { flex: none; display: flex; justify-content: center; }
 .pp-edit-hint:empty { display: none; }
 
+/* 7.24 Food tiles on a page that scrolls (Shopping Day, Use soon): a swipe that starts on a tile still scrolls the page */
+.pp-scroll-tiles .pp-food-tile { touch-action: pan-y; }
+
+/* 7.25 A search field with its icon inside (Receipt summary, Shopping Day; moved here from screens.css when the second screen used it) */
+.pp-receipt-searchbox { position: relative; }
+.pp-receipt-searchbox > .pp-emoji { position: absolute; top: 50%; left: var(--space-16); z-index: 1; transform: translateY(-50%); pointer-events: none; }
+.pp-receipt-input, .pp-receipt-input:focus { width: 100%; padding-left: 50px; }
+
+/* 7.26 Two buttons side by side (Receipt summary, Shopping Day; moved here from screens.css when the second screen used it) */
+.pp-receipt-actions { flex: none; display: flex; gap: var(--space-12); }
+.pp-receipt-action { flex: 1; min-width: 0; display: flex; }
+.pp-receipt-action > .pp-button { flex: 1; min-width: 0; }
+
+/* 7.27 A yes / no pop-up that has just opened pops in (My List, Settings) */
+.pp-confirm.is-new { animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
+
 
 /* 8. MOTION ------------------------------------------------------------------- */
 @keyframes pp-pop { 0% { transform: scale(.3); opacity: 0 } 70% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
@@ -1064,3 +1083,6 @@
 [data-motion="reduced"] .pp-drop-target, [data-motion="reduced"] .pp-drop-target .pp-bin-lid, [data-motion="reduced"] .pp-drag-ghost.is-dropping { transition: none; }
 [data-motion="reduced"] .pp-drop-target.is-bumped, [data-motion="reduced"] .pp-drop-target.is-hot { transform: none; }
 [data-motion="reduced"] .pp-change-toast, [data-motion="reduced"] .pp-history-panel { animation: none; }
+/* The yes / no pop-ups: no pop */
+@media (prefers-reduced-motion: reduce) { .pp-confirm.is-new { animation: none; } }
+[data-motion="reduced"] .pp-confirm.is-new { animation: none; }

@@ -8,16 +8,17 @@ const HOLD_DRIFT = 14;
 const AFTER_HOLD_MS = 500;
 
 /**
- * FoodTile({ tile, picked, wide, onPick, onPress, onShowCard, onHideCard }) → div.pp-food-spot[data-tile] holding the tile
+ * FoodTile({ tile, picked, wide, className, iconSize, onPick, onPress, onShowCard, onHideCard }) → div.pp-food-spot[data-tile] holding the tile
  *   tile        one of the scene's tiles (InventoryController)
  *   picked      it has a tick: picked to cook, or being moved
  *   wide        the full 56px tile instead of the 48px one
+ *   className   another class for the tile, and iconSize its icon's size in px (Use soon's small tiles)
  *   onPick(tile)                       a tap; letting go of a hold or a drag isn't one
  *   onPress(event, tile, element)      a press that may become a drag (food-drag.js, which sends 'pp-drag-end')
  *   onShowCard(tile, element), onHideCard(tile)
  * setPicked(spot, picked) changes the tick of a tile already in the page.
  */
-export function FoodTile({ tile, picked = false, wide = false, onPick, onPress, onShowCard, onHideCard }) {
+export function FoodTile({ tile, picked = false, wide = false, className = '', iconSize, onPick, onPress, onShowCard, onHideCard }) {
   let hold = null;
   let heldAt = -Infinity;
   const endHold = () => {
@@ -34,7 +35,8 @@ export function FoodTile({ tile, picked = false, wide = false, onPick, onPress, 
     label: tile.label,
     goingOff: tile.goingOff,
     count: tile.count,
-    className: wide ? 'pp-food-tile' : 'pp-food-tile is-small',
+    size: iconSize,
+    className: ['pp-food-tile', !wide && 'is-small', className].filter(Boolean).join(' '),
     'aria-pressed': picked,
     onClick: () => {
       if (Date.now() - heldAt < AFTER_HOLD_MS) return; // letting go of a hold or a drag isn't a tap
