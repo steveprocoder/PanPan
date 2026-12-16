@@ -17,6 +17,7 @@ import { h } from './dom.js';
  * data-door="y" and inert, and go() and back() do nothing (taps are ignored). When the animation ends (or after
  * --duration-move + 40ms, as the prototype's timer), only the top screen stays in the page, with the one below it
  * when the top route says keepBelow. A screen left in the page below another is inert.
+ * Only doors are the router's: anything else in .pp-phone (the notification banner) is left where it is.
  * After back(), the controller of the screen on top again gets resume().
  * go(name, params, { replace, below }) can take the current screen's place and put screens under the new one (see go()).
  * No shuffle for the first screen, a route with transition: 'none', or reduced motion
@@ -130,9 +131,11 @@ export class Router {
   /** Leave only the doors that belong in the page, in order, without moving one already there (that would restart its CSS motion). */
   #settle() {
     const shown = this.#shown();
-    for (const child of [...this.#root.children]) if (!shown.includes(child)) child.remove();
+    const doors = () => [...this.#root.children].filter((child) => child.classList.contains('pp-door'));
+    for (const door of doors()) if (!shown.includes(door)) door.remove();
     shown.forEach((door, i) => {
-      if (this.#root.children[i] !== door) this.#root.insertBefore(door, this.#root.children[i] ?? null);
+      const there = doors()[i];
+      if (there !== door) this.#root.insertBefore(door, there ?? null);
       door.toggleAttribute('inert', i < shown.length - 1);
     });
   }

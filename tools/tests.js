@@ -10,6 +10,8 @@ export default [
   '../design-system/components/tests/components.test.js',
   '../shared/catalogue/tests/catalogue.test.js',
   '../shared/catalogue/tests/FoodMatchingService.test.js',
+  '../shared/notifications/tests/notifications.test.js',
+  '../shared/notifications/tests/banner.test.js',
   '../features/inventory/core/tests/kind-contract.test.js',
   '../features/inventory/core/tests/inventory-models.test.js',
   '../features/inventory/core/tests/InventoryController.test.js',

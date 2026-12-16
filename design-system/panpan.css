@@ -981,6 +981,10 @@
 /* 7.27 A yes / no pop-up that has just opened pops in (My List, Settings) */
 .pp-confirm.is-new { animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
 
+/* 7.28 The notification banner (any screen): it slides in, and its title is a little bolder than its text */
+.pp-banner.is-new { animation: pp-banner-in var(--duration-move) var(--easing-glide) both; }
+.pp-banner-title { font-weight: 600; }
+
 
 /* 8. MOTION ------------------------------------------------------------------- */
 @keyframes pp-pop { 0% { transform: scale(.3); opacity: 0 } 70% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
@@ -1083,6 +1087,6 @@
 [data-motion="reduced"] .pp-drop-target, [data-motion="reduced"] .pp-drop-target .pp-bin-lid, [data-motion="reduced"] .pp-drag-ghost.is-dropping { transition: none; }
 [data-motion="reduced"] .pp-drop-target.is-bumped, [data-motion="reduced"] .pp-drop-target.is-hot { transform: none; }
 [data-motion="reduced"] .pp-change-toast, [data-motion="reduced"] .pp-history-panel { animation: none; }
-/* The yes / no pop-ups: no pop */
-@media (prefers-reduced-motion: reduce) { .pp-confirm.is-new { animation: none; } }
-[data-motion="reduced"] .pp-confirm.is-new { animation: none; }
+/* The yes / no pop-ups and the notification banner: no pop or slide */
+@media (prefers-reduced-motion: reduce) { .pp-confirm.is-new, .pp-banner.is-new { animation: none; } }
+[data-motion="reduced"] .pp-confirm.is-new, [data-motion="reduced"] .pp-banner.is-new { animation: none; }
