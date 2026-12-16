@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · tests for core/data/LocalRepository.js: the user profile and the kitchen go from seed to model and back, invalid models are refused, and a new datapoint is one schema line */
+/* Helper, not on class diagram · tests for core/data/LocalRepository.js: the user profile, the kitchen, the receipts and the shopping list go from seed to model and back, invalid models are refused, and a new datapoint is one schema line */
 import { LocalRepository } from '../LocalRepository.js';
 import { HardcodedDataSource } from '../sources/HardcodedDataSource.js';
 import { UserProfile } from '../../../shared/user/models/UserProfile.js';
@@ -170,4 +170,48 @@ export async function savesNothingWhenOneReceiptLineIsInvalid() {
   await rejects(() => repo.saveReceipt(receipt));
   equal((await repo.loadReceipts()).length, 3, 'the receipt was not saved either');
   equal(await repo.source.get('receiptLines', 'ok'), null);
+}
+
+const ShoppingList = appCollections.shoppingLists.model;
+const ShoppingListEntry = appCollections.shoppingListEntries.model;
+
+export async function loadsTheSeededDraftListWithItsFoods() {
+  const list = await (await repositoryWith(appCollections)).loadShoppingList();
+  deepEqual([list.listId, list.status], ['list-1', 'draft']);
+  deepEqual(list.entries.map((entry) => [entry.displayName, entry.packCount, entry.entrySource]), [['Honey', 1, 'ran-out'], ['Lemon', 1, 'ran-out']]);
+  deepEqual(list.entries.map((entry) => entry.item?.familyId), ['fam-honey', 'fam-lemon'], 'each entry holds its food');
+  equal(list.entries.every((entry) => entry.validate().length === 0), true);
+}
+
+export async function savesTheListWithEntriesAddedAndTakenOff() {
+  const repo = await repositoryWith(appCollections);
+  const list = await repo.loadShoppingList();
+  list.removeEntry('entry-1');
+  list.addOrMerge(new ShoppingListEntry({ entryId: 'entry-new', displayName: 'Foil' }));
+  equal(await repo.saveShoppingList(list), true);
+  const again = await repo.loadShoppingList();
+  deepEqual(again.entries.map((entry) => entry.entryId), ['entry-2', 'entry-new']);
+  equal(again.entries[1].item, null, 'typed food has no item');
+  equal(await repo.source.get('shoppingListEntries', 'entry-1'), null, 'gone from the data source too');
+}
+
+export async function aDoneListIsSkippedAndTheNewestOtherIsCurrent() {
+  const repo = await repositoryWith(appCollections);
+  const list = await repo.loadShoppingList();
+  list.complete();
+  await repo.saveShoppingList(list);
+  equal(await repo.loadShoppingList(), null, 'the only list is done');
+  await repo.saveShoppingList(new ShoppingList({ listId: 'list-new', status: 'active', lastUpdated: '2026-02-02T10:00:00.000Z' }));
+  await repo.saveShoppingList(new ShoppingList({ listId: 'list-old', lastUpdated: '2026-01-01T10:00:00.000Z' }));
+  equal((await repo.loadShoppingList()).listId, 'list-new');
+  equal((await repo.source.get('shoppingLists', 'list-1')).status, 'done', 'the done one is kept');
+}
+
+export async function savesNothingWhenOneEntryIsInvalid() {
+  const repo = await repositoryWith(appCollections);
+  const list = await repo.loadShoppingList();
+  list.removeEntry('entry-1');
+  list.entries[0].packCount = 0;
+  await rejects(() => repo.saveShoppingList(list));
+  equal((await repo.loadShoppingList()).entries.length, 2);
 }

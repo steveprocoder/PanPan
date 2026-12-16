@@ -18,7 +18,8 @@ const SOURCES = { hardcoded: HardcodedDataSource };
  * so core/ never imports a feature's models.
  *
  * Built so far: loadUserProfile, saveUserProfile (Phase 1); loadInventory, saveInventory, saveTransaction, loadCatalogue,
- * loadStorageLocations, saveStorageLocation (Phase 2); loadReceipts, saveReceipt (Phase 3). The rest are built in the phase that needs them.
+ * loadStorageLocations, saveStorageLocation (Phase 2); loadReceipts, saveReceipt (Phase 3);
+ * loadShoppingList, saveShoppingList (Phase 4). The rest are built in the phase that needs them.
  *
  * repository                                       the app's one shared instance
  * new LocalRepository({ source, collections })     another one (tests)
@@ -74,14 +75,29 @@ export class LocalRepository {
     return true;
   }
 
-  /** +loadShoppingList() ShoppingList */
+  /**
+   * +loadShoppingList() ShoppingList · the newest list that isn't done, with its entries in the order they were added, or null if
+   * there is none. Each entry holds its FoodItem from the catalogue, if it has one.
+   */
   async loadShoppingList() {
-    throw new Error('Not built yet: LocalRepository.loadShoppingList');
+    const [lists, entries, catalogue] = await Promise.all([this.#list('shoppingLists'), this.#list('shoppingListEntries'), this.loadCatalogue()]);
+    const [list] = lists.filter((l) => l.status !== 'done').reverse().sort((a, b) => String(b.lastUpdated ?? '').localeCompare(String(a.lastUpdated ?? '')));
+    if (!list) return null;
+    list.entries = entries.filter((entry) => entry.listId === list.listId);
+    for (const entry of list.entries) entry.item = catalogue.findItem(entry.itemId);
+    return list;
   }
 
-  /** +saveShoppingList(ShoppingList list) bool */
+  /** +saveShoppingList(ShoppingList list) bool · saves the list and its entries, and removes the entries that were taken off it. Throws, saving nothing, if any is not valid */
   async saveShoppingList(list) {
-    throw new Error('Not built yet: LocalRepository.saveShoppingList');
+    const parts = [['shoppingLists', list], ...list.entries.map((entry) => ['shoppingListEntries', entry])];
+    for (const [collection, model] of parts) this.#check(collection, model);
+    const kept = new Set(list.entries.map((entry) => entry.entryId));
+    for (const record of await this.source.list('shoppingListEntries')) {
+      if (record.listId === list.listId && !kept.has(record.entryId)) await this.source.remove('shoppingListEntries', record.entryId);
+    }
+    for (const [collection, model] of parts) await this.#save(collection, model);
+    return true;
   }
 
   /** +loadSavedRecipes() List<Recipe> */
