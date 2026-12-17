@@ -27,3 +27,6 @@ desktop.ini
 *.log
 *.tmp
 node_modules/
+
+# AI prompt files: local only
+PROMPT-*.md
