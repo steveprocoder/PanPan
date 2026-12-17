@@ -1,0 +1,609 @@
+/* #############################################################################
+   !!! READ THIS FIRST. RULES FOR ANYONE, HUMAN OR AI, CHANGING THIS FILE !!!
+   #############################################################################
+
+   design-system/screens.css holds styles that ONE screen alone uses. It is the second of
+   PanPan's only two style files. design-system/panpan.css is the first: it holds
+   everything shared and EVERY token, and its contract applies here too.
+   Read the top of design-system/panpan.css before changing anything here.
+
+   YOU MUST:
+   M1. Use only tokens from design-system/panpan.css, var(--name), for colours, fonts,
+       font sizes, shadows, borders, radii and spacing.
+   M2. Put each style under a one-line comment naming its screen and what it
+       does, for example "Receipt summary: the paper receipt flies in and out".
+       Keep blocks in the app's screen order: Kitchen, Cupboard, Fridge,
+       Shopping, Receipts, Cook, Recipe, Cooking, Macros, Saved, Settings,
+       then the design system specimen page last.
+   M3. Move a style into design-system/panpan.css (and delete it here, in the same edit)
+       as soon as a second screen uses it.
+   M4. Name classes and animations pp-something (kebab-case).
+   M5. Give every new animation a reduced-motion version (section 10 of
+       design-system/panpan.css, or here with prefers-reduced-motion and
+       [data-motion="reduced"]).
+
+   YOU MUST NOT:
+   N1. Define tokens (:root or --custom-property: value). New tokens go in
+       section 1 of design-system/panpan.css.
+   N2. Type a hex or rgb() colour, font name, font size, box shadow or border
+       radius. Layout numbers (a width, a position) are fine.
+   N3. Restyle shared components here (.pp-button, .pp-tile, .pp-card ...).
+       Change them in design-system/panpan.css, for the whole app.
+   N4. Use @media (width/height). Use @container pp-phone with the size
+       classes in section 5 of design-system/panpan.css.
+   N5. Use !important or #id selectors, or create another CSS file.
+
+   FORMATTING: the same as design-system/panpan.css (two-space indent, short rules on one
+   line, one comment above every block).
+   ############################################################################# */
+
+/* Home: the small strip above the buttons (use-soon alert, shared recipe, today's calories) */
+.pp-home-strip { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-8); padding-bottom: var(--space-12); }
+.pp-home-strip:empty { display: none; }
+.pp-home-chip { min-height: 36px; gap: var(--space-4); cursor: pointer; }
+.pp-home-meter { flex: none; width: 40px; height: 8px; }
+/* Home: the screen's edges, and the settings button in the top right corner */
+.pp-home { padding: var(--space-24) var(--space-24) var(--space-28); }
+.pp-home-settings { position: absolute; top: var(--space-16); right: var(--space-16); z-index: 3; }
+/* Home: the logo and wordmark fill the space above the buttons, centred */
+.pp-home-top { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-8); padding: var(--space-28) 0 var(--space-24); }
+.pp-home-logo-wrap { position: relative; flex: 0 1 auto; min-height: 0; display: flex; justify-content: center; max-width: 70%; }
+.pp-home-logo { display: block; min-height: 0; max-width: 100%; object-fit: contain; }
+.pp-home-wordmark { width: 192px; height: 61px; color: var(--brownie); }
+/* Home: the main buttons. HomeView sets --pp-home-btn-h from the phone's height; the label is a share of it */
+.pp-home-buttons { flex: none; display: flex; flex-direction: column; gap: var(--home-btn-gap); padding-bottom: var(--base-offset); }
+.pp-home-btn { flex: none; height: var(--pp-home-btn-h); margin: 0; gap: var(--space-12); font-size: calc(var(--pp-home-btn-h) * var(--home-btn-type)); }
+/* Home: the use-soon chip, tomato because food is going off, and the bubble by the logo while a shopping list is in progress */
+.pp-home-soon { border-color: var(--tomato); }
+.pp-home-soon .pp-badge { background: var(--tomato); }
+.pp-home-bubble { position: absolute; right: -34px; top: -4px; z-index: 2; transform-origin: 0 100%; animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
+@media (prefers-reduced-motion: reduce) { .pp-home-bubble { animation: none; } }
+[data-motion="reduced"] .pp-home-bubble { animation: none; }
+
+/* Kitchen: the striped wall, checked floor and skirting; KitchenScene sets heights and positions from the phone's size.
+   The furniture is drawn 375px wide and stays centred */
+.pp-kitchen { position: absolute; inset: 0; }
+.pp-kitchen.is-opening { pointer-events: none; }
+.pp-kitchen-wall { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, var(--milk) 0 24px, var(--wall-stripe) 24px 48px); }
+.pp-kitchen-floor { position: absolute; left: 0; right: 0; bottom: 0; background-color: var(--beige); background-image: repeating-conic-gradient(var(--beige-pressed) 0 25%, var(--beige) 0 50%); background-size: 40px 40px; border-top: var(--outline); }
+.pp-kitchen-skirting { position: absolute; left: 0; right: 0; height: 10px; background: var(--caramel); border-top: var(--outline); }
+.pp-kitchen-row { position: absolute; left: 50%; z-index: 2; width: 375px; margin-left: -187.5px; pointer-events: none; }
+.pp-kitchen-head { position: absolute; top: 0; left: 0; right: 0; z-index: 6; pointer-events: none; }
+.pp-kitchen-head > .pp-back { pointer-events: auto; }
+.pp-kitchen-picks { position: absolute; left: 156px; right: var(--space-16); bottom: 20px; z-index: 7; }
+.pp-kitchen-sign { padding: 0 7px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-5); color: var(--brownie); font: var(--text-tag); white-space: nowrap; }
+/* Kitchen: the wall unit, a look at the cupboard's top two shelves behind its door */
+.pp-kitchen-unit { position: relative; width: 343px; margin-left: var(--space-16); perspective: 1000px; perspective-origin: 50% 50%; pointer-events: auto; }
+.pp-kitchen-unit-case { position: relative; padding: calc(var(--space-24) + var(--space-2)) var(--space-6) var(--space-6); background: var(--caramel); border: var(--outline); border-radius: var(--radius-tile); box-shadow: var(--shadow-wood); }
+.pp-kitchen-unit-signs { position: absolute; left: 0; right: 0; top: 0; z-index: 6; display: flex; align-items: center; justify-content: center; gap: var(--space-8); height: 17px; pointer-events: none; }
+.pp-kitchen-unit-badge { padding: 1px var(--space-8); background: var(--brownie); border-radius: var(--radius-pill); color: var(--milk); font: var(--text-tag); white-space: nowrap; }
+.pp-kitchen-unit-inside { display: flex; flex-direction: column; gap: var(--space-12); padding: var(--space-8) 0 var(--space-10); background: var(--beige-pressed); border: var(--outline); border-radius: var(--radius-small); box-shadow: var(--shadow-cupboard-inside); }
+.pp-kitchen-unit-shelf { position: relative; isolation: isolate; margin: 0 var(--space-4); }
+.pp-kitchen-unit-shelf > .pp-shelf-tab { bottom: -9px; }
+.pp-kitchen-unit-foods { display: flex; justify-content: space-around; align-items: flex-end; min-height: 56px; padding: 0 var(--space-2); }
+/* Kitchen: the cupboard door swings on its left edge; a little open on hover or focus, wide open when tapped */
+.pp-kitchen-cupboard-door { position: absolute; left: 0; top: 20px; bottom: 0; width: 343px; margin: 0; padding: 0; background: transparent; border: 0; pointer-events: none; cursor: pointer; transform-origin: 0 50%; transform-style: preserve-3d; transition: transform var(--duration-move) var(--easing-spring); }
+.pp-kitchen-cupboard-door.is-ajar { transform: rotateY(-8deg); }
+.pp-kitchen-cupboard-door.is-open { transform: rotateY(-40deg); }
+.pp-kitchen-cupboard-front { position: absolute; inset: 0; background: var(--caramel); border: var(--outline); border-radius: var(--radius-wood-door); box-shadow: var(--shadow-wood); pointer-events: auto; }
+.pp-kitchen-cupboard-panel { position: absolute; left: 11px; top: 11px; right: 35px; bottom: 14px; border: var(--border-large) solid var(--coffee); border-radius: var(--radius-small); box-shadow: var(--shadow-door-panel); }
+.pp-kitchen-cupboard-handle { position: absolute; right: 12px; top: 58px; width: 14px; height: 56px; background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-handle); }
+/* Kitchen: the two open shelves on their brackets */
+.pp-kitchen-open { position: absolute; top: 0; width: 104px; pointer-events: auto; }
+.pp-kitchen-open.is-left { left: 20px; }
+.pp-kitchen-open.is-right { left: 132px; }
+.pp-kitchen-open-foods { display: flex; justify-content: center; align-items: flex-end; gap: var(--space-6); min-height: 56px; }
+.pp-kitchen-bracket { position: absolute; top: 65px; width: 10px; height: 7px; background: var(--coffee); border: var(--outline-thin); border-top: 0; border-radius: var(--radius-bracket); }
+.pp-kitchen-bracket.is-left { left: 16px; }
+.pp-kitchen-bracket.is-right { right: 16px; }
+/* Kitchen: the counter, back to front: tiles, worktop, cabinets, kickboard, wooden end and the small cabinet at its foot */
+.pp-kitchen-counter { position: absolute; left: 50%; z-index: 1; width: 375px; height: 372px; margin-left: -187.5px; perspective: 900px; perspective-origin: 300px 150px; }
+.pp-kitchen-tiles { position: absolute; left: 16px; top: 62px; width: 234px; height: 72px; background-color: var(--beige); background-image: linear-gradient(var(--beige-pressed) 2px, transparent 2px), linear-gradient(90deg, var(--beige-pressed) 2px, transparent 2px); background-size: 18px 18px; border: var(--outline); border-radius: var(--radius-splashback); }
+.pp-kitchen-worktop { position: absolute; left: 16px; top: 128px; width: 234px; height: 32px; background-color: var(--caramel); background-image: linear-gradient(var(--coffee), var(--coffee)), linear-gradient(var(--coffee), var(--coffee)), linear-gradient(var(--coffee), var(--coffee)); background-size: 40px 2px, 22px 2px, 30px 2px; background-position: 30% 6px, 62% 12px, 88% 6px; background-repeat: no-repeat; border: var(--outline); border-radius: var(--radius-worktop); box-shadow: var(--shadow-wood); }
+.pp-kitchen-cabinets { position: absolute; left: 16px; top: 157px; display: flex; gap: var(--space-8); width: 234px; height: 126px; padding: var(--space-10) var(--space-10) var(--space-10) calc(60px + var(--space-10)); background: var(--beige); border: var(--outline); border-radius: var(--radius-cabinet); }
+.pp-kitchen-cabinet { position: relative; flex: 1; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-small); }
+.pp-kitchen-knob { position: absolute; top: 12px; width: 10px; height: 10px; background: var(--brownie); border-radius: var(--radius-pill); }
+.pp-kitchen-knob.is-left { left: 8px; }
+.pp-kitchen-knob.is-right { right: 8px; }
+.pp-kitchen-kick { position: absolute; left: 22px; top: 283px; width: 330px; height: 7px; background: var(--coffee); }
+.pp-kitchen-end { position: absolute; left: 16px; top: 157px; width: 60px; height: 143px; background-color: var(--caramel); background-image: linear-gradient(90deg, var(--coffee), var(--coffee)), linear-gradient(90deg, var(--coffee), var(--coffee)); background-size: 2px 34px, 2px 20px; background-position: 12px 30%, 40px 70%; background-repeat: no-repeat; border: var(--outline); border-top: 0; border-radius: var(--radius-counter-end); box-shadow: var(--shadow-wood); }
+.pp-kitchen-block { position: absolute; left: 16px; top: 297px; width: 60px; height: 65px; padding: var(--space-8); background: var(--beige); border: var(--outline); border-radius: var(--radius-floor-cabinet); }
+.pp-kitchen-block-front { display: flex; justify-content: center; height: 100%; padding-top: var(--space-8); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-8); }
+.pp-kitchen-block-pull { width: 16px; height: 6px; background: var(--brownie); border-radius: var(--radius-pill); }
+.pp-kitchen-block-foot { position: absolute; left: 22px; top: 362px; width: 48px; height: 10px; background: var(--coffee); }
+/* Kitchen: the fridge, lit inside, behind its door */
+.pp-kitchen-fridge { position: absolute; left: 250px; top: 4px; width: 98px; height: 279px; background: var(--beige-pressed); border: var(--outline); border-radius: var(--radius-fridge-body); }
+.pp-kitchen-fridge-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: center; height: 18px; }
+.pp-kitchen-fridge-inside { position: absolute; left: 3px; right: 3px; top: 18px; bottom: 3px; overflow: hidden; background: var(--fridge-glow); border: var(--outline); border-radius: var(--radius-4); box-shadow: var(--shadow-fridge-light); }
+.pp-kitchen-fridge-shade { position: absolute; left: 0; right: 0; top: 0; height: 10px; background: linear-gradient(var(--beige-pressed), var(--beige-pressed-clear)); }
+.pp-kitchen-fridge-shelf { position: absolute; left: 6px; right: 12px; height: 6px; background: var(--beige-pressed); border: var(--outline-thin); border-radius: var(--radius-pill); }
+.pp-kitchen-fridge-shelf.is-1 { top: 22%; }
+.pp-kitchen-fridge-shelf.is-2 { top: 46%; }
+.pp-kitchen-fridge-shelf.is-3 { top: 68%; }
+.pp-kitchen-fridge-crisper { position: absolute; left: 6px; right: 12px; bottom: 6px; height: 30px; background: var(--ice-veil); border: var(--outline-thin); border-radius: var(--radius-6); }
+/* Kitchen: the fridge door swings on its right edge, like the cupboard's; the tap target over it stays still */
+.pp-kitchen-fridge-door { position: absolute; left: 250px; top: 25px; z-index: 2; width: 98px; height: 258px; margin: 0; padding: 0; background: transparent; border: 0; cursor: pointer; transform-origin: 100% 50%; transform-style: preserve-3d; transition: transform var(--duration-move) var(--easing-spring); }
+.pp-kitchen-fridge-door.is-ajar { transform: rotateY(8deg); }
+.pp-kitchen-fridge-door.is-open { transform: rotateY(40deg); }
+.pp-kitchen-fridge-front { position: absolute; inset: 0; background: var(--milk); border: var(--outline); border-radius: var(--radius-counter-end); }
+.pp-kitchen-fridge-split { position: absolute; left: 0; right: 0; top: 79px; height: 3px; background: var(--brownie); }
+.pp-kitchen-fridge-handle { position: absolute; left: 8px; width: 14px; background: var(--caramel); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-handle); }
+.pp-kitchen-fridge-handle.is-top { top: 29px; height: 36px; }
+.pp-kitchen-fridge-handle.is-bottom { top: 95px; height: 76px; }
+.pp-kitchen-magnet { position: absolute; }
+.pp-kitchen-magnet.is-top { right: 16px; top: 23px; transform: rotate(8deg); }
+.pp-kitchen-magnet.is-bottom { right: 14px; top: 103px; transform: rotate(-8deg); }
+.pp-kitchen-fridge-target { position: absolute; left: 250px; top: 25px; z-index: 4; width: 98px; height: 258px; cursor: pointer; }
+/* Kitchen: the fruit bowl on the counter (KitchenScene sets its width from the food in it), the plate, the bin and the history button */
+.pp-kitchen-bowl { position: absolute; left: 84px; top: 88px; z-index: 3; height: 74px; }
+.pp-kitchen-bowl-foods { position: absolute; left: 4px; top: -8px; z-index: 1; display: flex; }
+.pp-kitchen-bowl .pp-pick-tick { right: 0; }
+.pp-kitchen-bowl-dish { position: absolute; left: 0; right: 0; top: 50px; z-index: 2; height: 22px; background: var(--caramel); border: var(--outline); border-radius: var(--radius-bowl); box-shadow: var(--shadow-bowl); pointer-events: none; }
+.pp-kitchen-bowl-shine { position: absolute; left: 14px; right: 14px; top: 3px; height: var(--highlight-height); background: var(--highlight); border-radius: var(--radius-pill); }
+.pp-kitchen-plate { position: absolute; left: 18px; top: 102px; z-index: 3; }
+.pp-kitchen-bin { position: absolute; left: 80px; top: 290px; z-index: 3; }
+.pp-kitchen-history { position: absolute; left: 156px; top: 318px; z-index: 3; }
+@media (prefers-reduced-motion: reduce) { .pp-kitchen-cupboard-door, .pp-kitchen-fridge-door { transition: none; } }
+[data-motion="reduced"] .pp-kitchen-cupboard-door, [data-motion="reduced"] .pp-kitchen-fridge-door { transition: none; }
+/* Kitchen: the count on the history button, and the hint over the bin until the first drop */
+.pp-kitchen-history-count { position: absolute; top: -8px; right: -8px; }
+.pp-kitchen-drop-hint { position: absolute; left: 112px; top: 250px; z-index: 4; transform: translateX(-50%); pointer-events: none; }
+/* Kitchen: the history pop-up, a row for each change with its Undo; undone rows are faded */
+.pp-history { position: absolute; inset: 0; z-index: 61; display: flex; align-items: center; justify-content: center; padding: var(--space-24); }
+.pp-history-scrim { position: absolute; inset: 0; width: 100%; margin: 0; padding: 0; background: var(--scrim); border: 0; cursor: pointer; }
+.pp-history-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 320px;
+  max-height: 75%;
+  overflow: hidden;
+  background: var(--beige);
+  border: var(--outline);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-base);
+  animation: pp-fade var(--duration-quick) ease both;
+}
+.pp-history-head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-12) var(--space-12) var(--space-8) var(--space-16); }
+.pp-history-rows { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-8); padding: 0 var(--space-12) var(--space-12); }
+.pp-history-row { flex: none; display: flex; align-items: center; gap: var(--space-10); padding: var(--space-4) var(--space-4) var(--space-4) var(--space-10); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-tile); }
+.pp-history-row.is-undone { opacity: var(--opacity-disabled); }
+.pp-history-time { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+.pp-history-plate { flex: none; display: inline-block; width: 28px; height: 14px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-round); box-shadow: var(--shadow-plate-mark); }
+.pp-history-undo, .pp-history-done { flex: none; display: grid; place-items: center; width: 48px; height: var(--tap-min); }
+.pp-history-undo { padding: 0; background: var(--beige); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--brownie); font: var(--text-stepper); cursor: pointer; }
+.pp-history-empty { display: flex; align-items: center; justify-content: center; gap: var(--space-16); padding: var(--space-16) var(--space-4) var(--space-10); opacity: var(--opacity-disabled); }
+
+/* Cupboard: the wooden case and its six labelled shelves, which scroll */
+.pp-cupboard-wrap { flex: 1; min-height: 0; display: flex; padding: var(--space-12) var(--space-16) var(--space-16); }
+.pp-cupboard { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; padding: var(--space-6); background: var(--caramel); border: var(--outline); border-radius: var(--radius-22); box-shadow: var(--shadow-wood-raised); }
+.pp-cupboard-inside { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-24); padding: var(--space-12) var(--space-4) var(--space-16); background: var(--beige-pressed); border: var(--outline); border-radius: var(--radius-14); box-shadow: var(--shadow-cupboard-inside); scrollbar-width: none; }
+.pp-cupboard-shelves { flex: none; display: flex; flex-direction: column; gap: var(--space-24); }
+.pp-cupboard-shelf { position: relative; flex: none; margin: 0 var(--space-4); }
+.pp-cupboard-foods { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: flex-end; gap: var(--space-6); min-height: 56px; padding: 0 var(--space-2); }
+.pp-cupboard-empty { align-self: center; }
+.pp-cupboard .pp-edit-row { padding-top: var(--space-2); }
+.pp-cupboard-picks { padding: 0 var(--space-16) var(--space-16); }
+/* Cupboard: Edit mode: a dashed edge round each place food can go, and a field over the rail to rename a shelf (its tap area is bigger than it looks) */
+.pp-cupboard-shelves[hidden] { display: none; }
+.pp-cupboard-hint { margin-bottom: calc(var(--space-10) * -1); }
+.pp-cupboard-shelf.is-editing { outline: var(--border-small) dashed var(--brownie); outline-offset: -3px; border-radius: var(--radius-8); }
+.pp-cupboard-shelf.is-target { cursor: pointer; }
+.pp-cupboard-shelf.is-target:focus-visible { outline: var(--outline); }
+.pp-shelf-name { position: absolute; left: 50%; bottom: -24px; z-index: 3; transform: translateX(-50%); display: flex; padding: 7px 0 13px; }
+.pp-shelf-name-input { width: 130px; height: 24px; padding: 0 var(--space-4); background: var(--milk); border: var(--border-small) dashed var(--brownie); border-radius: var(--radius-6); color: var(--brownie); font: var(--text-caption); text-align: center; }
+.pp-shelf-name-input:focus-visible { outline: var(--outline); outline-offset: 0; }
+
+/* Fridge: the open fridge: freezer, four shelves and the veg drawer (they scroll), with the door's shelves on the right */
+.pp-fridge-wrap { flex: 1; min-height: 0; display: flex; padding: var(--space-12) var(--space-24) calc(var(--space-16) + var(--space-4)); }
+.pp-fridge { position: relative; flex: 1; min-width: 0; display: flex; gap: var(--space-8); padding: var(--space-8); background: var(--beige); border: var(--outline); border-radius: var(--radius-28); box-shadow: var(--shadow-base); }
+.pp-fridge-inside { flex: 1; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-8) var(--space-6) var(--space-6); background: var(--milk); border: var(--outline); border-radius: var(--radius-18); box-shadow: var(--shadow-fridge-inside); scrollbar-width: none; }
+.pp-fridge-foods { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: flex-end; align-content: flex-end; gap: var(--space-6); min-height: 56px; padding: var(--space-4) var(--space-2) 0; }
+.pp-fridge .pp-pick-tick { top: calc(var(--space-4) * -1); right: calc(var(--space-6) * -1); }
+.pp-fridge-freezer { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; justify-content: flex-end; min-height: 96px; padding: var(--space-24) var(--space-4) var(--space-4); background: var(--ice); border: var(--outline); border-radius: var(--radius-12); box-shadow: var(--shadow-freezer); }
+.pp-fridge-freezer > .pp-fridge-foods { padding-bottom: var(--space-6); }
+.pp-fridge-freezer-handle { position: absolute; left: 50%; bottom: -3px; width: 48px; height: 10px; margin-left: -24px; background: var(--ice-deep); border: var(--outline); border-radius: var(--radius-freezer-handle); }
+.pp-fridge-freezer-icon { position: absolute; left: 6px; top: 3px; display: flex; pointer-events: none; }
+.pp-fridge-shelf { flex: none; }
+.pp-fridge-rail { height: 10px; background: var(--beige); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-fridge-rail); }
+.pp-fridge-drawer { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; justify-content: flex-end; min-height: 100px; padding: var(--space-10) var(--space-4) var(--space-6); background: var(--beige); border: var(--outline); border-radius: var(--radius-14); box-shadow: var(--shadow-drawer); }
+.pp-fridge-drawer-handle { position: absolute; left: 50%; top: -3px; width: 48px; height: 10px; margin-left: -24px; background: var(--caramel); border: var(--outline); border-radius: var(--radius-drawer-handle); }
+.pp-fridge-door-shelf { flex: none; display: flex; flex-direction: column; justify-content: space-around; width: 68px; padding: var(--space-8) var(--space-6); background: var(--beige-pressed); border: var(--outline); border-radius: var(--radius-18); }
+.pp-fridge-pocket { position: relative; display: flex; flex-direction: column; align-items: center; }
+.pp-fridge-pocket-rail { position: relative; z-index: 1; width: 100%; height: 18px; margin-top: -14px; background: var(--milk); border: var(--outline); border-radius: var(--radius-pocket); pointer-events: none; }
+.pp-fridge-wrap + .pp-edit-row { padding: 0 var(--space-24) var(--space-12); }
+.pp-fridge-picks { padding: 0 var(--space-24) var(--space-16); }
+/* Fridge: what to do in Edit mode, under the header */
+.pp-fridge-hint { padding: var(--space-8) var(--space-24) 0; }
+
+/* Add or edit food: the search with its suggestions, then the food with its steppers, Move and Macros */
+.pp-food-form { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
+.pp-food-form-head { display: flex; align-items: center; gap: var(--space-12); }
+.pp-food-form-names { flex: 1; min-width: 0; }
+.pp-food-form-names > h2 { margin: 0; }
+.pp-food-form-more { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.pp-food-form-errors { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
+.pp-food-form-errors:empty { display: none; }
+.pp-food-form-errors .pp-badge { background: var(--amber); }
+.pp-food-form-save { flex: none; width: 100%; }
+
+/* Fridge door shelf: badges sit in front of the shelf rail */
+.pp-side-shelf .pp-tile-count, .pp-side-shelf .pp-tile-warning { z-index: 2; }
+
+/* Shopping Day: the Run out panel (with Running low and Going out of date), the search and its chips. Faded and untappable while a list is active */
+.pp-shop-picks { flex: none; display: flex; flex-direction: column; gap: var(--space-12); }
+.pp-shop-picks.is-locked { opacity: var(--opacity-locked); pointer-events: none; }
+.pp-shop-rows { display: flex; flex-direction: column; gap: var(--space-4); }
+.pp-shop-rows > .section-heading { margin: var(--space-4) 0 0; }
+.pp-shop-tiles { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-8) var(--space-6); min-height: 60px; padding: var(--space-4) var(--space-2) 0; }
+.pp-shop-tiles > .caption { align-self: center; }
+.pp-shop-search { display: flex; flex-direction: column; gap: var(--space-6); }
+.pp-shop-strip, .pp-shop-strip:empty { display: flex; min-height: var(--tap-min); }
+.pp-shop-added { background: var(--beige); }
+.pp-shop-added > .pp-shop-x { color: var(--coffee); font-weight: 600; }
+/* Shopping Day: the buttons stay at the bottom of the screen */
+.pp-shop-buttons { flex: none; display: flex; flex-direction: column; gap: var(--space-12); margin-top: auto; }
+
+/* My List: the card with To buy, the basket count, the delete button and its pop-up, and the rows in their groups */
+.pp-list-card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.pp-list-head { flex: none; display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: var(--space-12) var(--space-16) var(--space-4); }
+.pp-list-head > h2 { margin: 0; }
+.pp-list-count { display: flex; align-items: center; gap: var(--space-8); }
+.pp-list-count > [hidden] { display: none; }
+.pp-list-confirm { position: absolute; top: 60px; right: var(--space-12); z-index: 5; }
+.pp-list-rows { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--space-16) var(--space-8); }
+.pp-list-group + .pp-list-group { border-top: var(--border-divider) solid var(--coffee); }
+.pp-list-caption { margin: var(--space-8) 0 0; }
+/* My List: a row's ~kcal tag sits under the name, as on a receipt, so the name keeps its size beside the stepper and the tick */
+.pp-list-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; row-gap: var(--space-4); }
+.pp-list-row > .pp-emoji, .pp-list-row > .pp-row-name, .pp-list-row > .pp-qty, .pp-list-row > .pp-check { grid-row: 1 / span 2; }
+.pp-list-row.has-tag > .pp-row-name { grid-row: 1; }
+.pp-list-row > .pp-row-tag { grid-row: 2; grid-column: 2; justify-self: start; }
+.pp-list-bought { color: var(--coffee); text-decoration: line-through; }
+.pp-list-empty { padding: var(--space-16) 0; color: var(--coffee); }
+
+/* Scan receipt (and Scan label, the same screen): the camera feed with its corner marks, hint, Mock badge and the milk flash */
+.pp-scan-body { align-items: center; }
+.pp-scan-feed { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden; background-color: var(--cocoa); background-image: repeating-linear-gradient(135deg, var(--camera-stripe) 0 10px, transparent 10px 20px); border: var(--outline); border-radius: var(--radius-panel); box-shadow: var(--shadow-base); }
+.pp-scan-label { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--beige-pressed); font: var(--text-camera); text-align: center; }
+.pp-scan-feed > .pp-mock { position: absolute; top: var(--space-10); left: var(--space-10); }
+.pp-scan-frame { position: absolute; top: 18%; bottom: 18%; left: 18%; right: 18%; }
+.pp-scan-corner { position: absolute; width: 32px; height: 32px; border: 0 solid var(--beige); }
+.pp-scan-corner.is-top-left { top: 0; left: 0; border-top-width: var(--border-mark); border-left-width: var(--border-mark); border-top-left-radius: var(--radius-14); }
+.pp-scan-corner.is-top-right { top: 0; right: 0; border-top-width: var(--border-mark); border-right-width: var(--border-mark); border-top-right-radius: var(--radius-14); }
+.pp-scan-corner.is-bottom-left { bottom: 0; left: 0; border-bottom-width: var(--border-mark); border-left-width: var(--border-mark); border-bottom-left-radius: var(--radius-14); }
+.pp-scan-corner.is-bottom-right { bottom: 0; right: 0; border-bottom-width: var(--border-mark); border-right-width: var(--border-mark); border-bottom-right-radius: var(--radius-14); }
+.pp-scan-hint { position: absolute; left: var(--space-16); right: var(--space-16); bottom: 14px; display: flex; justify-content: center; }
+.pp-scan-hint > span { padding: var(--space-4) var(--space-12); background: var(--beige); color: var(--brownie); border: var(--outline-thin); border-radius: var(--radius-pill); }
+.pp-scan-flash { position: absolute; inset: 0; z-index: 3; background: var(--milk); }
+/* Scan receipt: the gentle messages over the feed (camera off, blurry photo, no food found), each with its ! badge and, if there is one, a way on */
+.pp-scan-message { position: absolute; left: var(--space-12); right: var(--space-12); bottom: 56px; z-index: 2; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-8); }
+.pp-scan-message > .pp-warn { align-items: flex-start; }
+.pp-scan-message .pp-badge { flex: none; background: var(--amber); }
+/* Scan receipt: the round shutter button, 80px, pressed like the other raised buttons */
+.pp-shutter { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 80px; height: 80px; margin-bottom: var(--base-offset); padding: 0; background: var(--beige); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-base); cursor: pointer; transition: transform var(--duration-release) var(--easing-spring), box-shadow var(--duration-release) var(--easing-spring); }
+.pp-shutter::before { content: ""; position: absolute; top: 3px; left: 22px; right: 22px; height: var(--highlight-height); border-radius: var(--radius-pill); background: var(--highlight); }
+.pp-shutter:active:not(:disabled) { transform: translateY(var(--base-offset)) scale(var(--scale-press)); box-shadow: var(--shadow-none); transition-duration: var(--duration-press); transition-timing-function: ease-out; }
+.pp-shutter:disabled { opacity: var(--opacity-disabled); cursor: default; }
+@media (prefers-reduced-motion: reduce) { .pp-shutter { transition: none; } }
+[data-motion="reduced"] .pp-shutter { transition: none; }
+
+/* Old receipts: a row for each receipt: the receipt icon, its date, how many items, the total and a › */
+.pp-receipt-row { position: relative; flex: none; display: flex; align-items: center; gap: var(--space-12); width: 100%; margin: 0 0 var(--base-offset); padding: var(--space-12) var(--space-16); background: var(--beige); border: var(--outline); border-radius: var(--radius-20); box-shadow: var(--shadow-base); color: var(--brownie); font: inherit; text-align: left; cursor: pointer; }
+.pp-receipt-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pp-receipt-empty { align-self: center; display: flex; align-items: center; gap: var(--space-16); padding: var(--space-16); opacity: var(--opacity-disabled); }
+
+/* Receipt summary: the paper receipt flies in and out */
+@keyframes pp-receipt-in { from { transform: translateY(70px) rotate(-9deg); opacity: 0 } to { transform: rotate(-2deg); opacity: 1 } }
+@keyframes pp-receipt-out { from { transform: rotate(-2deg); opacity: 1 } to { transform: translate(150%,-60px) rotate(24deg); opacity: 0 } }
+
+/* Receipt summary: the card with What you bought, the rows, the search for a missed food or a fix, and the total */
+.pp-receipt-card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.pp-receipt-head { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-16) var(--space-16) var(--space-8); border-bottom: var(--border-divider) solid var(--beige-pressed); }
+.pp-receipt-head-title { display: flex; align-items: center; gap: var(--space-8); }
+.pp-receipt-head-title > h2 { margin: 0; }
+.pp-receipt-head-title > .pp-mock[hidden], .pp-receipt-fixing[hidden] { display: none; }
+.pp-receipt-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: var(--space-4) var(--space-16); list-style: none; }
+.pp-receipt-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
+.pp-receipt-row-body > .body { max-width: 100%; }
+.pp-receipt-extras { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.pp-receipt-extras:empty { display: none; }
+.pp-receipt-tag { gap: var(--space-4); padding-left: var(--space-4); }
+.pp-receipt-date { padding: 1px var(--space-2); }
+.pp-receipt-search { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-8) var(--space-12) var(--space-4); border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-receipt-fixing { display: flex; align-items: center; gap: var(--space-8); }
+.pp-receipt-fixing > .caption { flex: 1; min-width: 0; color: var(--amber-ink); font-weight: 600; }
+.pp-receipt-total { display: flex; justify-content: space-between; align-items: center; padding: var(--space-10) var(--space-16) 14px; border-top: var(--outline); background: var(--beige-pressed); }
+/* Receipt summary: Confirm shop becomes the dashed "In your kitchen" */
+.pp-receipt-done { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: var(--space-6); height: var(--button-min-height); margin-bottom: var(--base-offset); padding: 0 var(--space-8); background: var(--beige-pressed); border: var(--border-large) dashed var(--brownie); border-radius: var(--radius-pill); color: var(--brownie); font: var(--text-done); white-space: nowrap; }
+.pp-receipt-done.is-new { animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
+/* Receipt summary: the receipt photo, a tilted paper receipt over a dark scrim; a tap anywhere closes it */
+.pp-receipt-photo { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: auto; min-height: 0; margin: 0; padding: var(--space-24); background: var(--scrim-strong); border: 0; border-radius: 0; box-shadow: none; color: inherit; font: inherit; cursor: pointer; animation: pp-fade var(--duration-quick) ease both; }
+.pp-receipt-photo.is-closing { animation: pp-fade-out var(--duration-quick) ease-in both; }
+.pp-receipt-paper { width: 240px; max-height: 75%; overflow-y: auto; padding: var(--space-16) var(--space-16) var(--space-24); background: var(--paper); color: var(--receipt-ink); text-align: left; transform: rotate(-2deg); box-shadow: var(--shadow-receipt); font: var(--text-receipt); animation: pp-receipt-in var(--duration-move) var(--easing-glide) both; }
+.pp-receipt-photo.is-closing .pp-receipt-paper { animation: pp-receipt-out var(--duration-pop) var(--easing-exit) both; }
+.pp-receipt-title { text-align: center; font-weight: 700; letter-spacing: 2px; }
+.pp-receipt-stamp { text-align: center; }
+.pp-receipt-rule { margin: var(--space-10) 0; border-top: var(--border-small) dashed var(--receipt-ink); }
+.pp-receipt-line { display: flex; justify-content: space-between; gap: var(--space-8); }
+.pp-receipt-line.is-total { font-weight: 700; }
+/* Receipt summary: no flying, fading or popping when motion is reduced (the paper stays tilted, in place) */
+@media (prefers-reduced-motion: reduce) { .pp-receipt-photo, .pp-receipt-paper, .pp-receipt-done.is-new { animation: none; } }
+[data-motion="reduced"] .pp-receipt-photo, [data-motion="reduced"] .pp-receipt-paper, [data-motion="reduced"] .pp-receipt-done.is-new { animation: none; }
+
+
+/* What Do I Cook?: the card of food to pick fills the screen, and its tiles scroll under the heading */
+.pp-cook-card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.pp-cook-head { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-16) var(--space-16) var(--space-8); border-bottom: var(--border-divider) solid var(--beige-pressed); }
+.pp-cook-head > h2 { margin: 0; }
+.pp-cook-tiles { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-10) var(--space-8) var(--space-16); }
+.pp-cook-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: var(--space-10); justify-items: center; }
+/* What Do I Cook?: a food, the ring when it goes off soon, and its days left: tomato up to 2, amber up to 5 */
+.pp-cook-food { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); }
+.pp-cook-soon { box-shadow: var(--ring-soon); }
+.pp-cook-days { min-width: 28px; padding: 0 var(--space-8); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); box-shadow: var(--shadow-tiny); color: var(--brownie); text-align: center; white-space: nowrap; }
+.pp-cook-days.is-urgent { background: var(--tomato); color: var(--milk); }
+.pp-cook-days.is-soon { background: var(--amber); }
+/* What Do I Cook?: the button to the ideas, and the heart to Saved with its count */
+.pp-cook-actions { flex: none; display: flex; align-items: flex-start; gap: var(--space-12); }
+.pp-cook-actions > .pp-button { flex: 1; min-width: 0; }
+.pp-cook-saved { position: relative; flex: none; width: 56px; height: 56px; margin-bottom: var(--base-offset); }
+.pp-cook-count { position: absolute; top: calc(var(--space-8) * -1); right: calc(var(--space-8) * -1); }
+
+/* Recipe ideas: the line under the chips (only saved recipes, or none you have everything for), and the dashed chip with the cookware you don't own */
+.pp-ideas-note { text-align: center; }
+.pp-ideas-note:empty { display: none; }
+.pp-ideas-kit { align-self: flex-start; border-style: dashed; border-color: var(--tomato); }
+.pp-ideas-kit-mark { color: var(--tomato); font-weight: 600; }
+
+/* Recipe: the heart, which beats when it is turned on */
+.pp-recipe-heart { flex: none; margin-bottom: var(--base-offset); }
+.pp-recipe-heart > span { display: grid; place-items: center; }
+.pp-recipe-heart.is-new > span { animation: pp-beat var(--duration-move) ease both; }
+/* Recipe: the first card: pictures, chips (time, how many people, what is ready), and the cookware, dashed and faded until you own it */
+.pp-recipe-top { display: flex; flex-direction: column; align-items: center; gap: var(--space-10); padding: var(--space-12); }
+.pp-recipe-chips { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-6); }
+.pp-recipe-chips:empty { display: none; }
+.pp-recipe-serves { padding: 1px var(--space-2) 1px var(--space-10); }
+.pp-recipe-ready.is-all { background: var(--mint); }
+.pp-recipe-kit { padding-left: var(--space-4); }
+.pp-recipe-kit.is-missing { background: var(--beige); border-style: dashed; opacity: .6; }
+/* Recipe: too many people for what you have, with a way back to the most there is enough for */
+.pp-recipe-warn { display: flex; align-items: center; gap: var(--space-8); width: 100%; padding: var(--space-6) var(--space-6) var(--space-6) var(--space-12); background: var(--milk); border: var(--border-small) solid var(--tomato); border-radius: var(--radius-14); animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
+.pp-recipe-warn:empty { display: none; }
+.pp-recipe-warn > .pp-pill-button { flex: none; }
+.pp-recipe-warn-text { flex: 1; min-width: 0; color: var(--tomato); font-weight: 600; }
+/* Recipe: the ingredients card, with the shopping list bubble beside its heading */
+.pp-ing-card { padding: var(--space-12) var(--space-12) var(--space-4); }
+.pp-ing-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); min-height: 46px; margin-bottom: var(--space-4); }
+.pp-ing-head > h2 { margin: 0; }
+.pp-ing-bubble { flex: none; margin-bottom: var(--space-4); transform-origin: 100% 100%; animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
+/* Recipe: a row for each ingredient: its tile, name and "use soon", how much and where, then Need or the box to tick when it is prepared (its tap area is bigger than it looks) */
+.pp-ing-list { margin: 0; padding: 0; list-style: none; }
+.pp-ing-row { display: flex; align-items: center; gap: var(--space-10); padding: var(--space-6) 0; border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-ing-text { flex: 1; min-width: 0; }
+.pp-ing-name { display: flex; align-items: center; gap: var(--space-6); min-width: 0; }
+.pp-ing-soon { flex: none; padding: 0 var(--space-6); background: var(--tomato); border-radius: var(--radius-pill); color: var(--milk); }
+.pp-ing-amount { color: var(--brownie); font-weight: 600; }
+.pp-ing-where { color: var(--coffee); }
+.pp-ing-where.is-missing { color: var(--tomato); }
+.pp-ing-where.is-short { color: var(--amber-ink); }
+.pp-ing-need { flex: none; padding: 1px var(--space-8) 1px var(--space-4); border-style: dashed; }
+.pp-ing-tick { position: relative; flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; background: var(--milk); border: var(--outline); border-radius: var(--radius-small); box-shadow: var(--shadow-tiny); cursor: pointer; }
+.pp-ing-tick::after { content: ""; position: absolute; inset: -8px; }
+.pp-ing-tick[aria-checked="true"] { background: var(--mint); }
+.pp-ing-actions { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-10) 0; border-top: var(--border-divider) solid var(--beige-pressed); }
+/* Recipe: Add missing and Cook anyway, side by side with room for their words */
+.pp-ing-half { gap: var(--space-6); padding-left: var(--space-8); padding-right: var(--space-8); font: var(--text-button-small); }
+/* Recipe: nothing beats or pops when motion is reduced */
+@media (prefers-reduced-motion: reduce) { .pp-recipe-heart.is-new > span, .pp-recipe-warn, .pp-ing-bubble { animation: none; } }
+[data-motion="reduced"] .pp-recipe-heart.is-new > span, [data-motion="reduced"] .pp-recipe-warn, [data-motion="reduced"] .pp-ing-bubble { animation: none; }
+
+/* How to cook: the recipe's pictures, then two big buttons in the middle of the screen; the line under one says why it can't be used */
+.pp-mode-body { justify-content: center; }
+.pp-mode-meta { text-align: center; }
+.pp-mode { flex: none; display: flex; flex-direction: column; gap: var(--space-4); }
+.pp-mode-button { height: 96px; gap: var(--space-12); font: var(--text-button-large); }
+.pp-mode-note { text-align: center; text-wrap: pretty; }
+
+/* Cook with phone: a dot for each step: done in caramel, the one on screen wider */
+.pp-steps-dots { flex: none; display: flex; justify-content: center; gap: var(--space-6); }
+.pp-steps-dot { display: block; width: 12px; height: 12px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); }
+.pp-steps-dot.is-done { background: var(--caramel); }
+.pp-steps-dot.is-now { width: 24px; background: var(--brownie); }
+/* Cook with phone: the step's card, which slides in: its number, what to do, the food it uses and its timer */
+.pp-steps-card { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-16); overflow-y: auto; padding: var(--space-16); }
+.pp-steps-card.is-new { animation: pp-step-in var(--duration-pop) var(--easing-glide) both; }
+.pp-steps-head { display: flex; align-items: center; gap: var(--space-10); }
+.pp-steps-number { flex: none; display: grid; place-items: center; width: 48px; height: 48px; background: var(--caramel); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--brownie); font: var(--text-step-number); }
+.pp-steps-text { color: var(--brownie); font: var(--text-step); text-wrap: pretty; }
+.pp-steps-food { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.pp-steps-food:empty, .pp-steps-timer:empty, .pp-steps-others:empty { display: none; }
+.pp-steps-chip { padding-left: var(--space-4); }
+/* Cook with phone: the recipe's timers on other steps, each a chip that goes there (its tap area is bigger than it looks) */
+.pp-steps-others { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-16) var(--space-8); }
+.pp-steps-other { position: relative; cursor: pointer; font-variant-numeric: tabular-nums; }
+.pp-steps-other::after { content: ""; position: absolute; inset: -10px 0; }
+/* Cook with phone: Enjoy!, in the middle of the screen */
+.pp-steps-finished { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-stack); text-align: center; animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
+.pp-steps-finished > h2 { margin: 0; }
+.pp-steps-words { max-width: 260px; text-wrap: pretty; }
+.pp-steps-home { width: 100%; max-width: 300px; }
+/* Cook with phone: no slide or pop when motion is reduced */
+@media (prefers-reduced-motion: reduce) { .pp-steps-card.is-new, .pp-steps-finished { animation: none; } }
+[data-motion="reduced"] .pp-steps-card.is-new, [data-motion="reduced"] .pp-steps-finished { animation: none; }
+
+/* Saved recipes: how to keep a recipe, while there are none */
+.pp-saved-hint { max-width: 240px; }
+
+/* Cook with AR (all MOCK): an illustrated counter stands in for the camera, and the step panel stands on it.
+   Finding the counter: dots, a sweeping line and a breathing ring. The panel lands, and can sit left, middle or right, near or far */
+@keyframes pp-ring { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.04) } }
+@keyframes pp-ar-sweep { from { top: 58% } to { top: 90% } }
+@keyframes pp-ar-land { 0% { transform: translateY(-30%) scale(.7); opacity: 0 } 70% { transform: translateY(2%) scale(1.02); opacity: 1 } 100% { transform: none; opacity: 1 } }
+.pp-ar-view { position: relative; flex: 1; min-height: 160px; overflow: hidden; border: var(--outline); border-radius: var(--radius-panel); box-shadow: var(--shadow-base); background: repeating-linear-gradient(90deg, var(--milk) 0 18px, var(--wall-stripe) 18px 36px); }
+.pp-ar-counter { position: absolute; left: 0; right: 0; bottom: 0; height: 44%; background: var(--caramel); border-top: var(--outline); }
+.pp-ar-counter::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: var(--walnut); border-top: var(--outline-thin); }
+.pp-ar-prop { position: absolute; bottom: 20%; display: flex; }
+.pp-ar-top { position: absolute; top: var(--space-8); left: var(--space-8); right: var(--space-8); z-index: 3; display: flex; align-items: center; gap: var(--space-8); }
+.pp-ar-status { gap: var(--space-6); padding: var(--space-2) var(--space-10) var(--space-2) var(--space-4); }
+.pp-ar-sim { min-height: 32px; border-style: dashed; border-color: var(--amber-ink); color: var(--amber-ink); cursor: pointer; }
+.pp-ar-scan { position: absolute; inset: 0; z-index: 2; }
+.pp-ar-dots { position: absolute; left: 0; right: 0; bottom: 22%; height: 22%; background-image: radial-gradient(var(--milk) 2px, transparent 3px); background-size: 18px 18px; }
+.pp-ar-sweep { position: absolute; left: 0; right: 0; top: 58%; height: 4px; background: var(--milk); border-top: var(--outline-thin); border-bottom: var(--outline-thin); }
+.pp-ar-reticle { position: absolute; left: 50%; top: 67%; width: 120px; height: 56px; margin: -28px 0 0 -60px; border: 4px dashed var(--milk); border-radius: var(--radius-round); }
+.pp-ar-hint { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); gap: var(--space-6); padding: var(--space-2) var(--space-10) var(--space-2) var(--space-4); white-space: nowrap; }
+.pp-ar-stage { position: absolute; left: var(--space-8); right: var(--space-8); top: 52px; bottom: var(--space-12); z-index: 2; display: flex; align-items: flex-end; justify-content: center; }
+.pp-ar-stage[data-pos="left"] { justify-content: flex-start; }
+.pp-ar-stage[data-pos="right"] { justify-content: flex-end; }
+.pp-ar-place { width: 84%; max-height: 100%; display: flex; flex-direction: column; transform-origin: 50% 100%; transition: transform var(--duration-move) var(--easing-glide); }
+.pp-ar-place[data-far="true"] { transform: scale(.8); }
+.pp-ar-panel { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-10) var(--space-12); background: var(--milk); border: var(--outline); border-radius: var(--radius-tile); box-shadow: var(--shadow-raised); }
+.pp-ar-view[data-hs="true"] .pp-ar-panel { outline: var(--border-large) solid var(--lime); outline-offset: var(--border-small); }
+.pp-ar-ing { gap: var(--space-4); padding: var(--space-2) var(--space-6) var(--space-2) var(--space-4); cursor: pointer; }
+.pp-ar-ing[aria-pressed="true"] { background: var(--mint); }
+.pp-ar-cover { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; padding: var(--space-16); background: var(--scrim); }
+.pp-ar-cover-card { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-8); padding: var(--space-16); text-align: center; background: var(--milk); border: var(--outline); border-radius: var(--radius-panel); box-shadow: var(--shadow-raised); }
+.pp-ar-card { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
+.pp-ar-card-head { display: flex; align-items: center; gap: var(--space-8); }
+.pp-ar-read { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
+.pp-ar-ok { display: inline-flex; align-items: center; gap: var(--space-4); font: var(--text-caption); font-weight: 600; color: var(--leaf); }
+.pp-ar-fill { transition: width var(--duration-quick) linear; }
+.pp-ar-seg { display: flex; gap: var(--space-8); }
+.pp-ar-seg > .pp-pill-button { flex: 1; min-width: 0; }
+.pp-ar-glyph { font: var(--text-section-heading); }
+.pp-ar-bar { flex: none; display: flex; align-items: center; gap: var(--space-8); }
+.pp-ar-bar > .pp-icon-button[aria-pressed="true"] { background: var(--mint); }
+@media (prefers-reduced-motion: reduce) { .pp-ar-fill, .pp-ar-place { transition: none; } }
+[data-motion="reduced"] .pp-ar-fill, [data-motion="reduced"] .pp-ar-place { transition: none; }
+
+/* Macros: add food (search, type, scan), the week strip and the eaten list (tap an entry to change how much) */
+.pp-add-row { flex: none; display: flex; gap: var(--space-8); }
+.pp-add-row > .pp-pill-button { flex: 1; min-width: 0; padding: 0 var(--space-8); }
+.pp-num-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); }
+.pp-num { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
+.pp-num > .caption { flex: none; }
+.pp-num-input { flex: 1; min-width: 0; padding: 0 var(--space-12); text-align: right; -moz-appearance: textfield; appearance: textfield; }
+.pp-num-input::-webkit-inner-spin-button, .pp-num-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.pp-week-day { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: var(--space-4); height: 92px; padding: var(--space-4) 0; border: var(--outline-thin); border-radius: var(--radius-tile); color: var(--brownie); cursor: pointer; }
+.pp-week-day:focus-visible { outline: var(--outline); outline-offset: var(--border-small); }
+.pp-week-bar { display: block; width: 14px; border: var(--outline-thin); border-radius: var(--radius-pill); }
+.pp-meal-row { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-4) 0; }
+.pp-meal-item + .pp-meal-item { border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-meal-item > .pp-step-row { padding: var(--space-4) 0 var(--space-8); }
+.pp-meal-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-8); padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pp-meal-open:focus-visible { outline: var(--outline); outline-offset: var(--border-small); border-radius: var(--radius-tile); }
+
+/* My Inventory: the cookware to tick (faded until you own it), your own under it, and the field to add more */
+.pp-cookware { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.pp-cookware-head { display: flex; align-items: baseline; justify-content: space-between; padding: var(--space-16) var(--space-16) var(--space-6); }
+.pp-cookware-head > h2 { margin: 0; }
+.pp-cookware-list { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-4) var(--space-12) var(--space-12); }
+.pp-cookware-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-10) var(--space-4); }
+.pp-cookware-item { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-width: 0; opacity: .55; }
+.pp-cookware-item.is-owned { opacity: 1; }
+.pp-cookware-tile { position: relative; display: flex; }
+.pp-cookware-tile > .pp-tile { background: var(--beige-pressed); }
+.pp-cookware-item.is-owned .pp-tile { background: var(--milk); }
+.pp-cookware-tick { position: absolute; top: calc(var(--space-4) * -1); right: calc(var(--space-6) * -1); display: flex; pointer-events: none; }
+.pp-cookware-name { display: block; max-width: 100%; font: var(--text-tile-name); text-align: center; }
+.pp-cookware-own { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-top: var(--space-12); }
+.pp-cookware-own:empty { display: none; }
+.pp-cookware-chip { display: flex; align-items: center; gap: var(--space-6); height: 36px; padding: 0 var(--space-4) 0 var(--space-6); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); font: var(--text-chip); }
+.pp-cookware-remove { position: relative; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; background: var(--beige); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--brownie); font: var(--text-badge); cursor: pointer; }
+.pp-cookware-remove::after { content: ""; position: absolute; inset: -10px; }
+.pp-cookware-add-row { flex: none; display: flex; gap: var(--space-8); padding: var(--space-10) var(--space-12) var(--space-12); border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-cookware-add-row > .pp-input { flex: 1; min-width: 0; }
+.pp-cookware-add { flex: none; display: grid; place-items: center; width: 52px; height: var(--input-height); padding: 0; background: var(--caramel); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--brownie); font: var(--text-plus); cursor: pointer; }
+.pp-cookware-add:active { transform: translateY(3px); box-shadow: var(--shadow-none); }
+
+/* Intro (Intro.dc.html): first-run setup of the kitchen, macros and recipes ----------- */
+.pp-intro-progress { flex: none; display: flex; gap: var(--space-8); }
+.pp-intro-progress > span { flex: 1; height: 8px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); }
+.pp-intro-progress > span[data-on="true"] { background: var(--caramel); }
+.pp-intro-row { display: flex; align-items: center; gap: var(--space-12); }
+.pp-intro-num { flex: none; display: grid; place-items: center; width: 28px; height: 28px; background: var(--caramel); border: var(--outline-thin); border-radius: var(--radius-pill); font: var(--text-caption); font-weight: 700; }
+.pp-intro-tabs { flex: none; display: flex; gap: var(--space-8); overflow-x: auto; padding: var(--space-2) var(--space-2) var(--space-6); scrollbar-width: none; }
+.pp-intro-tab { flex: none; min-height: 40px; gap: var(--space-6); padding: var(--space-2) var(--space-12) var(--space-2) var(--space-6); cursor: pointer; }
+.pp-intro-tab[aria-selected="true"] { background: var(--mint); }
+.pp-intro-tab:focus-visible, .pp-intro-chip:focus-visible, .pp-intro-shutter:focus-visible { outline: var(--outline); outline-offset: var(--border-small); }
+.pp-intro-cam { flex: none; position: relative; height: 188px; overflow: hidden; background-color: var(--cocoa); border: var(--outline); border-radius: var(--radius-panel); box-shadow: var(--shadow-base); }
+.pp-intro-frame { position: absolute; top: 14%; bottom: 34%; left: 12%; right: 12%; border: 4px dashed var(--beige); border-radius: var(--radius-tile); }
+.pp-intro-cam-hint { position: absolute; top: var(--space-8); right: var(--space-8); padding: var(--space-2) var(--space-10); background: var(--beige); border: var(--outline-thin); border-radius: var(--radius-pill); }
+.pp-intro-shutter { position: absolute; left: 50%; bottom: var(--space-12); display: grid; place-items: center; width: 56px; height: 56px; margin-left: -28px; padding: 0; background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); cursor: pointer; }
+.pp-intro-shutter:active:not(:disabled) { transform: translateY(2px); box-shadow: var(--shadow-none); }
+.pp-intro-shutter:disabled { opacity: var(--opacity-disabled); cursor: default; }
+.pp-intro-flash { position: absolute; inset: 0; background: var(--milk); pointer-events: none; }
+.pp-intro-guess { display: flex; flex-wrap: wrap; gap: var(--space-8); padding: var(--space-8) 0 var(--space-8) 40px; border-bottom: var(--border-divider) solid var(--beige-pressed); }
+.pp-intro-sugg { display: flex; gap: var(--space-8); overflow-x: auto; padding: var(--space-2) var(--space-2) var(--space-6); scrollbar-width: none; }
+.pp-intro-aims { flex: none; display: flex; gap: var(--space-8); }
+.pp-intro-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); }
+.pp-intro-kit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8); }
+.pp-intro-foot { flex: none; display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-8) var(--screen-margin) var(--screen-margin); }
+.pp-intro-area { height: auto; min-height: 96px; padding: var(--space-12) var(--space-16); border-radius: var(--radius-tile); font: var(--text-body); resize: none; user-select: text; -webkit-user-select: text; }
+.pp-intro-chip { gap: var(--space-4); padding: var(--space-2) var(--space-10) var(--space-2) var(--space-4); cursor: pointer; }
+.pp-intro-key { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-8); }
+.pp-intro-key > code { flex: none; font-family: var(--font-mono); }
+@media (prefers-reduced-motion: reduce) { .pp-intro-shutter:active:not(:disabled) { transform: none; } }
+[data-motion="reduced"] .pp-intro-shutter:active:not(:disabled) { transform: none; }
+
+/* Use soon: the card with the alert period, and for each food its small tile, name, when and where */
+.pp-exp-card { flex: none; display: flex; flex-direction: column; }
+.pp-exp-head { display: flex; align-items: center; gap: var(--space-8); margin-bottom: var(--space-4); }
+.pp-exp-head > h2 { margin: 0; }
+.pp-exp-food, .pp-exp-empty { display: flex; align-items: center; gap: var(--space-8); }
+.pp-exp-empty { padding: var(--space-8) 0; }
+.pp-exp-names { flex: 1; min-width: 0; }
+.pp-exp-when { color: var(--coffee); font-weight: 600; }
+.pp-exp-when.is-urgent { color: var(--tomato); }
+.pp-exp-when.is-soon { color: var(--amber-ink); }
+
+/* Settings: cards of settings, each with its name, what it does and its switch; a rule between them, and above what belongs to the one before */
+.pp-set-card { flex: none; padding: var(--space-4) var(--space-16) var(--space-6); }
+.pp-set-row { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-12) 0; }
+.pp-set-row + .pp-set-row, .pp-set-row + .pp-set-more { border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-set-row > .pp-icon-button { flex: none; }
+.pp-set-text { flex: 1; min-width: 0; }
+.pp-set-name { margin: 0; font-weight: 600; }
+.pp-set-more { padding-bottom: var(--space-8); }
+.pp-set-foot { text-align: center; }
+/* Settings: pairing a watch, and its face */
+.pp-set-alerts { display: flex; flex-direction: column; gap: var(--space-8); padding-top: var(--space-8); }
+.pp-set-alerts[hidden], .pp-set-pairing > [hidden] { display: none; }
+.pp-set-pairing, .pp-set-mocks { display: flex; align-items: center; gap: var(--space-8); }
+.pp-set-pair { flex: 1; min-width: 0; }
+.pp-set-watch { display: flex; justify-content: center; }
+.pp-set-watch:empty { display: none; }
+.pp-set-mocks { padding: var(--space-8) 0 var(--space-4); }
+/* Settings: the pop-up that asks before Reset demo, above its button */
+.pp-set-confirm { position: absolute; right: var(--space-10); top: -52px; z-index: 5; }
+.pp-set-reset-sign { padding: 0 var(--space-4) 0 var(--space-8); color: var(--brownie); font: var(--text-stepper); }
+
+/* Design system specimen page (rendered by design-system/specimen.html) ------------ */
+.pp-gallery { display: flex; flex-direction: column; gap: var(--space-24); max-width: 342px; margin: 0 auto; padding: var(--space-8) 0; }
+.pp-gallery.is-sheet { display: block; max-width: none; column-width: 342px; column-gap: var(--space-32); padding: 0; }
+.pp-gallery.is-sheet .pp-section { break-inside: avoid; margin: 0 0 var(--space-32); padding-top: var(--space-8); }
+.pp-section { display: flex; flex-direction: column; gap: var(--space-16); }
+.pp-section-title { margin: 0; color: var(--brownie); }
+.pp-spec { display: flex; flex-direction: column; gap: var(--space-8); }
+.pp-spec-label { color: var(--coffee); }
+.pp-spec-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-24); }
+.pp-spec-tall { padding-top: 40px; }
+.pp-captions { display: flex; justify-content: space-around; padding: 0 var(--space-8); }
+.pp-captions span { width: var(--tile-size); text-align: center; color: var(--coffee); }
+.pp-swatch { display: flex; align-items: center; gap: var(--space-12); }
+.pp-swatch-chip { flex: none; width: var(--tile-size); height: var(--tile-size); border: var(--outline-thin); border-radius: var(--radius-tile); }
+.pp-meta { color: var(--coffee); overflow-wrap: anywhere; }
+.pp-token-row { display: flex; align-items: center; gap: var(--space-12); }
+.pp-token-name { flex: none; width: 112px; color: var(--coffee); }
+.pp-space-bar { height: var(--space-16); background: var(--caramel); border: var(--outline-thin); border-radius: var(--radius-4); }
+.pp-shape-box { display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; background: var(--beige); border: var(--outline-thin); }
+.pp-emoji-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-12) var(--space-8); }
+.pp-emoji-cell { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); text-align: center; color: var(--coffee); min-width: 0; }
+.pp-table { width: 100%; border-collapse: collapse; color: var(--brownie); }
+.pp-table td { padding: var(--space-8) 0; border-top: var(--border-divider) solid var(--coffee); vertical-align: top; }
+.pp-table tr:first-child td { border-top: 0; }
+.pp-table td:last-child { text-align: right; white-space: nowrap; padding-left: var(--space-12); }
+.pp-toggle { display: flex; align-items: center; gap: var(--space-12); }
+.pp-motion-stage { display: flex; align-items: center; justify-content: space-around; min-height: 72px; }

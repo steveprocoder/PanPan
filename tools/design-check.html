@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!-- Helper, not on class diagram · lists every break of the design and import rules, following every import from index.html and core/app.js and every file listed in CLASS-MAP.md and CATALOGUE.md; must show 0 problems -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PanPan design check</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../design-system/panpan.css">
+</head>
+<body class="pp-page">
+  <h1>Design check</h1>
+  <p data-summary>Checking...</p>
+  <main data-results></main>
+  <script type="module">
+    import { h } from '../core/dom.js';
+    import { designCheck } from './design-check.js';
+
+    const root = new URL('../', import.meta.url);
+    const read = async (path) => {
+      const response = await fetch(new URL(path, root), { cache: 'no-store' });
+      return response.ok ? response.text() : null;
+    };
+
+    const { files, fromApp, fromLists, problems } = await designCheck(read);
+    const count = problems.length;
+    document.querySelector('[data-summary]').textContent =
+      `${count} ${count === 1 ? 'problem' : 'problems'} · ${files.length} files: ${fromApp} from the app, ${fromLists} more from CLASS-MAP.md and CATALOGUE.md`;
+
+    const byFile = new Map();
+    for (const problem of problems) byFile.set(problem.file, [...(byFile.get(problem.file) ?? []), problem]);
+    const results = document.querySelector('[data-results]');
+    for (const [file, list] of byFile) {
+      results.append(h('section', {},
+        h('h2', {}, file),
+        list.map((problem) => h('p', {}, `Line ${problem.line} · ${problem.rule}`, h('br'), h('small', {}, problem.text))),
+      ));
+    }
+    results.append(h('section', {},
+      h('h2', {}, 'Files checked'),
+      h('p', {}, h('small', {}, files.join(' · '))),
+      h('p', {}, h('small', {}, 'Rules: design-system/CLAUDE.md ("What tools/design-check.html flags") and ARCHITECTURE.md section 3 (imports).')),
+    ));
+    if (count) console.warn('Design check:', problems);
+  </script>
+</body>
+</html>

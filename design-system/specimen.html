@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<!-- Helper, not on class diagram · the design system specimen: every token and every component in every state, ported from the prototype's mountGallery (ds/bundle.js), to compare with the prototype by eye -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PanPan design system</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="panpan.css">
+  <link rel="stylesheet" href="screens.css">
+</head>
+<body class="pp-page">
+  <script type="module">
+    import { h, svg } from '../core/dom.js';
+    import { PanPan } from './components/index.js';
+
+    const { PrimaryButton, TitlePill, BackButton, Panel, EmojiTile, NameLabel, ListRow, TextInput, RecipeCard, Shelf, Emoji, Plate, Bin, PickBar, StepTimer, EMOJI_GROUPS } = PanPan;
+    const LOGO = new URL('assets/panpan-logo.png', import.meta.url).href;
+
+    /* ---- Helpers, as in the prototype's gallery ---- */
+    const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue('--' + name).trim();
+    const spec = (label, node, tall) => h('div', { class: ['pp-spec', tall && 'pp-spec-tall'] }, h('div', { class: 'pp-spec-label caption' }, label), node);
+    const reduced = (node) => h('div', { 'data-motion': 'reduced' }, node);
+    const tokenRow = (name, node) => h('div', { class: 'pp-token-row' }, h('span', { class: 'pp-token-name caption' }, name), node);
+    const meta = (text) => h('span', { class: 'pp-meta caption' }, text);
+    const tick = () => h('span', { class: 'pp-check', 'aria-hidden': true },
+      svg('svg', { viewBox: '0 0 18 18', fill: 'none' },
+        svg('path', { d: 'M3 9.8 7.2 14 15.2 4.2', stroke: 'var(--brownie)', 'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })));
+
+    const COLOURS = [['milk', 'Page background'], ['beige', 'Buttons, title pills, panels, inputs'], ['beige-pressed', 'Pressed, when reduced motion is on'], ['brownie', 'All text, borders, raised bases'], ['coffee', 'Secondary text, wood shading'], ['caramel', 'Wood, shelves, accents. Never text'], ['tomato', 'Going-off glow, warning badges'], ['highlight', 'Bubbly highlight']];
+    const TYPE = [['wordmark', 'PanPan', 'Bold 56px'], ['title', 'Fridge', 'Bold 28px'], ['section-heading', 'Key ingredients', 'SemiBold 20px'], ['button-label', 'Add food', 'SemiBold 20px'], ['body', 'Semi-skimmed milk', 'Regular 16px'], ['caption', 'Tomato', 'Medium 13px, Coffee']];
+
+    /* Motion lab: press, going off, lift while held, drop in the bin on tap */
+    function MotionLab() {
+      const lift = EmojiTile({ name: 'cheese' });
+      const hold = (on) => () => lift.classList.toggle('is-dragging', on);
+      lift.addEventListener('pointerdown', hold(true));
+      lift.addEventListener('pointerup', hold(false));
+      lift.addEventListener('pointerleave', hold(false));
+      const drop = EmojiTile({ name: 'banana' });
+      drop.addEventListener('click', () => {
+        drop.classList.add('is-dropping');
+        setTimeout(() => drop.classList.remove('is-dropping'), 1000);
+      });
+      return h('div', { class: 'pp-section' },
+        spec('Press and release: 90ms ease-out, then 220ms spring. Try it', PrimaryButton({ children: 'Press me' })),
+        spec('Going off: 1.6s loop', h('div', { class: 'pp-motion-stage' }, EmojiTile({ name: 'tomato', state: 'going-off' }))),
+        spec('Emoji drag: 120ms to 1.15. Press and hold', h('div', { class: 'pp-motion-stage' }, lift)),
+        spec('Drop in bin: 250ms shrink and fade. Tap the emoji', h('div', { class: 'pp-motion-stage' }, drop, Emoji({ name: 'bin', size: 40 }))));
+    }
+
+    function ReducedToggle() {
+      const box = h('input', { type: 'checkbox', onChange: (e) => {
+        if (e.target.checked) document.documentElement.setAttribute('data-motion', 'reduced');
+        else document.documentElement.removeAttribute('data-motion');
+      } });
+      return h('label', { class: 'pp-row' },
+        Emoji({ name: 'cooking', size: 32, alt: '' }),
+        h('span', { class: 'pp-row-name body' }, 'Preview with reduced motion'),
+        box,
+        tick());
+    }
+
+    const logo = (w) => h('img', { class: 'pp-logo', src: LOGO, alt: 'PanPan logo', style: { width: w + 'px' } });
+
+    /* ---- Every section, in the prototype's order ---- */
+    const STATES = {
+      'Logo': () => [
+        spec('On Milk: main use', logo(240)),
+        spec('On Beige', Panel({ children: logo(160) })),
+        spec('With the wordmark', h('div', { class: 'pp-logo-lockup' }, logo(160), h('div', { class: 'wordmark' }, 'PanPan'))),
+        spec('Smallest size: 96px wide', logo(96)),
+      ],
+      'Colours': () => COLOURS.map(([name, use]) => h('div', { class: 'pp-swatch' },
+        h('span', { class: 'pp-swatch-chip', style: { background: name === 'highlight' ? 'linear-gradient(var(--highlight), var(--highlight)), var(--caramel)' : 'var(--' + name + ')' } }),
+        h('span', {}, h('div', { class: 'body' }, name), h('div', {}, meta(cssVar(name) + '. ' + use))))),
+      'Typography': () => TYPE.map(([cls, sample, note]) => h('div', {},
+        h('div', { class: cls, style: { color: cls === 'caption' ? 'var(--coffee)' : 'var(--brownie)' } }, sample), meta(cls + '. ' + note)))
+        .concat([h('div', {}, meta('One line only: buttons, title pills, name labels, list rows and recipe names never wrap. Their text shrinks to fit, down to half size (--fit-min-scale).'))]),
+      'Spacing': () => ['space-4', 'space-8', 'space-12', 'space-16', 'space-24', 'space-32', 'screen-margin'].map((n) =>
+        tokenRow(n + ' ' + cssVar(n), h('span', { class: 'pp-space-bar', style: { width: 'var(--' + n + ')' } }))),
+      'Corner radius': () => [h('div', { class: 'pp-spec-row' }, ['radius-pill', 'radius-panel', 'radius-tile'].map((n) =>
+        h('div', { class: 'pp-spec' }, h('div', { class: 'pp-shape-box', style: { borderRadius: 'var(--' + n + ')' } }), meta(n + ' ' + cssVar(n)))))],
+      'Borders': () => ['border-large', 'border-small', 'border-divider'].map((n) =>
+        tokenRow(n + ' ' + cssVar(n), h('span', { style: { flex: '1', borderTop: 'var(--' + n + ') solid var(--' + (n === 'border-divider' ? 'coffee' : 'brownie') + ')' } }))),
+      'Sizes': () => ['tap-min', 'button-min-height', 'tile-size', 'checkbox-size', 'input-height', 'base-offset', 'highlight-height', 'emoji-min', 'emoji-md', 'emoji-max', 'emoji-small', 'emoji-badge'].map((n) => tokenRow(n, meta(cssVar(n)))),
+      'Depth': () => [
+        spec('Raised base: shadow-base', Panel({ children: h('div', { class: 'body' }, 'Solid Brownie, 5px down, no blur') })),
+        spec('Bubbly highlight: highlight, 3px, inside top edge', TitlePill({ children: 'Shiny' })),
+        spec('Disabled: opacity-disabled ' + cssVar('opacity-disabled'), PrimaryButton({ disabled: true, children: 'Disabled' })),
+      ],
+      'Motion': () => [ReducedToggle(), MotionLab(),
+        h('div', {}, ['duration-press', 'duration-release', 'duration-glow', 'duration-lift', 'duration-drop', 'easing-out', 'easing-spring', 'easing-pulse', 'scale-press', 'scale-lift'].map((n) => tokenRow(n, meta(cssVar(n)))))],
+      'PrimaryButton': () => [
+        spec('Default. Press it', PrimaryButton({ children: 'Add food' })),
+        spec('Pressed: dropped onto base', PrimaryButton({ pressed: true, children: 'Add food' })),
+        spec('Pressed, reduced motion: Beige Pressed', reduced(PrimaryButton({ pressed: true, children: 'Add food' }))),
+        spec('Disabled: 50% opacity, no base', PrimaryButton({ disabled: true, children: 'Add food' })),
+      ],
+      'TitlePill': () => [spec('Default. No press animation', TitlePill({ children: 'Fridge' }))],
+      'BackButton': () => [h('div', { class: 'pp-spec-row' },
+        spec('Default', BackButton({})),
+        spec('Pressed', BackButton({ pressed: true })),
+        spec('Pressed, reduced', reduced(BackButton({ pressed: true }))))],
+      'Panel': () => [
+        spec('With section heading', Panel({ heading: 'Key ingredients', children: h('div', { class: 'pp-panel-emojis' }, ['milk', 'eggs', 'butter', 'bread', 'onion'].map((name) => Emoji({ name, size: 36 }))) })),
+        spec('Without heading', Panel({ children: h('div', { class: 'pp-panel-emojis' }, ['rice', 'honey', 'salt'].map((name) => Emoji({ name, size: 36 }))) })),
+      ],
+      'EmojiTile': () => [h('div', { class: 'pp-spec pp-spec-tall' },
+        Shelf({ children: [
+          EmojiTile({ name: 'carrot' }),
+          EmojiTile({ name: 'tomato', state: 'selected', label: 'Tomato' }),
+          EmojiTile({ name: 'lettuce', state: 'going-off' }),
+          EmojiTile({ name: 'cheese', state: 'dragging' }),
+        ] }),
+        h('div', { class: 'pp-captions caption' }, h('span', {}, 'Default'), h('span', {}, 'Selected'), h('span', {}, 'Going off'), h('span', {}, 'Dragging')))],
+      'NameLabel': () => [h('div', { class: 'pp-spec-row' },
+        spec('Pointing down', NameLabel({ children: 'Tomato' })),
+        spec('Pointing up', h('div', { style: { paddingTop: '6px' } }, NameLabel({ direction: 'up', children: 'Cheese' }))))],
+      'ListRow': () => [spec('Unticked, ticked, ticked. Tap to change', h('div', {},
+        ListRow({ emoji: 'milk', children: 'Milk' }),
+        ListRow({ emoji: 'eggs', defaultChecked: true, children: 'Eggs' }),
+        ListRow({ emoji: 'bread', defaultChecked: true, children: 'Bread' })))],
+      'TextInput': () => [
+        spec('Default: Coffee placeholder', TextInput({ placeholder: 'Add a food' })),
+        spec('Typing: Brownie text', TextInput({ defaultValue: 'Bananas' })),
+        spec('Focus: border thickens to 3px', TextInput({ focused: true, defaultValue: 'Banan' })),
+      ],
+      'RecipeCard': () => {
+        const r = { name: 'Cheesy omelette', ingredients: ['eggs', 'cheese', 'butter', 'mushroom'] };
+        return [
+          spec('Default. Press it', RecipeCard(r)),
+          spec('Pressed: dropped onto base', RecipeCard({ pressed: true, ...r })),
+          spec('Pressed, reduced motion', reduced(RecipeCard({ pressed: true, ...r }))),
+        ];
+      },
+      'Shelf': () => [
+        spec('Empty', Shelf({})),
+        spec('Partly stocked', Shelf({ children: ['bread', 'rice', 'pasta'].map((name) => EmojiTile({ name })) })),
+        spec('Full: 5 tiles at most', Shelf({ children: ['milk', 'eggs', 'cheese', 'butter', 'juice'].map((name) => EmojiTile({ name })) })),
+      ],
+      'Emoji': () => [spec('Up close', h('div', { class: 'pp-spec-row' }, ['tomato', 'avocado', 'cheese', 'apple'].map((name) => Emoji({ name, size: 64 }))))]
+        .concat(Object.keys(EMOJI_GROUPS).map((group) => spec(group, h('div', { class: 'pp-emoji-grid' }, Object.keys(EMOJI_GROUPS[group]).map((name) =>
+          h('div', { class: 'pp-emoji-cell caption' }, Emoji({ name, size: 36, alt: '' }), h('span', {}, name), h('span', {}, EMOJI_GROUPS[group][name]))))))),
+      'Accessibility': () => {
+        const rows = [['Brownie on Beige', '9.1:1'], ['Coffee on Beige', '5.0:1'], ['Caramel', 'Never text'], ['Every tappable item', '44px+'], ['All motion', 'Respects setting']];
+        return [h('table', { class: 'pp-table body' }, h('tbody', {}, rows.map(([a, b]) => h('tr', {}, h('td', {}, a), h('td', {}, b)))))];
+      },
+
+      /* Not in the prototype's gallery: the four components it never showed, so the specimen covers all 15 (design-system/CLAUDE.md) */
+      'Plate and bin': () => [h('div', { class: 'pp-spec-row' },
+        spec('Plate', Plate({})),
+        spec('Plate, food near', Plate({ tf: 'scale(1.12)' })),
+        spec('Bin', Bin({})),
+        spec('Bin, lid open', Bin({ lidTf: 'rotate(-35deg)', openOp: 1 })))],
+      'Pick bar': () => [spec('Two foods picked', PickBar({ label: 'Picked to cook', n: 2, cookAria: 'Cook with 2 foods', onCook: () => {},
+        icons: [{ name: 'eggs', aria: 'Unpick eggs', rm: () => {} }, { name: 'cheese', aria: 'Unpick cheese', rm: () => {} }] }))],
+      'Step timer': () => [
+        spec('Idle', StepTimer({ state: 'idle', time: '5:00', pct: 100, label: 'Timer for step 1' })),
+        spec('Running, with the Mock pill', StepTimer({ state: 'running', time: '3:12', pct: 64, mock: true, label: 'Timer for step 1' })),
+        spec('Paused', StepTimer({ state: 'paused', time: '3:12', pct: 64, label: 'Timer for step 1' })),
+        spec('Done', StepTimer({ state: 'done', time: '0:00', pct: 0, label: 'Timer for step 1' })),
+      ],
+    };
+
+    const TITLES = { PrimaryButton: '1. Primary button', TitlePill: '2. Title pill', BackButton: '3. Back button', Panel: '4. Panel', EmojiTile: '5. Emoji tile', NameLabel: '6. Name label bubble', ListRow: '7. List row with checkbox', TextInput: '8. Text input', RecipeCard: '9. Recipe card', Shelf: '10. Shelf', 'Plate and bin': '11. Plate and bin', 'Pick bar': '12. Pick bar', 'Step timer': '13. Step timer' };
+
+    // mountGallery(el, names, { sheet: true })
+    document.body.append(h('div', { class: 'pp-gallery is-sheet' }, Object.keys(STATES).map((name) =>
+      h('section', { class: 'pp-section' },
+        h('h2', { class: 'pp-section-title section-heading' }, TITLES[name] || name),
+        STATES[name]()))));
+  </script>
+</body>
+</html>

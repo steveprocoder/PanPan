@@ -1,0 +1,102 @@
+/* Helper, not on class diagram · tests for the Settings screen on a page (they need one): the switches, the stepper's ends, the watch, and Reset demo asking first */
+import { SettingsController } from '../controllers/SettingsController.js';
+import { SettingsView } from '../views/SettingsView.js';
+import { LocalRepository } from '../../../core/data/LocalRepository.js';
+import { HardcodedDataSource } from '../../../core/data/sources/HardcodedDataSource.js';
+import { collections } from '../../../core/feature-registry.js';
+import { h } from '../../../core/dom.js';
+import { assert, deepEqual, equal } from '../../../tools/assert.js';
+
+const settle = (ms = 60) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+async function onSettings(test, { name = 'mock' } = {}) {
+  const phone = h('div', { class: 'pp-phone', 'data-motion': 'reduced' });
+  document.body.append(phone);
+  const source = new HardcodedDataSource({ collections });
+  await source.loadSeeds();
+  const repository = new LocalRepository({ source, collections });
+  let found;
+  const engine = { name, notify: async () => true, pair: () => new Promise((resolve) => { found = resolve; }) };
+  const controller = new SettingsController({ repository, engine });
+  let restarts = 0;
+  const view = new SettingsView(controller, { restart: () => { restarts += 1; } });
+  controller.attach(view);
+  phone.append(view.render());
+  const byLabel = (label) => view.el.querySelector(`[aria-label="${label}"]`);
+  try {
+    await controller.enter();
+    await test({
+      el: view.el, byLabel, restarts: () => restarts, find: () => found(true), profile: () => repository.loadUserProfile('user-1'),
+      press: async (label) => { byLabel(label).click(); await settle(); },
+    });
+  } finally {
+    view.destroy();
+    phone.remove();
+  }
+}
+
+export async function everySwitchShowsAndSavesItsSetting() {
+  await onSettings(async ({ byLabel, press, profile }) => {
+    const on = (label) => byLabel(label).getAttribute('aria-checked');
+    const rows = [['Animations', 'reducedMotion'], ['Food cards', 'foodCardsEnabled'], ['Undo pop-up', 'undoPromptEnabled'], ['Macro tracking', 'macroTrackingEnabled'], ['Use-soon notifications', 'notificationsEnabled']];
+    for (const [label, key] of rows) {
+      const before = (await profile())[key];
+      equal(on(label), String(key === 'reducedMotion' ? !before : before), label);
+      await press(label);
+      equal((await profile())[key], !before, label);
+      equal(on(label), String(key === 'reducedMotion' ? before : !before), `${label} after`);
+    }
+  });
+}
+
+export async function theStepperStopsAtOneAndSeven() {
+  await onSettings(async ({ el, byLabel, press }) => {
+    const text = () => el.querySelector('.pp-step-val').textContent;
+    equal(text(), '3 days');
+    for (let i = 0; i < 2; i += 1) await press('Fewer days');
+    deepEqual([text(), byLabel('Fewer days').disabled], ['1 day', true]);
+    for (let i = 0; i < 6; i += 1) await press('More days');
+    deepEqual([text(), byLabel('More days').disabled, byLabel('Fewer days').disabled], ['7 days', true, false]);
+  });
+}
+
+export async function theWatchSaysPairingThenShowsItsFace() {
+  await onSettings(async ({ el, find }) => {
+    const button = el.querySelector('.pp-set-pair');
+    button.click();
+    deepEqual([button.textContent, button.disabled], ['Pairing…', true]);
+    find();
+    await settle();
+    deepEqual([button.textContent, button.disabled], ['Unpair watch', false]);
+    assert(el.querySelector('.pp-watch').getAttribute('aria-label').startsWith('Watch alert: '));
+    button.click();
+    await settle();
+    equal(button.textContent, 'Pair smartwatch');
+    equal(el.querySelector('.pp-watch'), null);
+  });
+}
+
+export async function pairingHidesWithNotificationsOffAndTheBadgeIsForTheMock() {
+  await onSettings(async ({ el, press }) => {
+    equal(el.querySelector('.pp-set-pairing .pp-mock').hidden, false);
+    equal(el.querySelector('.pp-set-alerts').hidden, false);
+    await press('Use-soon notifications');
+    equal(el.querySelector('.pp-set-alerts').hidden, true);
+    assert(el.querySelector('[aria-label="Alert period"]'), 'the period stays');
+  });
+  await onSettings(async ({ el }) => equal(el.querySelector('.pp-set-pairing .pp-mock').hidden, true), { name: 'browser' });
+}
+
+export async function resetAsksFirst() {
+  await onSettings(async ({ el, press, profile, restarts }) => {
+    await press('More days');
+    await press('Reset demo');
+    assert(el.querySelector('[role="dialog"][data-pp-popup]'));
+    await press('Cancel');
+    equal(el.querySelector('[role="dialog"]'), null);
+    deepEqual([restarts(), (await profile()).expiryAlertDays], [0, 4]);
+    await press('Reset demo');
+    await press('Yes, reset');
+    deepEqual([restarts(), (await profile()).expiryAlertDays], [1, 3]);
+  });
+}

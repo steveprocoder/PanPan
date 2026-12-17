@@ -1,0 +1,886 @@
+/* #############################################################################
+   !!! READ THIS FIRST. RULES FOR ANYONE, HUMAN OR AI, CHANGING PANPAN STYLES !!!
+   #############################################################################
+
+   PanPan has exactly TWO style files:
+     ds/panpan.css   (THIS FILE)  everything shared across the app, and every token.
+     ds/screens.css               styles that ONE screen alone uses.
+   Nothing else may define how PanPan looks. ds/tokens.css and ds/bundle.css
+   only import these two files. Do not edit them.
+
+   YOU MUST:
+   M1.  Treat this file as the only place design values are defined.
+   M2.  Use a token, var(--name), for EVERY colour, font, font size, line height,
+        shadow, border, radius and spacing value. Type styles use the --type-*
+        tokens or the type classes (.title, .body, ...).
+   M3.  Need a value that has no token? Add the token to section 1 FIRST, with a
+        one-line comment saying what it is for, then use it. Colours are named
+        after food (--tomato, --butter) and get a meaning alias if they have a
+        meaning (--danger, --ok).
+   M4.  Put a new style in the right place:
+          used by 2 or more screens -> this file, in the matching section
+          used by 1 screen          -> ds/screens.css, under its screen's comment
+          a one-off colour or font  -> it is not allowed; use or add a token
+   M5.  Name classes pp-something (kebab-case). State classes are is-something
+        (is-selected, is-open). Animations are named pp-something.
+   M6.  Keep the section order and numbers below. Add new rules at the END of
+        the right section, with a one-line comment above: what it is, where used.
+   M7.  Give every new animation a reduced-motion version in section 10.
+   M8.  Keep every tap target at least var(--tap-min) (44px), at every size.
+   M9.  Write screen-size rules ONLY with @container pp-phone and the size
+        classes in section 5. Adapt by changing tokens, not by adding new values.
+   M10. Run the checklist at the bottom of this note before saving.
+
+   YOU MUST NOT:
+   N1.  Type a hex (#...), rgb() / rgba() colour, font name, font size, box
+        shadow or border radius outside section 1. Layout numbers (a width, a
+        position, a flex value) are fine.
+   N2.  Put colours, fonts or shadows in the page as style="..." or in a JS
+        style object. There, use a class from this file or var(--token).
+   N3.  Rename, delete or reuse for something else any existing token or class.
+        ds/bundle.js and the page depend on them. Add a new one instead. If a
+        rename is truly needed, change every use in every file in the same edit.
+   N4.  Use @media (width/height) for layout. It measures the browser window,
+        not the phone, and on a computer the phone is a small mock-up. @media is
+        allowed only in section 9 (app shell) and for prefers-reduced-motion.
+   N5.  Create another CSS file, add <style> blocks to the page, or add styles to
+        ds/tokens.css or ds/bundle.css.
+   N6.  Use !important, #id selectors, or bare element selectors (button, h2)
+        without :where(). They would override the components.
+   N7.  Change one screen's look by editing a shared token. A shared token
+        changes the whole app. For one screen, use ds/screens.css.
+   N8.  Use system emoji or image files as icons. Icons are PanPan.Emoji from
+        ds/bundle.js; add a new drawing there if one is missing.
+
+   FORMATTING:
+   - Two-space indent. Short rules on one line:  .pp-x { a: b; c: d; }
+     Rules with more than about 5 declarations: one declaration per line.
+   - Declaration order: position and display, then size, margin and padding,
+     then background, border and shadow, then text, then motion.
+   - Tokens are custom properties in :root, grouped as in section 1.
+   - One comment above every block: what it is and where it is used.
+
+   CHECKLIST BEFORE SAVING:
+   [ ] No "#", "rgb", font name, "px/" font size, "box-shadow:" or
+       "border-radius:" value outside section 1 unless it is var(--...).
+   [ ] Every var(--name) used exists in section 1.
+   [ ] The new style is in the right file and section, with a comment.
+   [ ] It works at 320px and 430px wide and at 667px tall (section 5).
+   [ ] Any new animation has a reduced-motion version (section 10).
+   [ ] Any new class or component is listed in CLASS CATALOGUE below.
+   ############################################################################# */
+
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap");
+
+/* =============================================================================
+   PANPAN DESIGN SYSTEM  ·  ds/panpan.css
+   The single source of truth for how PanPan looks and moves. Every screen,
+   button and badge in the app takes its colours, type, shapes, shadows and
+   motion from this file. Give this file to anyone (or any AI) changing the app.
+
+   FILES
+   - ds/panpan.css   (this file)  everything SHARED across the app: tokens,
+                     element defaults, type, screen layout, components, shared
+                     motion. The only place a colour, font or shadow value is typed.
+   - ds/screens.css  styles that belong to ONE screen only (receipt paper,
+                     fridge zoom, AR ring, design system specimen page). They
+                     use the tokens from this file. When a second screen needs
+                     one of them, move it here.
+   - ds/bundle.js    React components (PanPan.PrimaryButton, PanPan.EmojiTile, ...)
+                     and the icon artwork. Components only use classes from here.
+   - ds/tokens.css, ds/bundle.css   old names, kept so old links still work.
+                     They only import the files above. Do not add anything to them.
+
+   VISION
+   A cosy cartoon kitchen. PanPan feels like a sticker book: soft cream and
+   milk surfaces, chunky brown outlines, an offset "sticker" shadow under
+   anything you can press, round pill shapes, and food drawn as friendly icons
+   with faces. It is as wordless as it can be: pictures, colour and numbers
+   first, short labels only where a picture can't carry the meaning. Motion is
+   springy and playful, and always calms down for reduced motion.
+
+   DESIGN RULES (the editing rules are in the contract above)
+   1. Never type a raw colour, font, shadow or radius in a page or component.
+      Use a token (var(--...)) or a class from this file. New colours are added
+      here as tokens first.
+   2. Everything you can press has an outline (var(--outline)) and a shadow
+      (var(--shadow-base) or smaller). Pressed: the shadow goes and it moves
+      down by var(--base-offset). Use .pp-press or PanPan.PrimaryButton.
+   3. Shapes: pills (var(--radius-pill)) for buttons, chips and inputs; 24px
+      panels (var(--radius-panel)) for cards; 16px tiles (var(--radius-tile)).
+   4. Type is Fredoka only, through the type classes (.wordmark, .title,
+      .section-heading, .button-label, .body, .caption) or the --type-* tokens.
+   5. Colour carries meaning, the same everywhere:
+        tomato  = expired or use within 2 days, errors, delete
+        amber   = use within 3 to 5 days, short of something
+        leaf    = fresh, active, "on" (the green dot means a list is active)
+        mint    = you have everything / done
+        caramel = wood, accents, selected step
+   6. Icons are PanPan.Emoji from bundle.js (food, cookware, interface), never
+      system emoji. Missing one? Add its drawing to bundle.js.
+   7. Tap targets are at least var(--tap-min) (44px).
+   8. Pop-ups: mark the outer element data-pp-popup and its close control
+      data-pp-dismiss. A tap anywhere outside then closes it.
+   9. Respect reduced motion: animate with the keyframes and easings below;
+      [data-motion="reduced"] and prefers-reduced-motion switch them off.
+  10. Screen sizes: measured on the phone frame, adapted through tokens. All the
+      rules (size classes, buttons, labels, padding) are in section 5.
+
+   DEFAULTS: you get the PanPan look without asking
+   Plain elements with no class and no style attribute are already styled:
+   <button> is a primary pill button, <input> a pill text field, <section> a
+   card, <h1>/<h2>/<h3> the title / section heading / sub-heading, <p> body
+   text, <small> a caption, <hr> a divider, <a> a link. Add a class or inline
+   style only when you need something different.
+
+   A NEW SCREEN
+   <div class="pp-screen">
+     <div class="pp-screen-head">
+       PanPan.BackButton
+       <div class="pp-screen-title">PanPan.TitlePill  "Screen name"</div>
+     </div>
+     <div class="pp-screen-body">
+       <section>
+         <h2>Card heading</h2>
+         <p>Body text</p>
+         <button>Main action</button>
+       </section>
+     </div>
+   </div>
+
+   CLASS CATALOGUE
+   Layout   .pp-screen  .pp-screen-head  .pp-screen-title  .pp-screen-body
+   Parts    .pp-card  .pp-pad  .pp-shine-line  .pp-chip  .pp-pill-button
+            .pp-icon-button  .pp-badge  .pp-dot  .pp-muted  .pp-ellipsis  .pp-fit
+            .pp-step-row  .pp-step-label  .pp-step-btn  .pp-step-val  .pp-qty  .pp-row-tag
+            .pp-suggest  .pp-confirm  .pp-confirm-btn  .pp-list-bubble  .pp-recipe-badge  .pp-toast  .pp-mock  .pp-banner  .pp-switch
+            .pp-meter  .pp-r-row  .pp-r-fix  .pp-r-q  .pp-choice  .pp-warn
+   Type     .wordmark  .title  .section-heading  .button-label  .body  .caption
+   React components in ds/bundle.js (they use the classes below):
+            PanPan.PrimaryButton  PanPan.TitlePill  PanPan.BackButton  PanPan.Panel
+            PanPan.EmojiTile  PanPan.NameLabel  PanPan.ListRow  PanPan.TextInput
+            PanPan.RecipeCard  PanPan.Shelf  PanPan.Plate  PanPan.Bin  PanPan.PickBar
+            PanPan.StepTimer  PanPan.Emoji (icons)
+
+   CONTENTS
+   1. Tokens   2. Element defaults   3. Type   4. Screen layout   5. Screen sizes
+   6. Small parts   7. Components   8. Motion   9. App shell   10. Reduced motion
+   ============================================================================= */
+
+
+/* 1. TOKENS ----------------------------------------------------------------- */
+:root {
+  /* Palette: named after food, like the app */
+  --milk: #FBF6EF;            /* page and screen background */
+  --beige: #F3E9DC;           /* cards, buttons, raised surfaces */
+  --beige-pressed: #EADBC7;   /* pressed surfaces, quiet fills, dividers */
+  --brownie: #5E3023;         /* ink: text, outlines, shadows */
+  --coffee: #895737;          /* quiet text, dark wood shading */
+  --caramel: #C08552;         /* wood, accents, current step */
+  --walnut: #A06A40;          /* wood edges (door thickness) */
+  --toffee: #B37A47;          /* inside of wooden doors */
+  --tomato: #C2412F;          /* urgent: expired or within 2 days, errors */
+  --strawberry: #F0604F;      /* hearts, video progress */
+  --amber: #F0A040;           /* soon: within 3 to 5 days */
+  --amber-ink: #B5651D;       /* text for "short" amounts */
+  --butter: #FFDF5E;          /* in progress */
+  --leaf: #4FA35B;            /* fresh, active (the green dot) */
+  --lime: #7CC95A;            /* switches on */
+  --mint: #C9E8B0;            /* you have everything, done */
+  --oat: #E9DDCC;             /* the desk behind the phone mock-up */
+  --wall-stripe: #F7EFE4;     /* kitchen wallpaper stripe */
+  --cocoa: #4A261C;           /* camera feed background */
+  --paper: #FFFDF8;           /* receipt paper */
+  --receipt-ink: #3A2A22;     /* receipt print */
+  --fridge-edge: #E3D5BF;     /* fridge door edge */
+  --fridge-side: #CDBBA0;     /* fridge side panel, shaded end */
+  --fridge-glow: #FFF9EE;     /* lit fridge inside */
+  --fridge-wall: #F1E3C8;     /* fridge inner wall */
+  --ice: #DCEFFA; --ice-light: #F2FAFF; --ice-shade: #BFE3F8; --ice-deep: #A8D8F4;   /* freezer */
+  --highlight: rgba(255,255,255,0.6);   /* the bubbly shine line */
+  --scrim: rgba(94,48,35,0.35);         /* behind pop-ups */
+
+  /* Meaning: use these in new work */
+  --text: var(--brownie);
+  --text-muted: var(--coffee);
+  --surface: var(--milk);
+  --surface-card: var(--beige);
+  --surface-pressed: var(--beige-pressed);
+  --line: var(--brownie);
+  --accent: var(--caramel);
+  --danger: var(--tomato);
+  --warn: var(--amber);
+  --ok: var(--leaf);
+  --done: var(--mint);
+
+  /* Type */
+  --font-fredoka: Fredoka, ui-rounded, system-ui, sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;   /* receipts only */
+  /* Type scale: use these (or the type classes in section 3) for every text style. Section 5 shrinks some on narrow phones */
+  --type-wordmark: 700 56px/64px var(--font-fredoka);   /* the PanPan wordmark */
+  --type-title: 700 28px/34px var(--font-fredoka);      /* screen titles */
+  --type-heading: 600 20px/26px var(--font-fredoka);    /* card and section headings */
+  --type-subheading: 600 16px/22px var(--font-fredoka); /* small headings */
+  --type-button: 600 20px/24px var(--font-fredoka);     /* primary button labels */
+  --type-body: 400 16px/22px var(--font-fredoka);       /* body text */
+  --type-caption: 500 13px/18px var(--font-fredoka);    /* captions, chips, small labels */
+  --type-pill: 600 15px/1 var(--font-fredoka);          /* secondary pill buttons */
+  --type-badge: 600 12px/22px var(--font-fredoka);      /* count badges */
+  --type-chip: 500 15px/18px var(--font-fredoka);       /* search suggestions */
+  --type-stepper: 700 18px/1 var(--font-fredoka);       /* the - and + on steppers */
+
+  /* Space */
+  --space-4: 4px; --space-8: 8px; --space-12: 12px; --space-16: 16px; --space-24: 24px; --space-32: 32px;
+  --screen-margin: 24px;   /* left and right edge of every screen; 16px on narrow phones (section 5) */
+  --gap-stack: 14px;       /* space between cards and blocks on a screen; 10px on short phones (section 5) */
+
+  /* Shape */
+  --radius-pill: 999px; --radius-panel: 24px; --radius-tile: 16px; --radius-small: 10px; --radius-round: 50%;
+  --radius-bin: 4px 4px 12px 12px; --radius-handle: 6px 6px 0 0;   /* the bin's body and lid handle */
+  --radius-bubble: 18px 18px 18px 4px; --radius-bubble-flip: 18px 18px 4px 18px;   /* speech bubble, tail bottom left / bottom right */
+  --radius-phone: 36px;    /* the phone mock-up's corners (0 on a real phone, set by the page) */
+  --border-large: 3px; --border-small: 2px; --border-divider: 1px;
+  --outline: var(--border-large) solid var(--brownie);
+  --outline-thin: var(--border-small) solid var(--brownie);
+
+  /* Shadows: the offset "sticker" shadow, in sizes */
+  --shadow-base: 0 5px 0 0 var(--brownie);
+  --shadow-raised: 0 4px 0 0 var(--brownie);
+  --shadow-small: 0 3px 0 0 var(--brownie);
+  --shadow-tiny: 0 2px 0 0 var(--brownie);
+  --shadow-none: 0 0 0 0 var(--brownie);
+  --shadow-wood: inset 0 -6px 0 0 var(--coffee);
+  --shadow-bin: inset 0 -5px 0 0 var(--beige-pressed);
+  --shadow-glow-low: 0 0 6px 2px rgba(194,65,47,0.35); --shadow-glow: 0 0 16px 6px rgba(194,65,47,0.7);
+  --ring-urgent: 0 0 0 3px var(--tomato);
+  --ring-soon: 0 0 0 3px var(--amber);
+
+  /* Sizes */
+  --base-offset: 5px; --highlight-height: 3px; --tap-min: 44px; --button-min-height: 56px; --tile-size: 56px; --checkbox-size: 28px; --input-height: 48px;
+  --emoji-min: 32px; --emoji-md: 36px; --emoji-max: 40px; --emoji-small: 24px; --emoji-badge: 20px;
+  --opacity-disabled: 0.5; --scale-press: 0.97; --scale-lift: 1.15; --fit-min-scale: 0.5;
+  --filter-lift: drop-shadow(0 8px 6px rgba(94,48,35,0.35));
+
+  /* Motion */
+  /* Durations: quick and smooth. The page script keeps its timers in step with these (MS in the page script) */
+  --duration-press: 90ms; --duration-release: 160ms; --duration-glow: 1.6s; --duration-lift: 90ms; --duration-drop: 180ms;
+  --duration-quick: 140ms;   /* fades, switches, small state changes */
+  --duration-pop: 220ms;     /* pop-ins: badges, bubbles, cards appearing */
+  --duration-move: 320ms;    /* big moves: screen shuffle, fridge and cupboard doors, zooms */
+  --easing-out: ease-out; --easing-spring: cubic-bezier(0.34,1.56,0.64,1); --easing-pulse: ease-in-out;
+  --easing-pop: cubic-bezier(0.34,1.4,0.64,1);     /* a small overshoot for pop-ins */
+  --easing-glide: cubic-bezier(0.2,0.8,0.2,1);     /* fast start, soft landing */
+  --easing-shuffle: cubic-bezier(0.4,0,0.2,1);     /* the screen shuffle */
+}
+
+
+/* 2. ELEMENT DEFAULTS ----------------------------------------------------------
+   :where() keeps these at zero specificity, so any class or inline style wins. */
+:where(*, *::before, *::after) { box-sizing: border-box; }
+:where(body) { margin: 0; background: var(--oat); color: var(--text); font: var(--type-body); }
+:where(a) { color: var(--text); }
+:where(a:hover) { color: var(--text-muted); }
+:where(img, svg) { max-width: 100%; }
+:where(button, input, select, textarea) { font-family: inherit; color: inherit; }
+:where(button) { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:where(button:focus-visible, a:focus-visible, input:focus-visible, [role="button"]:focus-visible) { outline: var(--outline); outline-offset: var(--border-small); }
+
+/* Plain elements (no class, no style) get the full PanPan look */
+:where(h1:not([class]):not([style])) { margin: 0 0 var(--space-12); font: var(--type-title); }
+:where(h2:not([class]):not([style])) { margin: 0 0 var(--space-8); font: var(--type-heading); }
+:where(h3:not([class]):not([style])) { margin: 0 0 var(--space-8); font: var(--type-subheading); }
+:where(p:not([class]):not([style])) { margin: 0 0 var(--space-8); }
+:where(small:not([class]):not([style])) { font: var(--type-caption); color: var(--text-muted); }
+:where(hr:not([class]):not([style])) { margin: var(--space-12) 0; border: 0; border-top: var(--border-divider) solid var(--beige-pressed); }
+:where(button:not([class]):not([style])) {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-8);
+  width: 100%; min-height: var(--button-min-height); margin: 0 0 var(--base-offset); padding: var(--space-12) var(--space-24);
+  background: var(--beige); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-base);
+  color: var(--text); font: var(--type-button); white-space: nowrap; user-select: none; -webkit-user-select: none;
+  transition: transform var(--duration-release) var(--easing-spring), box-shadow var(--duration-release) var(--easing-spring);
+}
+:where(button:not([class]):not([style]):active:not(:disabled)) { transform: translateY(var(--base-offset)) scale(var(--scale-press)); box-shadow: var(--shadow-none); transition-duration: var(--duration-press); }
+:where(button:not([class]):not([style]):disabled) { opacity: var(--opacity-disabled); box-shadow: none; cursor: not-allowed; }
+:where(input:not([class]):not([style]):not([type="checkbox"]):not([type="radio"]):not([type="range"])) {
+  display: block; width: 100%; height: var(--input-height); padding: 0 var(--space-24);
+  background: var(--beige); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--text); font: var(--type-body); outline: none;
+}
+:where(input:not([class]):not([style]):focus) { border-width: var(--border-large); }
+:where(section:not([class]):not([style])) {
+  position: relative; margin: 0 0 var(--base-offset); padding: var(--space-12) var(--space-16) var(--space-16);
+  background: var(--beige); border: var(--outline); border-radius: var(--radius-panel); box-shadow: var(--shadow-base);
+}
+
+
+/* 3. TYPE ------------------------------------------------------------------- */
+.wordmark { font: var(--type-wordmark); }
+.title { font: var(--type-title); }
+.section-heading { font: var(--type-heading); }
+.button-label { font: var(--type-button); }
+.body { font: var(--type-body); }
+.caption { font: var(--type-caption); }
+.pp-muted { color: var(--text-muted); }
+
+
+/* 4. SCREEN LAYOUT -----------------------------------------------------------
+   Every screen: .pp-screen > .pp-screen-head + .pp-screen-body (see A NEW SCREEN in the guide at the top). */
+.pp-screen { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.pp-screen-head { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-16) var(--screen-margin) 0; }
+.pp-screen-title { flex: 1; min-width: 0; display: flex; justify-content: center; white-space: nowrap; }
+/* With nothing on its right, the title keeps clear of the right edge by the back button's width, so it sits in the middle */
+.pp-screen-head > .pp-screen-title:last-child { margin-right: calc(var(--tap-min) + var(--space-12)); }
+.pp-screen-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--gap-stack); padding: var(--gap-stack) var(--screen-margin) var(--screen-margin); }
+
+
+/* 5. SCREEN SIZES ---------------------------------------------------------------
+   PanPan is a phone app. Supported phone screens: 320 to 430px wide and 568 to
+   932px tall (iPhone SE 1st gen 320x568, iPhone SE 375x667, iPhone 14 390x844,
+   Pro Max 430x932). On a computer or tablet it shows inside a phone mock-up.
+
+   MEASURE THE PHONE, NOT THE WINDOW
+   The phone frame (.pp-phone, the element that holds every screen) is a size
+   container. Write size rules as @container pp-phone (...). Never @media
+   (width): on a computer the window is much wider than the mock-up.
+
+   SIZE CLASSES (defined only here)
+     narrow   width below 360px    small and older phones
+     regular  width 360 to 399px   most phones; the design is drawn at 375 and 390
+     wide     width 400px and up   large phones
+     short    height below 700px   iPhone SE and smaller
+     tall     height 700px and up
+
+   WHAT ADAPTS, IN THIS ORDER (only through tokens; never new values)
+   1. Spacing first: --screen-margin 24 -> 16 when narrow, --gap-stack 14 -> 10
+      when short.
+   2. Then type: wordmark, title, heading and button label step down one size
+      when narrow (--type-* tokens below).
+   3. Then button height: --button-min-height 56 -> 52 when short. Never below
+      var(--tap-min) (44px).
+   4. Never shrink tiles (--tile-size 56px), icons, checkboxes or tap targets.
+      Let rows wrap, or let the screen scroll.
+   5. A screen that doesn't fit scrolls (.pp-screen-body). Never squash it.
+
+   BUTTONS AND LABELS
+   - Buttons, title pills, name labels, list rows and recipe names stay on ONE
+     line. Give the text .pp-fit: ds/bundle.js shrinks it to fit, down to
+     --fit-min-scale (50%). Below that, shorten the words. The exception is a
+     title pill holding a name the user chose (a recipe): it wraps onto two
+     lines rather than run over the buttons beside it.
+   - Any other one-line text that can run long gets .pp-ellipsis.
+   - Two buttons side by side: each gets flex: 1; min-width: 0 and .pp-fit
+     labels. If they still don't fit at 320px wide, stack them, one per row.
+   - Labels are 1 or 2 words. Prefer an icon (PanPan.Emoji) to a long word.
+
+   PADDING AND GAPS
+   - Screen edges: var(--screen-margin). Cards: .pp-pad (12px top, 16px sides
+     and bottom). Between cards and blocks: var(--gap-stack). Inside a row:
+     var(--space-8) or var(--space-12).
+   - Only the space tokens (4, 8, 12, 16, 24, 32) and the two above. No other
+     numbers for padding, margin or gap.
+
+   SIZES WORKED OUT IN THE PAGE SCRIPT
+   The Home buttons and logo, and the kitchen scene's position, are calculated
+   from the phone's height in the page's script (homeBtnH, homeLogoH, kg).
+   Change those there, not here.
+   ------------------------------------------------------------------------------ */
+/* The phone frame: every screen sits inside it, so size rules measure it */
+.pp-phone { container: pp-phone / size; }
+/* narrow: smaller edges and one step smaller type */
+@container pp-phone (max-width: 359px) {
+  :where(.pp-phone > *) {
+    --screen-margin: 16px;
+    --type-wordmark: 700 48px/56px var(--font-fredoka);
+    --type-title: 700 24px/30px var(--font-fredoka);
+    --type-heading: 600 18px/24px var(--font-fredoka);
+    --type-button: 600 18px/22px var(--font-fredoka);
+  }
+}
+/* short: tighter gaps between blocks and slightly lower buttons */
+@container pp-phone (max-height: 699px) {
+  :where(.pp-phone > *) {
+    --gap-stack: 10px;
+    --button-min-height: 52px;
+  }
+}
+/* One-line text that can run long: cut it with an ellipsis */
+.pp-ellipsis { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+
+/* 6. SMALL PARTS -------------------------------------------------------------- */
+.pp-card { position: relative; margin-bottom: var(--base-offset); background: var(--beige); border: var(--outline); border-radius: var(--radius-panel); box-shadow: var(--shadow-base); }
+.pp-pad { padding: var(--space-12) var(--space-16) var(--space-16); }
+.pp-shine-line { position: absolute; top: var(--highlight-height); left: var(--space-24); right: var(--space-24); height: var(--highlight-height); border-radius: var(--radius-pill); background: var(--highlight); pointer-events: none; }
+.pp-chip { display: inline-flex; align-items: center; gap: var(--space-4); padding: 2px 10px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--text); font: var(--type-caption); white-space: nowrap; }
+.pp-pill-button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tap-min); padding: 0 var(--space-12); background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--text); font: var(--type-pill); white-space: nowrap; cursor: pointer; }
+.pp-pill-button:active { transform: translateY(3px); box-shadow: var(--shadow-none); }
+.pp-pill-button[aria-pressed="true"] { background: var(--beige-pressed); }
+.pp-pill-button:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; transform: none; box-shadow: none; }
+/* Progress meter (My Macros, Home): a pill track with a coloured fill span inside */
+.pp-meter { height: 12px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); overflow: hidden; }
+.pp-meter > span { display: block; height: 100%; border-radius: var(--radius-pill); }
+.pp-icon-button { display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); padding: 0; background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-raised); cursor: pointer; }
+.pp-icon-button:active { transform: translateY(4px); box-shadow: var(--shadow-none); }
+.pp-icon-button { color: var(--brownie); font: var(--type-stepper); }
+.pp-badge { min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--brownie); color: var(--milk); font: var(--type-badge); text-align: center; }
+.pp-dot { display: block; flex: none; width: 14px; height: 14px; border-radius: var(--radius-round); background: var(--leaf); border: var(--outline-thin); }
+
+
+/* Stepper row: a label, then - value + (Macros goals, Food macros, Meal done, Settings) */
+.pp-step-row { display: flex; align-items: center; gap: var(--space-8); min-height: var(--tap-min); padding: var(--space-4) 0; }
+.pp-step-row + .pp-step-row { border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-step-label { flex: 1; min-width: 0; }
+.pp-step-btn { flex: none; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); padding: 0; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); box-shadow: var(--shadow-tiny); color: var(--brownie); font: var(--type-stepper); cursor: pointer; }
+.pp-step-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: var(--shadow-none); }
+.pp-step-btn:disabled { opacity: var(--opacity-disabled); cursor: default; }
+.pp-step-btn:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+.pp-step-val { min-width: 76px; text-align: center; font-weight: 600; white-space: nowrap; }
+
+
+/* Search suggestion (Shopping Day, receipt): the best match is bolder; free text has a dashed edge */
+.pp-suggest { flex: none; display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px 0 6px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--brownie); font: var(--type-chip); white-space: nowrap; cursor: pointer; }
+.pp-suggest.is-top { background: var(--beige-pressed); border-width: var(--border-large); }
+.pp-suggest.is-typed { border-style: dashed; }
+/* Yes / no pop-up (delete the list, reset the demo) */
+.pp-confirm { display: flex; align-items: center; gap: var(--space-8); padding: 6px; background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-raised); }
+.pp-confirm-btn { display: grid; place-items: center; width: var(--tap-min); height: 36px; padding: 0; background: var(--beige); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--brownie); font: var(--type-stepper); cursor: pointer; }
+/* On / off switch (Settings, Add or edit food) (role="switch"; aria-checked sets its look) */
+.pp-switch { flex: none; position: relative; width: 56px; height: 32px; padding: 0; background: var(--beige-pressed); border: var(--outline); border-radius: var(--radius-pill); cursor: pointer; transition: background var(--duration-quick) ease; }
+.pp-switch[aria-checked="true"] { background: var(--lime); }
+.pp-switch-knob { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); transition: left var(--duration-quick) ease; }
+.pp-switch[aria-checked="true"] .pp-switch-knob { left: 27px; }
+.pp-switch:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+
+/* Recipe ideas: the filter row (meal, time, diet) scrolls sideways */
+.pp-filter-row { flex: none; display: flex; gap: var(--space-8); overflow-x: auto; padding: 2px 2px var(--space-4); scrollbar-width: none; }
+.pp-filter { flex: none; min-height: 32px; cursor: pointer; }
+.pp-filter.is-on { background: var(--caramel); border-color: var(--brownie); font-weight: 600; }
+.pp-filter:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+
+/* Use soon: each food, then its four actions (keep, used up, bin, cook) */
+.pp-exp-row { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-8) 0; }
+.pp-exp-row + .pp-exp-row { border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-exp-actions { display: flex; justify-content: space-between; padding-left: 50px; }
+
+/* Check recipe: ingredient rows (no amount is flagged amber) and numbered steps */
+.pp-draft-row { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-4) 0; }
+.pp-draft-row + .pp-draft-row { border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-draft-row.is-missing { padding-left: var(--space-8); border-left: var(--border-large) solid var(--amber); }
+.pp-draft-row.is-missing .pp-step-val { color: var(--amber-ink); }
+.pp-draft-step { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-4) 0; }
+.pp-draft-n { flex: none; display: grid; place-items: center; width: 28px; height: 28px; background: var(--caramel); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--brownie); font: var(--type-caption); }
+
+/* Settings: the smartwatch alert preview (MOCK) */
+.pp-watch { align-self: center; width: 150px; height: 168px; padding: var(--space-8); background: var(--brownie); border: var(--outline); border-radius: var(--radius-panel); box-shadow: var(--shadow-base); }
+.pp-watch-face { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); background: var(--cocoa); border-radius: var(--radius-tile); color: var(--milk); text-align: center; }
+.pp-watch-name { font: var(--type-subheading); }
+.pp-watch-when { font: var(--type-caption); color: var(--butter); }
+.pp-watch-btns { display: flex; gap: var(--space-8); }
+.pp-watch-btns > span { display: grid; place-items: center; width: 32px; height: 32px; background: var(--milk); border-radius: var(--radius-pill); }
+
+/* Settings: What's mocked list */
+.pp-mock-row { display: flex; flex-direction: column; gap: 2px; padding: var(--space-8) 0; }
+.pp-mock-row + .pp-mock-row { border-top: var(--border-divider) solid var(--beige-pressed); }
+/* Mock pill (any screen): marks a screen or control whose behaviour is faked. Settings > Show mock labels hides them */
+.pp-mock { flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 var(--space-8); background: var(--milk); border: var(--border-small) dashed var(--amber-ink); border-radius: var(--radius-pill); color: var(--amber-ink); font: var(--type-badge); white-space: nowrap; }
+/* Phone notification banner (any screen, MOCK): slides down from the top like a real notification */
+.pp-banner { position: absolute; left: var(--space-8); right: var(--space-8); top: var(--space-8); z-index: 66; display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-12); background: var(--milk); border: var(--outline); border-radius: var(--radius-tile); box-shadow: var(--shadow-raised); color: var(--brownie); }
+/* Review rows (Receipt summary, Intro): a found line; unsure ones get an amber edge and a ? button (.pp-r-fix, .pp-r-q) to fix them */
+.pp-r-row { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-8) 0; border-bottom: var(--border-divider) solid var(--beige-pressed); }
+.pp-r-row.is-low { padding-left: var(--space-8); border-left: var(--border-large) solid var(--amber); }
+.pp-r-row.is-nonfood { opacity: var(--opacity-disabled); }
+.pp-r-fix { display: flex; align-items: center; gap: var(--space-4); max-width: 100%; padding: 0; background: none; border: 0; color: var(--amber-ink); font: inherit; cursor: pointer; }
+.pp-r-q { flex: none; display: grid; place-items: center; width: 22px; height: 22px; background: var(--butter); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--brownie); font: var(--type-caption); }
+/* Choice tile (Meal done, Intro): one of a few big options in a row; .is-selected is the picked one */
+.pp-choice { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: var(--tap-min); padding: var(--space-8) var(--space-4); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-tile); color: var(--brownie); cursor: pointer; }
+.pp-choice.is-selected { background: var(--mint); border: var(--outline); box-shadow: var(--shadow-tiny); }
+.pp-choice:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+/* Warning line (Cook with AR, Intro): amber, with a ! badge before the text */
+.pp-warn { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-4) var(--space-8); background: var(--milk); border: var(--border-small) solid var(--amber); border-radius: var(--radius-tile); color: var(--amber-ink); font: var(--type-caption); font-weight: 600; }
+/* Message toast (any screen): what just happened, e.g. "Added banana to your calories for today", with Undo */
+.pp-toast { position: absolute; left: var(--space-16); right: var(--space-16); bottom: var(--space-24); z-index: 65; display: flex; align-items: center; gap: var(--space-8); min-height: 56px; padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12); background: var(--milk); border: var(--outline); border-radius: var(--radius-tile); box-shadow: var(--shadow-raised); color: var(--brownie); }
+.pp-toast-text { flex: 1; min-width: 0; font: var(--type-caption); }
+/* Speech bubble that opens the shopping list (Home, recipe) */
+.pp-list-bubble { display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 12px 0 6px; background: var(--milk); border: var(--outline); border-radius: var(--radius-bubble); box-shadow: var(--shadow-raised); cursor: pointer; }
+.pp-list-bubble-flip { border-radius: var(--radius-bubble-flip); }
+.pp-list-bubble:active { transform: translateY(4px); box-shadow: var(--shadow-none); }
+
+
+/* 7. COMPONENTS (used by ds/bundle.js) ----------------------------------------- */
+
+
+.pp-page { margin: 0; padding: var(--space-16); background: var(--milk); color: var(--brownie); font-family: var(--font-fredoka); }
+.pp-page *, .pp-page *::before, .pp-page *::after { box-sizing: border-box; }
+
+/* Shared: press behaviour */
+.pp-press {
+  --pp-down-y: var(--base-offset);
+  --pp-down-scale: var(--scale-press);
+  --pp-down-fill: var(--beige);
+  --pp-down-shadow: 0 0 0 0 var(--brownie);
+  background: var(--beige);
+  box-shadow: var(--shadow-base);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform var(--duration-release) var(--easing-spring), box-shadow var(--duration-release) var(--easing-spring);
+}
+.pp-press:active:not(:disabled), .pp-press.is-pressed {
+  transform: translateY(var(--pp-down-y)) scale(var(--pp-down-scale));
+  background: var(--pp-down-fill);
+  box-shadow: var(--pp-down-shadow);
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--easing-out);
+}
+
+/* Shared: bubbly highlight */
+.pp-shine::before {
+  content: "";
+  position: absolute;
+  top: var(--highlight-height);
+  left: var(--pp-shine-inset, var(--space-24));
+  right: var(--pp-shine-inset, var(--space-24));
+  height: var(--highlight-height);
+  border-radius: var(--radius-pill);
+  background: var(--highlight);
+  pointer-events: none;
+}
+
+/* Shared: keyboard focus */
+.pp-press:focus-visible, .pp-tile:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-large); }
+
+/* 1. Primary button */
+.pp-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: var(--button-min-height);
+  margin: 0 0 var(--base-offset);
+  padding: var(--space-12) var(--space-24);
+  border: var(--border-large) solid var(--brownie);
+  border-radius: var(--radius-pill);
+  color: var(--brownie);
+  font-family: var(--font-fredoka);
+}
+.pp-button:disabled { opacity: var(--opacity-disabled); box-shadow: none; cursor: not-allowed; }
+
+/* 2. Title pill */
+.pp-title-row { display: flex; justify-content: center; min-width: 0; max-width: 100%; }
+.pp-title {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--button-min-height);
+  margin: 0 0 var(--base-offset);
+  padding: var(--space-8) var(--space-32);
+  background: var(--beige);
+  border: var(--border-large) solid var(--brownie);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-base);
+  color: var(--brownie);
+  font-family: var(--font-fredoka);
+}
+
+/* A title too long for one line, even at the smallest size, wraps onto two (bundle.js adds .is-wrapped) */
+.pp-title.is-wrapped { white-space: normal; padding-left: var(--space-16); padding-right: var(--space-16); line-height: 1.15; text-align: center; text-wrap: balance; }
+
+/* 3. Back button */
+.pp-back {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: 0 0 var(--base-offset);
+  padding: 0;
+  border: var(--border-small) solid var(--brownie);
+  border-radius: var(--radius-pill);
+  --pp-shine-inset: var(--space-12);
+}
+
+/* 4. Panel */
+.pp-panel {
+  position: relative;
+  display: block;
+  margin: 0 0 var(--base-offset);
+  padding: var(--space-16);
+  background: var(--beige);
+  border: var(--border-large) solid var(--brownie);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-base);
+  color: var(--brownie);
+  font-family: var(--font-fredoka);
+}
+.pp-panel-heading { margin: 0 0 var(--space-12); }
+.pp-panel-emojis { display: flex; flex-wrap: wrap; gap: var(--space-12); }
+
+/* 5. Emoji tile */
+.pp-tile {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: var(--tile-size);
+  height: var(--tile-size);
+  padding: 0 0 var(--space-4);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-tile);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.pp-tile .pp-emoji { transition: transform var(--duration-lift) var(--easing-out), filter var(--duration-lift) var(--easing-out); }
+.pp-tile.is-dragging { z-index: 2; }
+.pp-tile.is-dragging .pp-emoji { transform: scale(var(--scale-lift)); filter: var(--filter-lift); }
+.pp-tile.is-going-off { animation: pp-glow var(--duration-glow) var(--easing-pulse) infinite; }
+.pp-tile.is-dropping { animation: pp-drop var(--duration-drop) var(--easing-out) forwards; }
+.pp-tile-check { position: absolute; top: var(--space-4); right: 0; }
+.pp-tile-warning {
+  position: absolute;
+  top: calc(var(--space-4) * -1);
+  left: calc(var(--space-4) * -1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--emoji-badge);
+  height: var(--emoji-badge);
+  background: var(--tomato);
+  border: var(--border-small) solid var(--brownie);
+  border-radius: var(--radius-pill);
+  color: var(--milk);
+  font-weight: 700;
+}
+/* Quantity: shown when there is more than one, e.g. a bag of bananas is one tile marked x6 */
+.pp-tile-count {
+  position: absolute;
+  right: calc(var(--space-4) * -1);
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--emoji-badge);
+  height: var(--emoji-badge);
+  padding: 0 var(--space-4);
+  background: var(--milk);
+  border: var(--border-small) solid var(--brownie);
+  border-radius: var(--radius-pill);
+  color: var(--brownie);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.pp-tile-label { position: absolute; bottom: calc(100% + var(--space-8)); left: 50%; transform: translateX(-50%); z-index: 3; }
+@keyframes pp-glow { 0%, 100% { box-shadow: var(--shadow-glow-low); } 50% { box-shadow: var(--shadow-glow); } }
+@keyframes pp-drop { from { transform: scale(1); opacity: 1; } to { transform: scale(0); opacity: 0; } }
+
+/* 6. Name label bubble */
+.pp-bubble {
+  position: relative;
+  display: inline-block;
+  padding: var(--space-4) var(--space-12);
+  background: var(--beige);
+  border: var(--border-small) solid var(--brownie);
+  border-radius: var(--radius-pill);
+  color: var(--coffee);
+  font-family: var(--font-fredoka);
+  white-space: nowrap;
+}
+.pp-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  background: var(--beige);
+  border-right: var(--border-small) solid var(--brownie);
+  border-bottom: var(--border-small) solid var(--brownie);
+  border-bottom-right-radius: var(--space-4);
+  transform: rotate(45deg);
+}
+.pp-bubble.is-up::after { bottom: auto; top: -6px; transform: rotate(225deg); }
+
+/* 7. List row with checkbox */
+.pp-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: var(--button-min-height);
+  padding: var(--space-8) 0;
+  color: var(--brownie);
+  font-family: var(--font-fredoka);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pp-row + .pp-row { border-top: var(--border-divider) solid var(--coffee); }
+.pp-row-name { flex: 1; min-width: 0; }
+/* List row tag: a small button after the name (My List: a food's calories, tap to edit its macros) */
+.pp-row-tag { flex: none; display: flex; align-items: center; height: 36px; padding: 0 var(--space-8); background: var(--milk); border: var(--border-small) dashed var(--brownie); border-radius: var(--radius-pill); color: var(--brownie); font: var(--type-caption); white-space: nowrap; cursor: pointer; }
+.pp-row-tag:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+.pp-qty { flex: none; display: flex; align-items: center; gap: var(--space-4); }
+/* Steppers inside a row or chip (.pp-qty) use the same .pp-step-btn and .pp-step-val, just smaller */
+.pp-qty .pp-step-btn { width: 30px; height: 30px; }
+.pp-qty .pp-step-val { min-width: 30px; }
+.pp-row input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.pp-check {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+  background: var(--beige);
+  border: var(--border-small) solid var(--brownie);
+  border-radius: var(--space-8);
+}
+.pp-check svg { width: 18px; height: 18px; opacity: 0; }
+.pp-row input:checked ~ .pp-check svg { opacity: 1; }
+.pp-row input:focus-visible ~ .pp-check { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+
+/* 8. Text input */
+.pp-input {
+  display: block;
+  width: 100%;
+  height: var(--input-height);
+  padding: 0 var(--space-24);
+  background: var(--beige);
+  border: var(--border-small) solid var(--brownie);
+  border-radius: var(--radius-pill);
+  color: var(--brownie);
+  font-family: var(--font-fredoka);
+  outline: none;
+}
+.pp-input::placeholder { color: var(--coffee); opacity: 1; }
+.pp-input:focus, .pp-input.is-focus {
+  border-width: var(--border-large);
+  padding: 0 calc(var(--space-24) - var(--border-large) + var(--border-small));
+}
+
+/* 9. Recipe card */
+.pp-recipe { width: 100%; text-align: left; }
+.pp-recipe-name { display: block; margin-bottom: var(--space-8); }
+.pp-recipe-emojis { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+/* Recipe card badge (Recipes, Saved): a cart and how many are missing, or a green tick when you have everything */
+.pp-recipe-badge { position: absolute; top: -8px; right: -6px; display: flex; align-items: center; gap: 2px; height: 30px; padding: 0 9px 0 3px; background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-tiny); color: var(--brownie); font: var(--type-pill); pointer-events: none; }
+.pp-recipe-badge.is-ready { padding: 0 3px; background: var(--mint); }
+
+/* 10. Shelf */
+.pp-shelf { position: relative; }
+.pp-shelf-items { display: flex; justify-content: space-around; align-items: flex-end; min-height: var(--tile-size); padding: 0 var(--space-8); }
+.pp-plank {
+  position: relative;
+  height: 24px;
+  background-color: var(--caramel);
+  background-image: linear-gradient(var(--coffee), var(--coffee)), linear-gradient(var(--coffee), var(--coffee)), linear-gradient(var(--coffee), var(--coffee));
+  background-size: 40px 2px, 22px 2px, 30px 2px;
+  background-position: 14% 3px, 58% 7px, 88% 3px;
+  background-repeat: no-repeat;
+  border: var(--border-large) solid var(--brownie);
+  border-radius: var(--radius-tile);
+  overflow: hidden;
+}
+.pp-plank::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--space-8); background: var(--coffee); }
+
+/* Logo */
+.pp-logo { display: block; height: auto; max-width: 100%; margin: 0 auto; }
+.pp-logo-lockup { display: flex; flex-direction: column; align-items: center; gap: var(--space-8); color: var(--brownie); }
+
+/* Emoji */
+.pp-emoji { display: block; flex: none; }
+
+/* Fit to one line: single-line text never wraps; bundle.js shrinks it until it fits, down to --fit-min-scale of its size */
+.pp-fit { white-space: nowrap; }
+
+
+/* 11. Plate and bin (PanPan.Plate, PanPan.Bin): drop targets in the kitchen, fridge and cupboard */
+.pp-plate { position: relative; display: block; width: 62px; height: 30px; transform-origin: 50% 100%; transition: transform var(--duration-release) var(--easing-spring); }
+.pp-plate-rim { position: absolute; left: 0; right: 0; bottom: 3px; height: 20px; background: var(--milk); border: var(--outline); border-radius: var(--radius-round); box-shadow: var(--shadow-small); }
+.pp-plate-well { position: absolute; left: 14px; right: 14px; bottom: 9px; height: 8px; background: var(--beige); border: var(--border-small) solid var(--beige-pressed); border-radius: var(--radius-round); }
+.pp-bin { position: relative; display: block; width: 64px; height: 76px; transform-origin: 50% 100%; transition: transform var(--duration-release) var(--easing-spring); }
+.pp-bin-body { position: absolute; left: 12px; right: 12px; bottom: 6px; height: 48px; display: flex; justify-content: space-evenly; padding: 8px 0 10px; background: var(--beige); border: var(--outline); border-radius: var(--radius-bin); box-shadow: var(--shadow-bin); }
+.pp-bin-body > span { display: block; width: 4px; background: var(--caramel); border-radius: var(--radius-pill); }
+.pp-bin-mouth { position: absolute; left: 14px; right: 14px; bottom: 50px; height: 9px; background: var(--brownie); border-radius: var(--radius-pill); }
+.pp-bin-lid { position: absolute; left: 7px; right: 7px; bottom: 52px; height: 12px; background: var(--caramel); border: var(--outline); border-radius: var(--radius-pill); transform-origin: 3px 100%; transition: transform var(--duration-release) var(--easing-spring); }
+.pp-bin-handle { position: absolute; left: 50%; top: -9px; width: 18px; height: 8px; margin-left: -9px; border: var(--outline); border-bottom: 0; border-radius: var(--radius-handle); }
+
+/* 12. Pick bar (PanPan.PickBar): the foods picked to cook, and the Cook button (kitchen, fridge and cupboard) */
+.pp-pickbar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 58px; padding: 0 6px 0 8px; background: var(--beige); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-base); }
+.pp-pickbar-icons { flex: 1; min-width: 0; display: flex; align-items: center; overflow-x: auto; scrollbar-width: none; }
+.pp-pickbar-icon { flex: none; display: grid; place-items: center; width: 34px; height: var(--tap-min); padding: 0; background: transparent; border: 0; cursor: pointer; }
+.pp-pickbar-cook { flex: none; display: flex; align-items: center; gap: var(--space-4); height: var(--tap-min); padding: 0 6px 0 4px; background: var(--caramel); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--brownie); font: var(--type-pill); white-space: nowrap; cursor: pointer; }
+.pp-pickbar-cook:active { transform: translateY(3px); box-shadow: var(--shadow-none); }
+.pp-pickbar-icon:focus-visible, .pp-pickbar-cook:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+
+
+/* 13. Step timer (PanPan.StepTimer): Cook with phone and Cook with AR */
+.pp-timer { display: flex; align-items: center; gap: var(--space-8); min-height: 60px; padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12); background: var(--beige); border: var(--outline); border-radius: var(--radius-tile); box-shadow: var(--shadow-tiny); color: var(--brownie); }
+.pp-timer.is-running { background: var(--butter); }
+.pp-timer.is-done { background: var(--mint); }
+.pp-timer-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.pp-timer-time { font: var(--type-heading); font-variant-numeric: tabular-nums; }
+.pp-timer-bar { display: block; height: 8px; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); overflow: hidden; }
+.pp-timer-bar > span { display: block; height: 100%; background: var(--caramel); transition: width 500ms linear; }
+.pp-timer-btn { flex: none; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); padding: 0; background: var(--milk); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--brownie); font: var(--type-stepper); cursor: pointer; }
+.pp-timer-btn.is-go { background: var(--lime); }
+.pp-timer-btn:active { transform: translateY(3px); box-shadow: var(--shadow-none); }
+.pp-timer-btn:focus-visible { outline: var(--border-large) solid var(--brownie); outline-offset: var(--border-small); }
+
+
+/* 8. MOTION ------------------------------------------------------------------- */
+@keyframes pp-pop { 0% { transform: scale(.3); opacity: 0 } 70% { transform: scale(1.08); opacity: 1 } 100% { transform: scale(1) } }
+@keyframes pp-fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes pp-fade-out { from { opacity: 1 } to { opacity: 0 } }
+@keyframes pp-step-in { from { opacity: 0; transform: translateX(24px) } to { opacity: 1; transform: none } }
+@keyframes pp-beat { 0%, 100% { transform: scale(1) } 40% { transform: scale(1.3) } 70% { transform: scale(.92) } }
+@keyframes pp-blink { 0%, 100% { opacity: 1 } 50% { opacity: .35 } }
+
+/* Card shuffle (every screen change except kitchen to fridge or cupboard): the screens are recipe cards.
+   Forward, the card you leave slides out to the left and tucks in behind while the next card rises from the deck.
+   Back, the card you leave sinks into the deck while the one behind slides out and lands on top.
+   The page script sets data-door="y" and the animations on the two moving screens (.pp-door) and skips it all when motion is reduced.
+   .pp-door-edge and .pp-door-back are left over from the old door swing and stay hidden */
+.pp-door { position: absolute; inset: 0; transform-origin: 50% 85%; }
+.pp-door[data-door="y"] { border-radius: var(--pp-screen-r, var(--radius-phone)); box-shadow: var(--shadow-base); }
+.pp-door-face, .pp-door-edge, .pp-door-back { display: none; }
+.pp-door[data-door="y"] > .pp-door-face { display: block; }
+.pp-door-face { position: absolute; inset: 0; background: var(--milk); border: var(--outline); border-radius: var(--pp-screen-r, var(--radius-phone)); }
+@keyframes pp-card-out { 0% { transform: none; z-index: 40 } 45% { transform: translateX(-72%) rotate(-8deg); z-index: 40 } 46% { z-index: 1 } 100% { transform: translate(-2%, 2%) scale(.92) rotate(-3deg); z-index: 1 } }
+@keyframes pp-card-up { 0% { transform: translate(2%, 3%) scale(.92) rotate(3deg); z-index: 20 } 30% { transform: translate(2%, 3%) scale(.93) rotate(3deg); z-index: 20 } 100% { transform: none; z-index: 20 } }
+@keyframes pp-card-down { 0% { transform: none; z-index: 20 } 70% { transform: translate(2%, 3%) scale(.93) rotate(3deg); z-index: 20 } 100% { transform: translate(2%, 3%) scale(.92) rotate(3deg); z-index: 20 } }
+@keyframes pp-card-back { 0% { transform: translate(-2%, 2%) scale(.92) rotate(-3deg); z-index: 1 } 54% { transform: translateX(-72%) rotate(-8deg); z-index: 1 } 55% { z-index: 40 } 100% { transform: none; z-index: 40 } }
+
+
+/* Notification banner slides down */
+@keyframes pp-banner-in { from { transform: translateY(-130%) } to { transform: none } }
+
+
+/* 9. APP SHELL ------------------------------------------------------------------ */
+/* On a real phone the app fills the screen: no desk colour around it, no page bounce */
+@media (max-width: 520px) { html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--milk); } }
+
+/* 10. REDUCED MOTION: no bounce, pulse or squash ---------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .pp-press { --pp-down-y: 0px; --pp-down-scale: 1; --pp-down-fill: var(--beige-pressed); --pp-down-shadow: var(--shadow-base); transition: none; }
+  .pp-tile .pp-emoji { transition: none; }
+  .pp-tile.is-going-off { animation: none; box-shadow: var(--shadow-glow); }
+  .pp-tile.is-dropping { animation: none; opacity: 0; }
+  .pp-timer-bar > span { transition: none; }
+}
+[data-motion="reduced"] .pp-press { --pp-down-y: 0px; --pp-down-scale: 1; --pp-down-fill: var(--beige-pressed); --pp-down-shadow: var(--shadow-base); transition: none; }
+[data-motion="reduced"] .pp-tile .pp-emoji { transition: none; }
+[data-motion="reduced"] .pp-tile.is-going-off { animation: none; box-shadow: var(--shadow-glow); }
+[data-motion="reduced"] .pp-tile.is-dropping { animation: none; opacity: 0; }
+[data-motion="reduced"] .pp-timer-bar > span { transition: none; }
+/* Card shuffle: the page script doesn't start it when motion is reduced (prefers-reduced-motion, the Animations setting or reducedMotion) */

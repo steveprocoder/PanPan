@@ -1,0 +1,23 @@
+# Secrets: never commit these
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+*.p12
+secrets.*
+credentials.*
+
+# Editors and systems
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Logs and temporary files
+*.log
+*.tmp
+node_modules/

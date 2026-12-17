@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- Helper, not on class diagram · runs every test file listed in tools/tests.js and shows pass or fail -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PanPan tests</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../design-system/panpan.css">
+</head>
+<body class="pp-page">
+  <h1>Tests</h1>
+  <p data-summary>Running...</p>
+  <main data-results></main>
+  <script type="module">
+    import { h } from '../core/dom.js';
+    import testFiles from './tests.js';
+
+    const results = document.querySelector('[data-results]');
+    let passed = 0;
+    let failed = 0;
+
+    for (const path of testFiles) {
+      const rows = [];
+      try {
+        const tests = await import(new URL(path, import.meta.url).href);
+        for (const [name, test] of Object.entries(tests)) {
+          if (typeof test !== 'function') continue;
+          try {
+            await test();
+            passed += 1;
+            rows.push(h('p', {}, 'pass · ' + name));
+          } catch (error) {
+            failed += 1;
+            rows.push(h('p', {}, h('strong', {}, 'FAIL · ' + name), h('br'), h('small', {}, error.message)));
+            console.error(path, name, error);
+          }
+        }
+      } catch (error) {
+        failed += 1;
+        rows.push(h('p', {}, h('strong', {}, 'FAIL · could not load the file'), h('br'), h('small', {}, error.message)));
+        console.error(path, error);
+      }
+      results.append(h('section', {}, h('h2', {}, path.replace(/^(\.\.\/)+/, '')), rows));
+    }
+
+    document.querySelector('[data-summary]').textContent =
+      `${passed} passed, ${failed} failed` + (failed ? '' : ' · all tests pass');
+  </script>
+</body>
+</html>
