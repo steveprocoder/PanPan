@@ -30,6 +30,7 @@ Read this before creating, moving or renaming any file. It says where every clas
   These are the README's proposed areas, not strict ownership. A change to someone else's folder goes through a pull request they review.
 
 - **Hardcoded data now, a database later.** Only `LocalRepository` touches data, through one `DataSource`. Today that is `HardcodedDataSource` (seed files in memory). A database is a new `DataSource`, switched in `core/data/config.js`. Nothing else changes.
+- **Backend prototype.** `backend/app.py` serves the existing frontend and provides a separate Flask JSON API backed by SQLite. This is a runnable integration skeleton; the browser app still uses its existing `HardcodedDataSource` until the team approves and implements a frontend `DataSource` adapter for the API.
 - **Mocks behind adapters.** Anything not real yet (OCR engine, AI, video transcription, AR tracking, notifications) sits behind an adapter with a `Mock...` implementation, the same way data does.
 
 ## 2. File structure
@@ -78,6 +79,12 @@ panpan/
 │  │  ├─ seed-helpers.js       inDays(n), newId(prefix)
 │  │  └─ sources/              «M» diagram classes: HardcodedDataSource.js, LocalStorageDataSource.js (not built yet)
 │  └─ util/  dates.js  ids.js
+│
+├─ backend/                    Flask prototype: frontend hosting, JSON API, SQLite and tests
+│  ├─ app.py
+│  ├─ README.md
+│  └─ tests/test_app.py
+├─ requirements.txt            Python backend dependency
 │
 ├─ shared/
 │  ├─ collections.js the collections shared/ owns ({ model, seed }), merged by core/feature-registry.js
@@ -415,3 +422,11 @@ Do only the phase you are asked for. Each phase ends with design-check at 0 prob
 | 5 | Recipes (ideas, recipe page with scaling and cookware, saved) and cooking in phone mode, with the How to cook screen. |
 | 6 | Macros (My Macros, food macros, meal done, goals) and label scan logging. |
 | 7 | Reel import, AI recipes, AR and headset modes, all as mocks. Then Intro (first-run setup), after the features it sets up. |
+
+## 10. Flask backend prototype
+
+- Run instructions and API examples are in `backend/README.md`.
+- Flask serves `/` from the existing `index.html` and serves the frontend asset directories. PanPan's JavaScript router continues to handle screens.
+- `/api/health`, `/api/recipes` and `/api/accounts` are a minimal demonstration API. SQLite lives in the ignored `instance/` directory; Python's built-in `sqlite3` keeps the Raspberry Pi footprint small.
+- This prototype stores demo recipe records and account registrations (passwords are hashed), but it does not yet authenticate requests, associate private data with accounts, or connect the app's `LocalRepository` to the API. Do not expose it to the public internet or use real personal data.
+- The Flask development server is for local/LAN testing only. A public deployment and installable PWA still need HTTPS, production serving, authentication/authorization, and the agreed frontend data-source integration.

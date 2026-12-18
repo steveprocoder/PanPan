@@ -8,7 +8,7 @@ The design rules are imported here so they load in every session: @design-system
 
 ## Rules
 
-1. **Stack.** Plain HTML, CSS and JavaScript ES modules. No React, no frameworks, no npm packages, no build step, no CDN scripts. The Fredoka font import at the top of `panpan.css` is the only external load. It must run from VS Code's Live Server and in any phone browser.
+1. **Stack.** The frontend is plain HTML, CSS and JavaScript ES modules: no React, frontend frameworks, npm packages or build step. Flask is approved for the backend prototype; it serves the existing frontend and a small JSON API backed by SQLite. The Fredoka font import at the top of `panpan.css` remains the only external frontend load. The frontend must still work from VS Code's Live Server and in any phone browser.
 2. **MVC as on the class diagram** (`_reference/class-diagram/class-diagram.md`, V4). Views render and pass user actions to their controller. Controllers hold the logic and call models and services. Models hold data and rules and never touch the page or the repository. A view may call `router.go()` and `router.back()` directly for navigation that reads and changes no data. Anything that reads or changes data goes through a controller.
 3. **One class per file**, file name = class name, names and members exactly as on the diagram. Every class file starts with:
    `/* ClassName «M|V|C» · diagram V2|V3|V4 · feature: <feature> · status: stub|built|MOCK */`
