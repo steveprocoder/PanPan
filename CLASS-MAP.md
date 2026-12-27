@@ -216,6 +216,10 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `backend/tests/test_app.py` | Tests for the backend | working |
 | `deploy/setup-email.sh` | Lets the sites on the Pi send email (asks for the Resend API key) | working |
 | `deploy/panpan_deploy.py` | Publishes every GitHub branch that has the Flask backend on the Raspberry Pi (`deploy/README.md`) | working |
+| `deploy/backup/panpan_backup.py` | Backs up the main site's database on the Pi, and puts a backup back | working |
+| `deploy/backup/setup.sh` | Installs the nightly backup on the Pi | working |
+| `deploy/backup/fetch-backups.ps1` | Copies the backups to a Windows PC | working |
+| `deploy/tests/test_panpan_backup.py` | Tests for the backups | working |
 | `deploy/tests/test_panpan_deploy.py` | Tests for the branch publisher | working |
 | `core/data/seed-helpers.js` | `inDays(n)`, `newId(prefix)` | working |
 | `core/data/tests/HardcodedDataSource.test.js` | Tests for HardcodedDataSource | working |

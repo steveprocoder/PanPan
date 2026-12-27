@@ -1,0 +1,18 @@
+# One backup of the main site's database. Started by panpan-backup.timer. setup.sh fills in the user
+[Unit]
+Description=Back up PanPan's database
+
+[Service]
+Type=oneshot
+User=@USER@
+# It may read the site's files but change nothing except the backups. The branches' code, which runs as panpan, can't touch those
+AmbientCapabilities=CAP_DAC_READ_SEARCH
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+ExecStart=/usr/bin/python3 -I /usr/local/lib/panpan/panpan_backup.py backup
+ProtectSystem=strict
+ReadWritePaths=/var/backups/panpan
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+TimeoutStartSec=10min

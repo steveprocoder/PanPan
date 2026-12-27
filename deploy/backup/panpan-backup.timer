@@ -1,0 +1,10 @@
+# Every night. If the Pi was off then, soon after it starts
+[Unit]
+Description=Back up PanPan's database every night
+
+[Timer]
+OnCalendar=*-*-* 03:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

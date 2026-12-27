@@ -91,6 +91,7 @@ panpan/
 ├─ deploy/                     publishes main and every branch with the backend from the Raspberry Pi
 │  ├─ setup-pi.sh  panpan_deploy.py  Caddyfile
 │  ├─ systemd/                 the services and the timer
+│  ├─ backup/                  nightly database backups, and copying them to a PC
 │  ├─ README.md
 │  └─ tests/test_panpan_deploy.py
 │

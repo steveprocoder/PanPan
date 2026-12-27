@@ -30,6 +30,7 @@ Merging to `main` changes the live site in the same way, with no further step.
 |---|---|
 | `setup-pi.sh` | Sets the Pi up. Run once with sudo, and again after changing anything in this folder |
 | `setup-email.sh` | Lets the sites send email: asks for the Resend API key and sends a test. Run once with sudo, and again to change the key |
+| `backup/` | Backs up the main site's database every night (below) |
 | `panpan_deploy.py` | One pass: publish, update, remove |
 | `Caddyfile` | Address to branch. Port 8000 is `main`, port 8080 is every preview; both only reachable from the Pi |
 | `systemd/` | The services and the timer |
@@ -64,6 +65,28 @@ sudo bash PanPan/deploy/setup-email.sh
 
 Use a key with sending access only: it is kept in `/srv/panpan/email.env`, which every branch's code can read.
 
+## Backups
+
+Every night at 03:30 the main site's database is copied, checked and compressed into `/var/backups/panpan`. It keeps everything from the last 3 days, then one a day for 14 days and one a week for 8 weeks. Logins and password reset links are left out. Set it up once, after `setup-pi.sh`:
+
+```text
+sudo bash PanPan/deploy/backup/setup.sh
+```
+
+- `panpan-backup list`: the backups there are
+- `panpan-backup now`: make one now
+- `panpan-backup restore <file>`: put one back. It asks first, checks the backup, and sets the database it replaces aside. Everyone has to log in again
+
+**Copy them off the Pi too,** or they go when its SD card does. On a Windows PC on the same network, whose SSH key logs in to the Pi:
+
+```text
+powershell -ExecutionPolicy Bypass -File deploy\backup\fetch-backups.ps1 -Daily
+```
+
+That copies the new ones to `PanPan backups` in your user folder, now and every day. They hold people's emails and hashed passwords: never share them or put them in Git.
+
+If the Pi is lost: set up a new one with `setup-pi.sh`, `setup-email.sh` and `backup/setup.sh`, copy a backup into its `/var/backups/panpan`, and restore it.
+
 ## Commands on the Pi
 
 - `panpan status`: what is published, and why anything failed
@@ -74,4 +97,4 @@ Use a key with sending access only: it is kept in `/srv/panpan/email.env`, which
 
 - Anyone who can push to the repository can run code on the Pi and reach the network it is on. The code runs as the user `panpan`, which has no password or sudo, but the branches share that user, so they are not protected from each other's code.
 - Changes to this folder don't install themselves: run `setup-pi.sh` again.
-- Databases are not backed up, and they now hold people's accounts and kitchens. The main site's is `/srv/panpan/previews/branches/main/instance/panpan.sqlite3`.
+- Only the main site's database is backed up (`/srv/panpan/previews/branches/main/instance/panpan.sqlite3`). Previews hold test data.
