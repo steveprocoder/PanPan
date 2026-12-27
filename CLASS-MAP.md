@@ -195,6 +195,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `core/util/dates.js` | `today`, `toISODate`, `addDays`, `isISODate`, `isISODateTime` | working |
 | `core/util/ids.js` | `newId(prefix)` | working |
 | `core/data/config.js` | Which DataSource to use: `'hardcoded'` | working |
+| `backend/app.py` | Flask prototype: serves the frontend and exposes a small SQLite-backed JSON API; not yet connected to `LocalRepository` | prototype |
 | `core/data/seed-helpers.js` | `inDays(n)`, `newId(prefix)` | working |
 | `core/data/tests/HardcodedDataSource.test.js` | Tests for HardcodedDataSource | working |
 | `core/data/tests/LocalRepository.test.js` | Tests for LocalRepository: the profile, the kitchen, places, receipts, the shopping list, saved recipes, and the one-line datapoint test | working |
