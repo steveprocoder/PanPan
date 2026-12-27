@@ -22,6 +22,11 @@ export const routes = [
   { name: 'recipe', view: RecipeDetailView, controller: RecipeController },
 ];
 
+/** The recipes everyone shares, for tools/export-seeds.mjs: { collection: async () => ({ id: record }) } */
+export const sharedSeeds = {
+  recipes: async () => Object.fromEntries((await import('./sources/database/data/recipes-sample.js')).default.map((recipe) => [recipe.recipeId, recipe])),
+};
+
 /**
  * Collections with their model and seed file: the saved recipes, each a full copy. Matches, what is available and filters are worked out
  * each time, so recipeMatches, ingredientAvailabilities and recipeFilters are not among them.

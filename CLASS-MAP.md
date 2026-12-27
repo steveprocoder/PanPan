@@ -15,7 +15,7 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | LocalRepository | «M» | `core/data/LocalRepository.js` | V4 | stub | changed in V3 and V4; async. Built: `loadUserProfile`, `saveUserProfile` (Phase 1); `loadInventory`, `saveInventory`, `saveTransaction`, and `loadCatalogue`, `loadStorageLocations`, `saveStorageLocation` (Phase 2); `loadReceipts`, `saveReceipt` (Phase 3); `loadShoppingList`, `saveShoppingList` (Phase 4); `loadSavedRecipes`, `saveRecipe` (Phase 5). Private helpers: `#registry()`, `#modelOf(collection)`, `#load(collection, id)`, `#list(collection)`, `#check(collection, model)`, `#save(collection, model)`. Exports the app's one instance, `repository` |
 | DataSource | «M» | `core/data/DataSource.js` | V4 | built | «interface»; new in V3, changed in V4; async. Its methods throw "DataSource is an interface" |
 | HardcodedDataSource | «M» | `core/data/sources/HardcodedDataSource.js` | V3 | built | new in V3; implements DataSource; async. Seeds from the collection registry; copies records in and out |
-| LocalStorageDataSource | «M» | `core/data/sources/LocalStorageDataSource.js` | V4 | stub | new in V4; implements DataSource; async. Keeps data between visits. Not scheduled; `config.js` still uses HardcodedDataSource |
+| LocalStorageDataSource | «M» | `core/data/sources/LocalStorageDataSource.js` | V4 | stub | new in V4; implements DataSource; async. Keeps data between visits. Not scheduled |
 
 ### Shared (`shared/`)
 
@@ -77,7 +77,7 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | RecipeController | «C» | `features/recipes/core/controllers/RecipeController.js` | V2 | stub | Built (Phase 5): everything but `generateAIRecipe` (Phase 7). `swapIngredient` has no button on any screen. Gives its views a `scene` (not on V4) |
 | RecipeSuggestionView | «V» | `features/recipes/core/views/RecipeSuggestionView.js` | V2 | stub | Built (Phase 5): `showFilters`, `showMatches`, `showClosestMatches`. `showAIUnavailableMessage` is Phase 7. One view, three routes: `cook`, `recipes`, `saved` |
 | RecipeDetailView | «V» | `features/recipes/core/views/RecipeDetailView.js` | V2 | stub | Built (Phase 5): everything but `showMacrosPerServing` (Phase 6). Makes its own ShoppingListController; opens `cookhow` for the CookingController |
-| RecipeDatabase | «M» | `features/recipes/sources/database/services/RecipeDatabase.js` | V2 | built | async; asks the source `recipe-config.js` names (sample data, not a mock) |
+| RecipeDatabase | «M» | `features/recipes/sources/database/services/RecipeDatabase.js` | V2 | built | async; asks the source `recipe-config.js` names: the backend's database, or sample data |
 | ReelImport | «M» | `features/recipes/sources/reel-import/models/ReelImport.js` | V2 | stub | schema `reel-import.schema.js`, collection `reelImports` |
 | VideoEvidence | «M» | `features/recipes/sources/reel-import/models/VideoEvidence.js` | V2 | stub | schema `video-evidence.schema.js`, collection `videoEvidence` |
 | TranscriptionService | «M» | `features/recipes/sources/reel-import/services/TranscriptionService.js` | V2 | stub | MOCK when built |
@@ -134,7 +134,7 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | NutritionProfile | «M» | `features/macros/models/NutritionProfile.js` | V2 | built | schema `nutrition-profile.schema.js`, collection `nutritionProfiles`. Its records come from the nutrition source, so it has no seed file |
 | MacroEstimate | «M» | `features/macros/models/MacroEstimate.js` | V2 | built | schema `macro-estimate.schema.js`, collection `macroEstimates` |
 | NutritionService | «M» | `features/macros/services/NutritionService.js` | V2 | stub | Built: `forFood` (Phase 2). The rest are Phase 6 |
-| NutritionDatabase | «M» | `features/macros/services/NutritionDatabase.js` | V2 | built | asks the source named in `nutrition-config.js`: sample data, not a mock |
+| NutritionDatabase | «M» | `features/macros/services/NutritionDatabase.js` | V2 | built | asks the source named in `nutrition-config.js`: the backend's database, or sample data |
 | MacroController | «C» | `features/macros/controllers/MacroController.js` | V2 | stub |  |
 | MacroDashboardView | «V» | `features/macros/views/MacroDashboardView.js` | V2 | stub |  |
 | MealLogView | «V» | `features/macros/views/MealLogView.js` | V2 | stub |  |
@@ -169,12 +169,20 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 
 | File | What it does | Status |
 |---|---|---|
-| `index.html` | The app page: loads the two CSS files and `core/app.js`; holds the `.pp-phone` frame on the `.pp-shell` desk; `?device=se` for the iPhone SE size | working |
-| `core/app.js` | Boots the app: marks `?device=se`, mounts the router, mounts the notification banner, registers every feature's routes, loads the seeds, calls each feature's `start()`, sets `data-motion` from Settings, opens Home | working |
+| `index.html` | The app page: loads the two CSS files and `core/app.js`; holds the `.pp-phone` frame on the `.pp-shell` desk; `?device=se` for the iPhone SE size; `<meta name="panpan-data">` says demo or database; links the favicon and app icons | working |
+| `core/app.js` | Boots the app: marks `?device=se`, mounts the router, mounts the notification banner and the cover for a sideways phone, registers every feature's routes, logs in and loads the account's data (or loads the demo's seeds), calls each feature's `start()`, sets `data-motion` from Settings, opens Home, suggests installing on a phone | working |
 | `core/feature-registry.js` | Every feature, one import line each; `collections`: shared/'s and every feature's, merged | working |
 | `shared/collections.js` | The collections shared/ owns (`userProfiles`, `foodFamilies`, `foodItems`), as `{ model, seed }` | working |
 | `shared/user/data/userProfiles.seed.js` | Seed: the demo user with the prototype's default settings, except the alert period (3 days, as the diagram says) | working |
+| `shared/user/services/account.js` | `account`: who is logged in on the backend; sign up, log in, log out, reset a forgotten password | working |
+| `shared/user/controllers/sign-in.js` | `signIn(phone, { load, explore, resetToken })`: the login before the app opens | working |
+| `shared/user/views/sign-in-screen.js` | The login screen | working |
+| `shared/user/tests/sign-in.test.js` | Tests for logging in and making an account (need a page) | working |
 | `shared/user/tests/UserProfile.test.js` | Tests for UserProfile's operations and their limits | working |
+| `shared/phone/services/install.js` | Which phone this is, the browser's install offer, and remembering that the pop-up was closed | working |
+| `shared/phone/views/install-prompt.js` | The pop-up that suggests adding PanPan to the Home Screen | working |
+| `shared/phone/views/turn-upright.js` | "Turn your phone upright", while a phone is sideways | working |
+| `shared/phone/tests/phone.test.js` | Tests for both (need a page) | working |
 | `shared/notifications/services/notifier-contract.js` | The notification engine contract and `check(engine)` | working |
 | `shared/notifications/services/notifier-config.js` | `NOTIFIER`, the `ENGINES` map and `makeNotifier()`: the engine switch | working |
 | `shared/notifications/services/MockNotifier.js` | MOCK notification engine: emits `notification:shown`, pairs any device (`?notify=fail`) | working (MOCK) |
@@ -194,8 +202,19 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `core/base/tests/Model.test.js` | Sample test for `Model` | working |
 | `core/util/dates.js` | `today`, `toISODate`, `addDays`, `isISODate`, `isISODateTime` | working |
 | `core/util/ids.js` | `newId(prefix)` | working |
-| `core/data/config.js` | Which DataSource to use: `'hardcoded'` | working |
-| `backend/app.py` | Flask prototype: serves the frontend and exposes a small SQLite-backed JSON API; not yet connected to `LocalRepository` | prototype |
+| `core/data/config.js` | Which DataSource to use: `'database'` when the backend serves the app, else `'hardcoded'`, also when exploring without an account | working |
+| `core/data/api.js` | One request to the backend, and `ApiError` | working |
+| `core/data/record-id.js` | A record's id, from its model's schema | working |
+| `core/data/sources/DatabaseDataSource.js` | The DataSource on the backend's SQLite: the logged-in account's records | working |
+| `core/data/tests/DatabaseDataSource.test.js` | Tests for DatabaseDataSource with a pretend backend | working |
+| `backend/app.py` | Flask: serves the frontend and puts the API together | working |
+| `backend/accounts.py` | Signing up, logging in and out | working |
+| `backend/passwords.py` | Forgotten passwords: the emailed link and the new password | working |
+| `backend/mail.py` | Sends email through an SMTP service | working |
+| `backend/records.py` | Each account's records, and the shared recipes and nutrition values | working |
+| `backend/database.py` | The SQLite tables, connection and seeds | working |
+| `backend/tests/test_app.py` | Tests for the backend | working |
+| `deploy/setup-email.sh` | Lets the sites on the Pi send email (asks for the Resend API key) | working |
 | `deploy/panpan_deploy.py` | Publishes every GitHub branch that has the Flask backend on the Raspberry Pi (`deploy/README.md`) | working |
 | `deploy/tests/test_panpan_deploy.py` | Tests for the branch publisher | working |
 | `core/data/seed-helpers.js` | `inDays(n)`, `newId(prefix)` | working |
@@ -292,7 +311,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/recipes/core/tests/recipe-page.test.js` | Tests for the Recipe page (need a page) | working |
 | `features/recipes/core/tests/recipe-screen-setup.js` | What the recipe screen tests share | working |
 | `features/recipes/sources/database/source.js` | The recipe database source (RecipeDatabase) | working |
-| `features/recipes/sources/database/services/recipe-config.js` | Which recipe source to use: `sample` | working |
+| `features/recipes/sources/database/services/recipe-config.js` | Which recipe source to use: `database` with the backend, else `sample` | working |
+| `features/recipes/sources/database/services/DatabaseRecipeSource.js` | The recipe source on the backend's database | working |
 | `features/recipes/sources/database/services/recipe-source-contract.js` | The recipe database's source contract and `check(source)` | working |
 | `features/recipes/sources/database/services/SampleRecipeSource.js` | The sample recipe source (`?recipes=offline`) | working |
 | `features/recipes/sources/database/data/recipes-sample.js` | Sample data: the prototype's nine recipes, with grams, steps and timers | working |
@@ -335,7 +355,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/expiry/tests/use-soon-screen.test.js` | Tests for Use soon (need a page) | working |
 | `features/macros/index.js` | Macros public API: `NutritionService`, `NutritionProfile` (routes and collections come in Phase 6) | working |
 | `features/macros/data/nutrition-sample.js` | Sample nutrition per 100 g for every seeded food | working |
-| `features/macros/services/nutrition-config.js` | Which nutrition source to use: `sample` | working |
+| `features/macros/services/nutrition-config.js` | Which nutrition source to use: `database` with the backend, else `sample` | working |
+| `features/macros/services/DatabaseNutritionSource.js` | The nutrition source on the backend's database, and `loadNutrition()` | working |
 | `features/macros/services/nutrition-source-contract.js` | The nutrition source contract and `check(source)` | working |
 | `features/macros/services/SampleNutritionSource.js` | The sample nutrition source | working |
 | `features/macros/tests/nutrition.test.js` | Tests for the nutrition seam | working |
@@ -358,6 +379,9 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `tools/design-check.js` | The rules design-check.html runs (also runnable in Node) | working |
 | `tools/test-runner.html` | Runs every test file listed in `tools/tests.js` | working |
 | `tools/tests.js` | One line per test file | working |
+| `tools/seed-files.js` | What `backend/seed/` must hold, from the frontend's seed files | working |
+| `tools/seed-files.test.js` | Checks that `backend/seed/` is up to date | working |
+| `tools/export-seeds.mjs` | Writes `backend/seed/` (run with Node) | working |
 | `tools/assert.js` | `assert`, `equal`, `deepEqual`, `throws`, `rejects` | working |
 | `design-system/components/index.js` | The `PanPan` namespace: the only import path for components | working |
 | design-system/components/ (15 files) | The 15 components, listed one by one in `design-system/components/CATALOGUE.md` | working |

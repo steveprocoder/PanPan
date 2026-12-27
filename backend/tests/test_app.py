@@ -1,51 +1,286 @@
-"""Helper, not on class diagram · smoke tests for the Flask prototype API."""
+"""Helper, not on class diagram · tests for the backend: the page it serves, accounts and logins, forgotten passwords, each account's own data, and what everyone shares."""
 
+import sqlite3
 import tempfile
 import unittest
+from unittest import mock
+from contextlib import closing
 from pathlib import Path
 
+from backend import mail
 from backend.app import create_app
 
+PASSWORD = "school-demo-pass"
+MAIL = {"SMTP_HOST": "smtp.test", "SMTP_PORT": "465", "SMTP_USER": "resend", "SMTP_PASSWORD": "re_test", "MAIL_FROM": "PanPan <noreply@panpanapp.co.uk>"}
+HTTPS = {"CF-Visitor": '{"scheme":"https"}'}
 
-class FlaskPrototypeTests(unittest.TestCase):
+
+class BackendTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
-        database_path = Path(self.temp_dir.name) / "test.sqlite3"
-        self.app = create_app({"TESTING": True, "DATABASE": str(database_path)})
-        self.client = self.app.test_client()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.database_path = Path(self.temp_dir.name) / "test.sqlite3"
+        self.app = self.make_app()
 
-    def tearDown(self):
-        self.temp_dir.cleanup()
+    def make_app(self):
+        return create_app({"TESTING": True, "DATABASE": str(self.database_path), "PASSWORD_METHOD": "pbkdf2:sha256:1", "MAIL": MAIL})
 
-    def test_frontend_and_health_are_served(self):
-        with self.client.get("/") as response:
-            self.assertEqual(response.status_code, 200)
-        response = self.client.get("/api/health")
+    def visitor(self, email=None):
+        """A browser of its own; with an email, one that has just signed up."""
+        client = self.app.test_client()
+        if email:
+            response = client.post("/api/signup", json={"email": email, "password": PASSWORD})
+            self.assertEqual(response.status_code, 201)
+        return client
+
+    def rows(self, query):
+        with closing(sqlite3.connect(self.database_path)) as database:
+            return database.execute(query).fetchall()
+
+    # ---- the page ----
+
+    def test_the_page_is_served_and_told_to_use_the_database(self):
+        response = self.visitor().get("/")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.get_json(), {"status": "ok", "database": "sqlite"})
+        self.assertIn('<meta name="panpan-data" content="database">', response.text)
+        self.assertEqual(self.visitor().get("/api/health").get_json(), {"status": "ok", "database": "sqlite"})
 
-    def test_recipe_can_be_created_and_listed(self):
-        recipe = {
-            "name": "Demo soup",
-            "ingredients": ["tomato", "water"],
-            "steps": ["Chop tomato", "Simmer"],
-        }
-        created = self.client.post("/api/recipes", json=recipe)
-        self.assertEqual(created.status_code, 201)
-        self.assertEqual(created.get_json()["name"], "Demo soup")
-        listed = self.client.get("/api/recipes")
-        self.assertEqual(listed.status_code, 200)
-        self.assertEqual(listed.get_json()[0]["ingredients"], recipe["ingredients"])
+    def test_only_the_frontend_is_served(self):
+        for path in ("/backend/app.py", "/backend/seed/starter.json", "/instance/panpan.sqlite3", "/CLAUDE.md"):
+            self.assertEqual(self.visitor().get(path).status_code, 404, path)
+        with self.visitor().get("/core/app.js") as response:
+            self.assertEqual(response.status_code, 200)
 
-    def test_account_creation_hashes_password_and_does_not_return_it(self):
-        response = self.client.post(
-            "/api/accounts",
-            json={"email": "Person@example.com", "password": "school-demo-pass"},
-        )
-        self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.get_json()["email"], "person@example.com")
-        self.assertNotIn("password", response.get_json())
-        self.assertNotIn("password_hash", response.get_json())
+    def test_the_page_can_be_installed(self):
+        page = self.visitor().get("/").text
+        for path, kind in (("app.webmanifest", "application/manifest+json"), ("favicon.png", "image/png"), ("app-icon-180.png", "image/png")):
+            self.assertIn(f'href="design-system/assets/{path}"', page)
+            with self.visitor().get(f"/design-system/assets/{path}") as response:
+                self.assertEqual((response.status_code, response.mimetype), (200, kind))
+
+    def test_http_visitors_are_sent_to_https(self):
+        response = self.visitor().get("/?start=kitchen", headers={"CF-Visitor": '{"scheme":"http"}'})
+        self.assertEqual((response.status_code, response.location), (308, "https://localhost/?start=kitchen"))
+
+    # ---- accounts ----
+
+    def test_signing_up_logs_in_and_never_stores_or_returns_the_password(self):
+        client = self.visitor()
+        response = client.post("/api/signup", json={"email": " Person@Example.com ", "password": PASSWORD})
+        self.assertEqual(response.get_json(), {"account": {"email": "person@example.com"}})
+        self.assertEqual(client.get("/api/session").get_json(), {"account": {"email": "person@example.com"}})
+        token = client.get_cookie("panpan").value
+        with closing(sqlite3.connect(self.database_path)) as database:
+            dump = "\n".join(database.iterdump())
+        self.assertNotIn(PASSWORD, dump)
+        self.assertNotIn(token, dump)
+
+    def test_passwords_are_hashed_with_scrypt(self):
+        app = create_app({"DATABASE": str(self.database_path)})
+        app.test_client().post("/api/signup", json={"email": "a@example.com", "password": PASSWORD})
+        self.assertTrue(self.rows("SELECT password_hash FROM accounts")[0][0].startswith("scrypt:"))
+
+    def test_sign_up_refuses_bad_details_and_a_second_account_with_one_email(self):
+        client = self.visitor("a@example.com")
+        for body in ([], {}, {"email": "a@b.co"}, {"email": 1, "password": PASSWORD}, {"email": "nope", "password": PASSWORD},
+                     {"email": "b@example.com", "password": "short"}, {"email": "b" * 250 + "@example.com", "password": PASSWORD}):
+            self.assertEqual(client.post("/api/signup", json=body).status_code, 400, body)
+        self.assertEqual(client.post("/api/signup", json={"email": "A@example.com", "password": PASSWORD}).status_code, 409)
+
+    def test_logging_out_and_in_again(self):
+        client = self.visitor("a@example.com")
+        old = client.get_cookie("panpan").value
+        client.post("/api/logout", json={})
+        self.assertIsNone(client.get("/api/session").get_json()["account"])
+        client.set_cookie("panpan", old)
+        self.assertEqual(client.get("/api/data").status_code, 401, "the old cookie is worth nothing")
+        for email, password in (("a@example.com", "wrong-password"), ("nobody@example.com", PASSWORD)):
+            response = client.post("/api/login", json={"email": email, "password": password})
+            self.assertEqual((response.status_code, response.get_json()["error"]), (401, "Wrong email or password"))
+        self.assertEqual(client.post("/api/login", json={"email": "A@Example.com", "password": PASSWORD}).status_code, 200)
+        self.assertEqual(client.get("/api/data").status_code, 200)
+
+    def test_guessing_a_password_is_stopped(self):
+        self.visitor("a@example.com")
+        client = self.visitor()
+        for _ in range(10):
+            self.assertEqual(client.post("/api/login", json={"email": "a@example.com", "password": "wrong"}).status_code, 401)
+        self.assertEqual(client.post("/api/login", json={"email": "a@example.com", "password": PASSWORD}).status_code, 429)
+        elsewhere = client.post("/api/login", json={"email": "a@example.com", "password": PASSWORD}, headers={"CF-Connecting-IP": "10.0.0.9"})
+        self.assertEqual(elsewhere.status_code, 200, "its owner, somewhere else, still gets in")
+
+    def test_an_expired_login_ends(self):
+        client = self.visitor("a@example.com")
+        with closing(sqlite3.connect(self.database_path)) as database, database:
+            database.execute("UPDATE sessions SET expires_at = '2020-01-01T00:00:00+00:00'")
+        self.assertEqual(client.get("/api/data").status_code, 401)
+
+    def test_the_cookie_is_locked_down(self):
+        client = self.visitor()
+        body = {"email": "a@example.com", "password": PASSWORD}
+        secure = client.post("/api/signup", json=body, headers=HTTPS).headers["Set-Cookie"]
+        for part in ("__Host-panpan=", "Secure", "HttpOnly", "Path=/", "SameSite=Lax"):
+            self.assertIn(part, secure)
+        self.assertNotIn("Domain", secure)
+        self.assertIn("HttpOnly", client.post("/api/login", json=body).headers["Set-Cookie"])
+
+    def test_a_form_on_another_site_cant_act_for_you(self):
+        client = self.visitor("a@example.com")
+        for path in ("/api/logout", "/api/data/reset", "/api/login", "/api/signup"):
+            self.assertEqual(client.post(path, data='{"a":1}', content_type="text/plain").status_code, 415, path)
+
+    # ---- forgotten passwords ----
+
+    def forgot(self, email, site="https://panpanapp.co.uk", headers=None):
+        """Asks for a link: the answer, and the emails it sent as (to, text)."""
+        with mock.patch("backend.passwords.send_email") as send:
+            response = self.visitor().post("/api/forgot-password", json={"email": email}, base_url=site, headers=headers)
+        return response, [(call.args[0], call.args[2]) for call in send.call_args_list]
+
+    def token(self, email="a@example.com"):
+        _, [(_, text)] = self.forgot(email)
+        return text.split("https://panpanapp.co.uk/#reset=")[1].split()[0]
+
+    def test_a_forgotten_password_can_be_changed_once_and_logs_out_everywhere(self):
+        old = self.visitor("a@example.com")
+        other = self.visitor("b@example.com")
+        spare, token = self.token(), self.token(" A@Example.com ")
+        with closing(sqlite3.connect(self.database_path)) as database:
+            self.assertNotIn(token, "\n".join(database.iterdump()))
+        client = self.visitor()
+        self.assertEqual(client.post("/api/reset-password", json={"token": token, "password": "short"}).status_code, 400)
+        response = client.post("/api/reset-password", json={"token": token, "password": "a-new-password"})
+        self.assertEqual((response.status_code, response.get_json()), (200, {"account": {"email": "a@example.com"}}))
+        self.assertEqual([who.get("/api/data").status_code for who in (client, old, other)], [200, 401, 200])
+        for used in (token, spare, "", "nonsense"):
+            self.assertEqual(client.post("/api/reset-password", json={"token": used, "password": "another-password"}).status_code, 400)
+        logins = [self.visitor().post("/api/login", json={"email": "a@example.com", "password": word}).status_code for word in (PASSWORD, "a-new-password")]
+        self.assertEqual(logins, [401, 200])
+
+    def test_an_old_link_does_nothing(self):
+        self.visitor("a@example.com")
+        token = self.token()
+        with closing(sqlite3.connect(self.database_path)) as database, database:
+            database.execute("UPDATE password_resets SET expires_at = '2020-01-01T00:00:00+00:00'")
+        self.assertEqual(self.visitor().post("/api/reset-password", json={"token": token, "password": "a-new-password"}).status_code, 400)
+
+    def test_nobody_can_find_out_who_has_an_account(self):
+        self.visitor("a@example.com")
+        known, sent = self.forgot("a@example.com")
+        unknown, none = self.forgot("nobody@example.com")
+        self.assertEqual((known.status_code, known.get_json()), (unknown.status_code, unknown.get_json()))
+        self.assertEqual((len(sent), none), (1, []))
+
+    def test_links_only_go_to_our_own_sites(self):
+        self.visitor("a@example.com")
+        _, [(_, text)] = self.forgot("a@example.com", "https://my-branch.panpanapp.co.uk")
+        self.assertIn("https://my-branch.panpanapp.co.uk/#reset=", text)
+        for site in ("https://evil.example", "https://evilpanpanapp.co.uk", "https://panpanapp.co.uk.evil.example"):
+            with mock.patch("builtins.print") as shown:
+                self.assertEqual(self.forgot("a@example.com", site)[1], [], site)
+            shown.assert_called_once()
+
+    def test_an_inbox_cant_be_flooded(self):
+        for number in range(5):
+            self.assertEqual(self.forgot("a@example.com", headers={"CF-Connecting-IP": f"10.0.0.{number}"})[0].status_code, 200)
+        self.assertEqual(self.forgot("a@example.com", headers={"CF-Connecting-IP": "10.0.0.9"})[0].status_code, 429)
+        self.assertEqual(self.forgot("b@example.com")[0].status_code, 200)
+
+    def test_a_site_without_the_email_settings_says_so(self):
+        self.app.config["MAIL"] = None
+        self.assertEqual(self.forgot("a@example.com")[0].status_code, 503)
+
+    def test_the_email_is_sent_through_the_mail_service(self):
+        with mock.patch("backend.mail.smtplib.SMTP_SSL") as service:
+            mail.deliver(MAIL, "a@example.com", "Hello", "Some words")
+        self.assertEqual(service.call_args.args, ("smtp.test", 465))
+        server = service.return_value.__enter__.return_value
+        server.login.assert_called_once_with("resend", "re_test")
+        message = server.send_message.call_args.args[0]
+        self.assertEqual((message["To"], message["From"], message.get_content()), ("a@example.com", MAIL["MAIL_FROM"], "Some words\n"))
+
+    # ---- data ----
+
+    def test_a_new_account_starts_with_an_empty_kitchen(self):
+        data = self.visitor("a@example.com").get("/api/data").get_json()
+        self.assertEqual([len(data[name]) for name in ("userProfiles", "inventoryStores", "storageLocations", "cookwareItems")], [1, 1, 16, 12])
+        self.assertGreater(len(data["foodItems"]), 100)
+        self.assertNotIn("foodBatches", data)
+
+    def test_each_account_sees_and_changes_only_its_own_data(self):
+        a, b = self.visitor("a@example.com"), self.visitor("b@example.com")
+        url = "/api/data/foodBatches/batch-1"
+        a.put(url, json={"batchId": "batch-1", "amount": 1})
+        self.assertNotIn("foodBatches", b.get("/api/data").get_json())
+        b.put(url, json={"batchId": "batch-1", "amount": 2})
+        b.delete(url)
+        b.post("/api/data/reset", json={})
+        self.assertEqual(a.get("/api/data").get_json()["foodBatches"], [{"batchId": "batch-1", "amount": 1}])
+
+    def test_records_come_back_as_saved_and_keep_their_order(self):
+        client = self.visitor("a@example.com")
+        for record_id in ("z", "a"):
+            client.put(f"/api/data/foodBatches/{record_id}", json={"id": record_id, "amount": 1})
+        client.put("/api/data/foodBatches/z", json={"id": "z", "amount": 0.5, "name": "Jalapeño"})
+        text = client.get("/api/data").get_data(as_text=True)
+        self.assertEqual(client.get("/api/data").get_json()["foodBatches"], [{"id": "z", "amount": 0.5, "name": "Jalapeño"}, {"id": "a", "amount": 1}])
+        self.assertLess(text.index('"id":"z"'), text.index('"amount":0.5'), "fields keep their order")
+        self.assertEqual(client.delete("/api/data/foodBatches/z").get_json(), {"removed": True})
+        self.assertEqual(client.delete("/api/data/foodBatches/z").get_json(), {"removed": False})
+
+    def test_what_cant_be_saved(self):
+        client = self.visitor("a@example.com")
+        self.assertEqual(client.put("/api/data/foodItems/item-milk", json={}).status_code, 403)
+        self.assertEqual(client.delete("/api/data/foodFamilies/fam-milk").status_code, 403)
+        self.assertEqual(client.put("/api/data/food-batches/x", json={}).status_code, 404)
+        self.assertEqual(client.put("/api/data/foodBatches/x", json=[1]).status_code, 400)
+        self.assertEqual(client.put("/api/data/foodBatches/x", json={"a": "x" * 70_000}).status_code, 413)
+
+    def test_nothing_is_open_to_someone_who_is_not_logged_in(self):
+        client = self.visitor()
+        answers = [client.get("/api/data"), client.put("/api/data/foodBatches/x", json={}), client.delete("/api/data/foodBatches/x"), client.post("/api/data/reset", json={})]
+        self.assertEqual([answer.status_code for answer in answers], [401] * 4)
+
+    def test_reset_empties_the_account(self):
+        client = self.visitor("a@example.com")
+        client.put("/api/data/foodBatches/x", json={"batchId": "x"})
+        client.post("/api/data/reset", json={})
+        data = client.get("/api/data").get_json()
+        self.assertNotIn("foodBatches", data)
+        self.assertEqual(len(data["storageLocations"]), 16)
+
+    def test_everyone_sees_the_recipes_and_nobody_changes_them(self):
+        client = self.visitor()
+        recipes = client.get("/api/recipes").get_json()
+        self.assertEqual((len(recipes), recipes[0]["title"]), (9, "Chicken tomato pasta"))
+        self.assertTrue(recipes[0]["ingredients"] and recipes[0]["steps"])
+        self.assertGreater(len(client.get("/api/nutrition").get_json()), 100)
+        self.assertEqual(client.post("/api/recipes", json=recipes[0]).status_code, 405)
+
+    # ---- the database the site already has ----
+
+    def test_data_survives_a_restart(self):
+        self.visitor("a@example.com").put("/api/data/foodBatches/x", json={"batchId": "x"})
+        self.app = self.make_app()
+        client = self.visitor()
+        client.post("/api/login", json={"email": "a@example.com", "password": PASSWORD})
+        self.assertEqual(client.get("/api/data").get_json()["foodBatches"], [{"batchId": "x"}])
+        self.assertEqual(self.rows("SELECT COUNT(*) FROM shared_records WHERE collection = 'recipes'"), [(9,)])
+
+    def test_the_first_backends_database_still_works(self):
+        from werkzeug.security import generate_password_hash
+
+        self.database_path = Path(self.temp_dir.name) / "old.sqlite3"
+        with closing(sqlite3.connect(self.database_path)) as database, database:
+            database.executescript(
+                "CREATE TABLE recipes (id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', ingredients TEXT NOT NULL, steps TEXT NOT NULL, created_at TEXT NOT NULL);"
+                "CREATE TABLE accounts (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE, password_hash TEXT NOT NULL, display_name TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);"
+            )
+            database.execute("INSERT INTO accounts VALUES ('1', 'old@example.com', ?, '', '2026-12-18')", (generate_password_hash(PASSWORD),))
+        self.app = self.make_app()
+        client = self.visitor()
+        self.assertEqual(client.post("/api/login", json={"email": "old@example.com", "password": PASSWORD}).status_code, 200)
+        self.assertEqual(len(client.get("/api/data").get_json()["storageLocations"]), 16, "it gets its empty kitchen")
 
 
 if __name__ == "__main__":

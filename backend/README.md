@@ -1,6 +1,6 @@
-# Flask backend prototype
+# Flask backend
 
-This is a small Flask + SQLite server for local and trusted-LAN school-project testing. It serves the existing PanPan frontend and exposes a minimal API. It does not replace the client-side screen router.
+Serves the PanPan frontend, and keeps accounts and data in SQLite. It uses Flask and Python's own `sqlite3`, nothing else.
 
 ## Run locally
 
@@ -16,17 +16,73 @@ Start the server from the repository root:
 python -m flask --app backend.app run --host 0.0.0.0 --port 5000
 ```
 
-Open `http://127.0.0.1:5000` on the server itself. To test from a phone on the same Wi-Fi, open `http://<server-lan-ip>:5000`. The phone and server must be on the same network, and the network firewall must allow port 5000.
+Open `http://127.0.0.1:5000`, or `http://<server-lan-ip>:5000` from a phone on the same Wi-Fi (the firewall must allow port 5000). This is for testing: `deploy/` runs the real site.
 
-SQLite creates `instance/panpan.sqlite3` on first run. The file is local to the server and ignored by Git.
+Run the tests with `python -m unittest backend.tests.test_app`.
 
-## API skeleton
+## Demo or database
 
-- `GET /api/health` — backend/database status.
-- `GET /api/recipes` — list persisted recipes.
-- `POST /api/recipes` — create a recipe with `name`, `ingredients` (text array), `steps` (text array), and optional `description`.
-- `POST /api/accounts` — create a basic account with `email`, `password` (at least 8 characters), and optional `display_name`. The password is stored as a Werkzeug hash and is never returned.
+`index.html` says which data the app uses, in `<meta name="panpan-data">`. The file says `hardcoded`, so Live Server shows the demo kitchen, with no accounts. Flask serves the same page saying `database`: you log in, and what you change is saved. Explore without an account, on the login screen, opens the demo there too and saves nothing.
 
-The recipe API is demo storage, and account creation is only a storage stub: there is no login, session, authorization, account recovery, or rate limiting. The PanPan UI still uses its existing in-memory `HardcodedDataSource`; wiring its `LocalRepository` to this API needs a separately agreed data-source adapter and data ownership design. Do not put real user data into this prototype or expose the development server to the public internet.
+## The database
 
-This HTTP setup is useful for LAN testing, but browsers generally require HTTPS for PWA installation outside localhost. Add HTTPS and production-grade authentication/serving before public deployment.
+`instance/panpan.sqlite3`, made on the first start and ignored by Git. On the Pi each branch has its own, so an account made on a preview doesn't exist on the main site.
+
+| Table | What it holds |
+|---|---|
+| `accounts` | email and hashed password (scrypt) |
+| `sessions` | who is logged in: a hash of each login cookie, and when it runs out (60 days) |
+| `password_resets` | a hash of each forgotten password link, and when it runs out (30 minutes) |
+| `account_records` | each account's own data: `account_id`, `collection` (`foodBatches`, `shoppingLists`, `receipts`, `recipes` for saved ones ...), `record_id` and the record as JSON |
+| `shared_records` | what everyone sees: the food catalogue, the recipes and the nutrition values |
+
+- Records are JSON, not a column per field, so a new datapoint is still one line in the frontend's schema (CLAUDE.md rule 7). SQLite can look inside: `SELECT json_extract(data, '$.itemId') FROM account_records WHERE collection = 'foodBatches'`.
+- A database from before this version keeps its accounts; its old `recipes` table is left alone and no longer used.
+
+## Seed data
+
+`seed/shared.json` fills `shared_records` on every start. `seed/starter.json` is what a new account gets: an empty kitchen with its shelves, the usual cookware ticked, and the default settings.
+
+Both are written from the frontend's seed files. After changing a food, a recipe, a nutrition value, a place, the cookware or the default settings, run `node tools/export-seeds.mjs` and commit the result. A test fails if you forget. Something taken out of the files stays in the database, because someone's kitchen may still use it.
+
+## API
+
+JSON in and out. Errors are `{ "error": "words to show" }`. A POST must be sent as `application/json`.
+
+| Request | What it does | Log in first? |
+|---|---|---|
+| `GET /api/health` | is the backend up | no |
+| `POST /api/signup` `{ email, password }` | make an account and log in. Passwords have 8 to 200 characters | no |
+| `POST /api/login` `{ email, password }` | log in | no |
+| `POST /api/logout` | log out | no |
+| `POST /api/forgot-password` `{ email }` | email a link for choosing a new password. The answer never says whether there is an account | no |
+| `POST /api/reset-password` `{ token, password }` | save the new password, log in, and log out everywhere else | no |
+| `GET /api/session` | `{ account: { email } }`, or `{ account: null }` | no |
+| `GET /api/recipes`, `GET /api/nutrition` | what everyone shares. Read only | no |
+| `GET /api/data` | the account's collections and the food catalogue, at once | yes |
+| `PUT /api/data/<collection>/<id>` | save one record | yes |
+| `DELETE /api/data/<collection>/<id>` | remove one record | yes |
+| `POST /api/data/reset` | empty the account and start again | yes |
+
+## Email
+
+Sent through [Resend](https://resend.com) with Python's own `smtplib`. The settings are environment variables: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` (the API key) and `MAIL_FROM`. On the Pi, `deploy/setup-email.sh` asks for the key and sets them. Never put the key in Git.
+
+On your own PC nothing is emailed: Forgot password prints its link in the terminal running Flask. Links are emailed only on `panpanapp.co.uk` and its previews (`SITE_DOMAIN` in `app.py`).
+
+## Files
+
+| File | What it does |
+|---|---|
+| `app.py` | puts the app together and serves the frontend |
+| `accounts.py` | signing up, logging in and out, and limits on guessing passwords |
+| `passwords.py` | forgotten passwords |
+| `mail.py` | sends email |
+| `records.py` | the data requests |
+| `database.py` | the tables, the connection and the seeds |
+
+## Limits
+
+- Emails are not checked when you sign up. Someone who mistypes theirs can't reset their password.
+- The app loads your data when it opens. A change made on another phone shows the next time you open it.
+- Limits on wrong passwords are kept in memory: they need the site to stay one process, as `deploy/systemd/panpan-web@.service` runs it.

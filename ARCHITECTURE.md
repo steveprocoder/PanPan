@@ -29,8 +29,8 @@ Read this before creating, moving or renaming any file. It says where every clas
 
   These are the README's proposed areas, not strict ownership. A change to someone else's folder goes through a pull request they review.
 
-- **Hardcoded data now, a database later.** Only `LocalRepository` touches data, through one `DataSource`. Today that is `HardcodedDataSource` (seed files in memory). A database is a new `DataSource`, switched in `core/data/config.js`. Nothing else changes.
-- **Backend prototype.** `backend/app.py` serves the existing frontend and provides a separate Flask JSON API backed by SQLite. This is a runnable integration skeleton; the browser app still uses its existing `HardcodedDataSource` until the team approves and implements a frontend `DataSource` adapter for the API.
+- **Two data sources.** Only `LocalRepository` touches data, through one `DataSource`. Served by the Flask backend, that is `DatabaseDataSource`: each account's own data, in SQLite. Everywhere else (Live Server, the tests, and Explore without an account on the login screen) it is `HardcodedDataSource`: the demo, seed files in memory. `core/data/config.js` says which.
+- **Backend.** `backend/` serves the frontend and a JSON API backed by SQLite: accounts, each account's records, and the foods, recipes and nutrition values everyone shares (section 10).
 - **Mocks behind adapters.** Anything not real yet (OCR engine, AI, video transcription, AR tracking, notifications) sits behind an adapter with a `Mock...` implementation, the same way data does.
 
 ## 2. File structure
@@ -53,7 +53,7 @@ panpan/
 │  ├─ CLAUDE.md                design rules for JavaScript
 │  ├─ panpan.css               tokens, shared styles, components (its header is the CSS contract)
 │  ├─ screens.css              styles one screen alone uses
-│  ├─ assets/panpan-logo.png
+│  ├─ assets/                  panpan-logo.png, the favicon and app icons, app.webmanifest (shared/phone/README.md)
 │  ├─ components/
 │  │  ├─ index.js              exports the PanPan namespace: the only import path for components
 │  │  ├─ PrimaryButton.js  TitlePill.js  BackButton.js  Panel.js  EmojiTile.js
@@ -75,13 +75,16 @@ panpan/
 │  ├─ data/
 │  │  ├─ LocalRepository.js    «M» diagram class: the only code that touches data
 │  │  ├─ DataSource.js         «M» «interface» diagram class: get / list / save / remove, all async
-│  │  ├─ config.js             which DataSource to use: 'hardcoded' today
+│  │  ├─ config.js             which DataSource to use: 'database' when the backend serves the app, else 'hardcoded'
+│  │  ├─ api.js  record-id.js  one request to the backend; a record's id from its schema
 │  │  ├─ seed-helpers.js       inDays(n), newId(prefix)
 │  │  └─ sources/              «M» diagram classes: HardcodedDataSource.js, LocalStorageDataSource.js (not built yet)
+│  │                           helper: DatabaseDataSource.js
 │  └─ util/  dates.js  ids.js
 │
-├─ backend/                    Flask prototype: frontend hosting, JSON API, SQLite and tests
-│  ├─ app.py
+├─ backend/                    Flask: frontend hosting, accounts, JSON API, SQLite and tests
+│  ├─ app.py  accounts.py  records.py  database.py
+│  ├─ seed/                    shared.json, starter.json: written by tools/export-seeds.mjs
 │  ├─ README.md
 │  └─ tests/test_app.py
 ├─ requirements.txt            Python backend dependency
@@ -97,6 +100,8 @@ panpan/
 │  │                 services: FoodCatalogue, UnitConversionService, FoodMatchingService
 │  │                 data: foodFamilies.seed.js, foodItems.seed.js
 │  ├─ user/          models: UserProfile   data: userProfiles.seed.js
+│  │                 helpers for logging in: services/account.js, controllers/sign-in.js, views/sign-in-screen.js
+│  ├─ phone/         helpers for a real phone: services/install.js, views/install-prompt.js, views/turn-upright.js
 │  └─ notifications/ services: NotificationService
 │                    (+ notifier-contract.js, notifier-config.js, MockNotifier.js; MockNotifier is MOCK)
 │                    views: banner.js
@@ -203,7 +208,8 @@ panpan/
    ├─ transition-check.html    two test screens to watch the card shuffle, with a reduced motion switch
    ├─ test-runner.html         runs every test listed in tools/tests.js
    ├─ tests.js                 one line per test file
-   └─ assert.js                tiny assert helpers for tests
+   ├─ assert.js                tiny assert helpers for tests
+   └─ export-seeds.mjs         writes backend/seed/ from the seed files (seed-files.js; seed-files.test.js checks it was run)
 ```
 
 That is 93 diagram classes: 4 in `core/data`, 7 in `shared`, 82 in `features`. Everything else is a helper and says so in its header.
@@ -306,7 +312,8 @@ Nothing else changes. If something else would need to change, the model or view 
 - `DataSource` contract: `get(collection, id)`, `list(collection)`, `save(collection, record)`, `remove(collection, id)`. Every method is `async`.
 - `LocalRepository` keeps the diagram's methods (`loadInventory()`, `saveShoppingList()` ...) and implements them on top of its one `DataSource`: records come out as models (`Model.fromJSON`) and models go in as records (`toJSON`, after `validate()`). The app shares one instance, `repository`, exported from `LocalRepository.js`; `core/app.js` loads its seeds before Home opens.
 - `HardcodedDataSource` holds the seeds in memory and copies records in and out, so nothing outside can change what it stores. Like the prototype, data resets on reload.
-- Later: `LocalStorageDataSource` (data survives reloads; a stub today) or a real database. Either is a file in `core/data/sources/`, a line in `SOURCES` in `LocalRepository.js` and one change in `config.js`.
+- `DatabaseDataSource` (a helper) loads the logged-in account's records once, answers reads from memory, and sends each changed record to the backend before keeping it. A save that fails throws and emits `data:not-saved` (the "Not saved" banner) or `data:logged-out` (back to the login screen).
+- Later: `LocalStorageDataSource` (a stub today). A source is a file in `core/data/sources/`, a line in `SOURCES` in `LocalRepository.js` and its name in `config.js`.
 
 - `LocalRepository` also loads the catalogue and the places: `loadCatalogue()` gives a FoodCatalogue with every family and its items, `loadStorageLocations()` the places in display order, and `saveStorageLocation(location)` keeps a renamed shelf. `loadInventory()` fills the store with its batches (used-up ones too), transactions, cookware and the catalogue. `saveInventory(store)` checks everything before it saves anything, and removes the batches and cookware that left the store.
 
@@ -314,7 +321,7 @@ Nothing else changes. If something else would need to change, the model or view 
 
 Nutrition values come through a seam like the data layer's, inside `features/macros/`. They are sample data, not a mock.
 
-- `NutritionDatabase.lookup(item)` asks the one source named in `services/nutrition-config.js` (`NUTRITION_SOURCE = 'sample'`) and returns a NutritionProfile, or null.
+- `NutritionDatabase.lookup(item)` asks the one source named in `services/nutrition-config.js` (`database` when the backend serves the app, else `sample`) and returns a NutritionProfile, or null.
 - A source follows `services/nutrition-source-contract.js`: `sourceName`, `lookup(item)`, `isAvailable()`. `SampleNutritionSource` reads `data/nutrition-sample.js`, by the item's `profileId`.
 - A real source (CoFID, Open Food Facts) is a new file beside it, one line in `SOURCES` in `NutritionDatabase.js`, and its name in the config.
 - Other features use `NutritionService` from the macros `index.js`. `forFood(item, grams)` gives an incomplete estimate, never a zero, when the food or the amount is unknown.
@@ -323,7 +330,7 @@ Nutrition values come through a seam like the data layer's, inside `features/mac
 
 Recipes come through a seam like the nutrition one, inside `features/recipes/sources/database/`. They are sample data, not a mock.
 
-- `RecipeDatabase` asks the one source named in `services/recipe-config.js` (`RECIPE_SOURCE = 'sample'`) and gives Recipe models with their ingredients and steps.
+- `RecipeDatabase` asks the one source named in `services/recipe-config.js` (`database` when the backend serves the app, else `sample`) and gives Recipe models with their ingredients and steps.
 - A source follows `services/recipe-source-contract.js`: `sourceName`, and async `getAllRecipes()`, `getRecipe(recipeId)` and `isAvailable()`. It gives plain rows that use the app's own food and cookware ids.
 - A real source is a new file beside `SampleRecipeSource.js`, one line in `SOURCES` in `RecipeDatabase.js`, and its name in the config.
 - This is not the plug-in contract (`core/source-contract.js`), which is for where recipes come from: the database, AI or reels.
@@ -428,11 +435,11 @@ Do only the phase you are asked for. Each phase ends with design-check at 0 prob
 | 6 | Macros (My Macros, food macros, meal done, goals) and label scan logging. |
 | 7 | Reel import, AI recipes, AR and headset modes, all as mocks. Then Intro (first-run setup), after the features it sets up. |
 
-## 10. Flask backend prototype
+## 10. Flask backend
 
-- Run instructions and API examples are in `backend/README.md`.
-- Flask serves `/` from the existing `index.html` and serves the frontend asset directories. PanPan's JavaScript router continues to handle screens.
-- `/api/health`, `/api/recipes` and `/api/accounts` are a minimal demonstration API. SQLite lives in the ignored `instance/` directory; Python's built-in `sqlite3` keeps the Raspberry Pi footprint small.
-- This prototype stores demo recipe records and account registrations (passwords are hashed), but it does not yet authenticate requests, associate private data with accounts, or connect the app's `LocalRepository` to the API. Do not expose it to the public internet or use real personal data.
+- Run instructions, the tables and the API are in `backend/README.md`. Logging in is in `shared/user/README.md`.
+- Flask serves `/` from `index.html`, changing its `<meta name="panpan-data">` to `database`, and serves the frontend asset directories. PanPan's JavaScript router continues to handle screens.
+- Records are stored as JSON under their account, collection and id, so a new datapoint needs no backend change. A new collection needs none either.
+- `core/data/` and the recipe and nutrition sources call the API through `core/data/api.js`. Nothing else does, except `shared/user/services/account.js`.
 - `deploy/` publishes `main` at `panpanapp.co.uk` and every other branch that has `backend/app.py` at `<branch>.panpanapp.co.uk`, from a Raspberry Pi through a Cloudflare tunnel (`deploy/README.md`).
-- The Flask development server is for local/LAN testing only. A public deployment and installable PWA still need HTTPS, production serving, authentication/authorization, and the agreed frontend data-source integration.
+- The Flask development server is for local/LAN testing only.

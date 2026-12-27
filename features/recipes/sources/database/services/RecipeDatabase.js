@@ -2,15 +2,16 @@
 import { Recipe } from '../../../core/models/Recipe.js';
 import { RecipeIngredient } from '../../../core/models/RecipeIngredient.js';
 import { RecipeStep } from '../../../core/models/RecipeStep.js';
+import { DatabaseRecipeSource } from './DatabaseRecipeSource.js';
 import { SampleRecipeSource } from './SampleRecipeSource.js';
 import { RECIPE_SOURCE } from './recipe-config.js';
 import { check } from './recipe-source-contract.js';
 
 /** The source for each name recipe-config.js may give. */
-const SOURCES = { sample: SampleRecipeSource };
+const SOURCES = { sample: SampleRecipeSource, database: DatabaseRecipeSource };
 
 /**
- * Gets recipes from the source recipe-config.js names (sample data today), and hands out Recipe models with their ingredients and steps
+ * Gets recipes from the source recipe-config.js names (the backend's database, or sample data), and hands out Recipe models with their ingredients and steps
  * attached. They come from the source, not from LocalRepository, which keeps only saved ones. Every method is async, as a real source is.
  * new RecipeDatabase()          the source in recipe-config.js
  * new RecipeDatabase(source)    another one (tests)

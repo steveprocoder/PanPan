@@ -1,20 +1,24 @@
-"""Helper, not on class diagram · Flask host and mock SQLite API for PanPan."""
+"""Helper, not on class diagram · the Flask app: serves the frontend and puts the API together (accounts.py, passwords.py, records.py)."""
 
 from __future__ import annotations
 
-import json
-import sqlite3
-import uuid
-from datetime import datetime, timezone
 from pathlib import Path
 
-from flask import Flask, current_app, g, jsonify, request, send_from_directory
-from werkzeug.security import generate_password_hash
+from flask import Flask, Response, jsonify, redirect, request, send_from_directory
+from werkzeug.exceptions import HTTPException
 
+from .accounts import accounts, make_limits
+from .database import close_database, get_database, init_database
+from .mail import mail_settings
+from .passwords import passwords
+from .records import records
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 FRONTEND_DIRECTORIES = {"core", "design-system", "features", "shared"}
-FRONTEND_EXTENSIONS = {".css", ".html", ".ico", ".jpg", ".js", ".png", ".svg", ".webp"}
+FRONTEND_EXTENSIONS = {".css", ".html", ".ico", ".jpg", ".js", ".png", ".svg", ".webmanifest", ".webp"}
+# index.html says which data the app uses (core/data/config.js). Served from here, that is the database
+DEMO_MARK = '<meta name="panpan-data" content="hardcoded">'
+DATABASE_MARK = '<meta name="panpan-data" content="database">'
 
 
 def create_app(test_config=None):
@@ -23,18 +27,51 @@ def create_app(test_config=None):
         instance_path=str(PROJECT_ROOT / "instance"),
         instance_relative_config=True,
     )
-    app.config.from_mapping(DATABASE=str(Path(app.instance_path) / "panpan.sqlite3"))
+    app.config.from_mapping(
+        DATABASE=str(Path(app.instance_path) / "panpan.sqlite3"),
+        MAIL=mail_settings(),
+        SITE_DOMAIN="panpanapp.co.uk",  # reset links are emailed only for this domain and its previews
+        MAX_CONTENT_LENGTH=64 * 1024,
+        PASSWORD_METHOD="scrypt",  # slow on purpose, so a stolen database is hard to crack; the tests use a quick one
+    )
     if test_config:
         app.config.update(test_config)
+    app.json.sort_keys = False  # records come back exactly as they were saved
+    app.extensions["panpan-limits"] = make_limits()
 
-    app.teardown_appcontext(_close_database)
-    Path(app.instance_path).mkdir(parents=True, exist_ok=True)
+    app.teardown_appcontext(close_database)
+    Path(app.config["DATABASE"]).parent.mkdir(parents=True, exist_ok=True)
     with app.app_context():
-        _init_database()
+        init_database()
+
+    app.register_blueprint(accounts)
+    app.register_blueprint(passwords)
+    app.register_blueprint(records)
+
+    @app.before_request
+    def guard():
+        # Passwords never travel unencrypted. Cloudflare says how the visitor came; on a LAN there is no such header
+        if '"http"' in request.headers.get("CF-Visitor", ""):
+            return redirect(request.url.replace("http://", "https://", 1), code=308)
+        # A form on another site can't send JSON, so it can't act as someone who is logged in here
+        if request.method == "POST" and not request.is_json:
+            return jsonify(error="Send JSON"), 415
+        return None
+
+    @app.after_request
+    def never_cache_the_api(response):
+        if request.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.errorhandler(HTTPException)
+    def api_errors_are_json(error):
+        return (jsonify(error=error.name), error.code) if request.path.startswith("/api/") else error
 
     @app.get("/")
     def index():
-        return send_from_directory(PROJECT_ROOT, "index.html")
+        page = (PROJECT_ROOT / "index.html").read_text(encoding="utf-8")
+        return Response(page.replace(DEMO_MARK, DATABASE_MARK), mimetype="text/html", headers={"Cache-Control": "no-cache"})
 
     @app.get("/<path:asset_path>")
     def frontend_asset(asset_path):
@@ -52,145 +89,7 @@ def create_app(test_config=None):
         get_database().execute("SELECT 1").fetchone()
         return jsonify(status="ok", database="sqlite")
 
-    @app.get("/api/recipes")
-    def list_recipes():
-        rows = get_database().execute(
-            "SELECT id, name, description, ingredients, steps, created_at "
-            "FROM recipes ORDER BY created_at, id"
-        ).fetchall()
-        return jsonify([_recipe_json(row) for row in rows])
-
-    @app.post("/api/recipes")
-    def create_recipe():
-        body = request.get_json(silent=True) or {}
-        name = body.get("name")
-        ingredients = body.get("ingredients", [])
-        steps = body.get("steps", [])
-        description = body.get("description", "")
-        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 120:
-            return jsonify(error="name is required (maximum 120 characters)"), 400
-        if not isinstance(description, str):
-            return jsonify(error="description must be text"), 400
-        if not _string_list(ingredients) or not _string_list(steps):
-            return jsonify(error="ingredients and steps must be lists of text"), 400
-
-        recipe_id = str(uuid.uuid4())
-        created_at = datetime.now(timezone.utc).isoformat()
-        database = get_database()
-        database.execute(
-            "INSERT INTO recipes (id, name, description, ingredients, steps, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (
-                recipe_id,
-                name.strip(),
-                description.strip(),
-                json.dumps([item.strip() for item in ingredients]),
-                json.dumps([step.strip() for step in steps]),
-                created_at,
-            ),
-        )
-        database.commit()
-        return jsonify(
-            id=recipe_id,
-            name=name.strip(),
-            description=description.strip(),
-            ingredients=[item.strip() for item in ingredients],
-            steps=[step.strip() for step in steps],
-            created_at=created_at,
-        ), 201
-
-    @app.post("/api/accounts")
-    def create_account():
-        body = request.get_json(silent=True) or {}
-        email = body.get("email")
-        password = body.get("password")
-        display_name = body.get("display_name", "")
-        if not isinstance(email, str) or "@" not in email or len(email) > 254:
-            return jsonify(error="a valid email is required"), 400
-        if not isinstance(password, str) or len(password) < 8:
-            return jsonify(error="password must contain at least 8 characters"), 400
-        if not isinstance(display_name, str) or len(display_name) > 80:
-            return jsonify(error="display_name must be text (maximum 80 characters)"), 400
-
-        account_id = str(uuid.uuid4())
-        normalized_email = email.strip().lower()
-        database = get_database()
-        try:
-            database.execute(
-                "INSERT INTO accounts (id, email, password_hash, display_name, created_at) "
-                "VALUES (?, ?, ?, ?, ?)",
-                (
-                    account_id,
-                    normalized_email,
-                    generate_password_hash(password),
-                    display_name.strip(),
-                    datetime.now(timezone.utc).isoformat(),
-                ),
-            )
-            database.commit()
-        except sqlite3.IntegrityError:
-            database.rollback()
-            return jsonify(error="an account with that email already exists"), 409
-
-        return jsonify(id=account_id, email=normalized_email), 201
-
     return app
-
-
-def get_database():
-    if "database" not in g:
-        database = sqlite3.connect(current_app.config["DATABASE"])
-        database.row_factory = sqlite3.Row
-        database.execute("PRAGMA foreign_keys = ON")
-        g.database = database
-    return g.database
-
-
-def _close_database(_error=None):
-    database = g.pop("database", None)
-    if database is not None:
-        database.close()
-
-
-def _init_database():
-    database = get_database()
-    database.executescript(
-        """
-        CREATE TABLE IF NOT EXISTS recipes (
-            id TEXT PRIMARY KEY,
-            name TEXT NOT NULL,
-            description TEXT NOT NULL DEFAULT '',
-            ingredients TEXT NOT NULL,
-            steps TEXT NOT NULL,
-            created_at TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS accounts (
-            id TEXT PRIMARY KEY,
-            email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-            password_hash TEXT NOT NULL,
-            display_name TEXT NOT NULL DEFAULT '',
-            created_at TEXT NOT NULL
-        );
-        """
-    )
-    database.commit()
-
-
-def _recipe_json(row):
-    return {
-        "id": row["id"],
-        "name": row["name"],
-        "description": row["description"],
-        "ingredients": json.loads(row["ingredients"]),
-        "steps": json.loads(row["steps"]),
-        "created_at": row["created_at"],
-    }
-
-
-def _string_list(value):
-    return isinstance(value, list) and all(
-        isinstance(item, str) and item.strip() for item in value
-    )
 
 
 app = create_app()

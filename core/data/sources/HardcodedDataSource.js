@@ -1,5 +1,6 @@
 /* HardcodedDataSource «M» · diagram V3 · feature: core/data · status: built */
 import { DataSource } from '../DataSource.js';
+import { recordId } from '../record-id.js';
 
 /**
  * Diagram: (new in V3)
@@ -77,12 +78,7 @@ export class HardcodedDataSource extends DataSource {
 
   /** The record's id, from the field its model's schema marks type 'id'. */
   #idOf(collection, record) {
-    const schema = this.#collections?.[collection]?.model?.schema ?? {};
-    const field = Object.keys(schema).find((name) => schema[name].type === 'id');
-    if (!field) throw new Error(`Collection '${collection}' has no model with an id field`);
-    const id = record?.[field];
-    if (typeof id !== 'string' || !id) throw new Error(`A ${collection} record needs its ${field} (a string)`);
-    return id;
+    return recordId(this.#collections, collection, record);
   }
 }
 

@@ -1,8 +1,12 @@
-/* Helper, not on class diagram · boots the app: loads the features (their plug-ins are checked as they load), registers their routes, fills the data source from the seed files, then opens Home (index.html?start=<screen> puts that screen on top of it) */
+/* Helper, not on class diagram · boots the app: loads the features (their plug-ins are checked as they load), registers their routes, logs in and loads the account's data (or fills the demo from the seed files), then opens Home (index.html?start=<screen> puts that screen on top of it) */
 import { features } from './feature-registry.js';
-import { on } from './event-bus.js';
+import { emit, on } from './event-bus.js';
 import { router } from './router.js';
+import { DATA_SOURCE, EXPLORING, setExploring } from './data/config.js';
 import { repository } from './data/LocalRepository.js';
+import { signIn } from '../shared/user/controllers/sign-in.js';
+import { mountInstallPrompt } from '../shared/phone/views/install-prompt.js';
+import { mountTurnUpright } from '../shared/phone/views/turn-upright.js';
 import { mountBanner } from '../shared/notifications/views/banner.js';
 
 const phone = document.querySelector('.pp-phone');
@@ -11,14 +15,34 @@ const query = new URLSearchParams(location.search);
 // index.html?device=se shows the iPhone SE size (panpan.css section 9)
 if (query.get('device') === 'se') phone.dataset.device = 'se';
 
+const whenUpright = mountTurnUpright(phone.parentElement); // covers everything while a phone is sideways
 router.mount(phone);
 mountBanner(phone); // notifications slide down over whichever screen is open
 for (const feature of Object.values(features)) router.register(feature.routes);
 
-// The data source starts from the seed files (HardcodedDataSource; a database source would have none to load)
-await repository.source.loadSeeds?.();
+// The link in a "Reset your password" email ends in #reset=<token>. It leaves the address at once, so it isn't kept in the history
+const resetToken = new URLSearchParams(location.hash.slice(1)).get('reset');
+if (EXPLORING && resetToken) {
+  setExploring(false);
+  location.reload();
+  await new Promise(() => {}); // this page is closing
+}
+if (resetToken) history.replaceState(null, '', location.pathname + location.search);
+addEventListener('hashchange', () => { if (location.hash.startsWith('#reset=')) location.reload(); }); // opened while PanPan is already in this tab
+
+if (DATA_SOURCE === 'database') {
+  on('data:logged-out', () => location.reload()); // the login screen comes back
+  on('data:not-saved', () => emit('notification:shown', { kind: 'app', icon: 'kitchen', title: 'Not saved', text: 'Check your connection and try again' }));
+  await signIn(phone, {
+    resetToken,
+    load: () => repository.source.load(),
+    explore: () => { setExploring(true); location.reload(); }, // the demo, with no account
+  });
+} else {
+  await repository.source.loadSeeds?.(); // the demo starts from the seed files
+}
 // A feature that follows other features' events starts listening now that there is data
-for (const feature of Object.values(features)) feature.start?.();
+for (const feature of Object.values(features)) await feature.start?.();
 // Settings > Animations: the router and every motion rule follow data-motion on the phone
 async function setMotion() {
   const profile = await repository.loadUserProfile('user-1');
@@ -28,11 +52,15 @@ async function setMotion() {
 on('settings:changed', ({ key }) => { if (key === 'reducedMotion') setMotion(); });
 await setMotion();
 
+await whenUpright();
 await router.go('home');
 
 // index.html?start=scan-receipt opens that screen on top of Home (the prototype's startScreen), for screens nothing opens yet.
 // The other parameters go to the screen: ?start=scan-label&mode=food
 const start = query.get('start');
 if (start && router.has(start)) {
-  await router.go(start, Object.fromEntries([...query].filter(([name]) => !['start', 'device', 'camera', 'scan', 'notify', 'recipes'].includes(name))));
+  await router.go(start, Object.fromEntries([...query].filter(([name]) => !['start', 'device', 'camera', 'scan', 'notify', 'recipes', 'install'].includes(name))));
 }
+
+// On a phone's browser: suggest adding PanPan to the Home Screen, until that is closed once. ?install=ios or ?install=android shows it anywhere
+mountInstallPrompt(phone, { preview: query.get('install') });
