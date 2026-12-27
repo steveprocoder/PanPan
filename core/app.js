@@ -2,7 +2,7 @@
 import { features } from './feature-registry.js';
 import { emit, on } from './event-bus.js';
 import { router } from './router.js';
-import { DATA_SOURCE } from './data/config.js';
+import { DATA_SOURCE, setExploring } from './data/config.js';
 import { repository } from './data/LocalRepository.js';
 import { signIn } from '../shared/user/controllers/sign-in.js';
 import { mountBanner } from '../shared/notifications/views/banner.js';
@@ -20,7 +20,10 @@ for (const feature of Object.values(features)) router.register(feature.routes);
 if (DATA_SOURCE === 'database') {
   on('data:logged-out', () => location.reload()); // the login screen comes back
   on('data:not-saved', () => emit('notification:shown', { kind: 'app', icon: 'kitchen', title: 'Not saved', text: 'Check your connection and try again' }));
-  await signIn(phone, { load: () => repository.source.load() });
+  await signIn(phone, {
+    load: () => repository.source.load(),
+    explore: () => { setExploring(true); location.reload(); }, // the demo, with no account
+  });
 } else {
   await repository.source.loadSeeds?.(); // the demo starts from the seed files
 }

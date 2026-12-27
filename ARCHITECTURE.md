@@ -29,7 +29,7 @@ Read this before creating, moving or renaming any file. It says where every clas
 
   These are the README's proposed areas, not strict ownership. A change to someone else's folder goes through a pull request they review.
 
-- **Two data sources.** Only `LocalRepository` touches data, through one `DataSource`. Served by the Flask backend, that is `DatabaseDataSource`: each account's own data, in SQLite. Everywhere else (Live Server, the tests) it is `HardcodedDataSource`: the demo, seed files in memory. `core/data/config.js` says which.
+- **Two data sources.** Only `LocalRepository` touches data, through one `DataSource`. Served by the Flask backend, that is `DatabaseDataSource`: each account's own data, in SQLite. Everywhere else (Live Server, the tests, and Explore without an account on the login screen) it is `HardcodedDataSource`: the demo, seed files in memory. `core/data/config.js` says which.
 - **Backend.** `backend/` serves the frontend and a JSON API backed by SQLite: accounts, each account's records, and the foods, recipes and nutrition values everyone shares (section 10).
 - **Mocks behind adapters.** Anything not real yet (OCR engine, AI, video transcription, AR tracking, notifications) sits behind an adapter with a `Mock...` implementation, the same way data does.
 

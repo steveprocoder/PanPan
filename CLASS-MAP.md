@@ -175,7 +175,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `shared/collections.js` | The collections shared/ owns (`userProfiles`, `foodFamilies`, `foodItems`), as `{ model, seed }` | working |
 | `shared/user/data/userProfiles.seed.js` | Seed: the demo user with the prototype's default settings, except the alert period (3 days, as the diagram says) | working |
 | `shared/user/services/account.js` | `account`: who is logged in on the backend; sign up, log in, log out | working |
-| `shared/user/controllers/sign-in.js` | `signIn(phone, { load })`: the login before the app opens | working |
+| `shared/user/controllers/sign-in.js` | `signIn(phone, { load, explore })`: the login before the app opens | working |
 | `shared/user/views/sign-in-screen.js` | The login screen | working |
 | `shared/user/tests/sign-in.test.js` | Tests for logging in and making an account (need a page) | working |
 | `shared/user/tests/UserProfile.test.js` | Tests for UserProfile's operations and their limits | working |
@@ -198,7 +198,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `core/base/tests/Model.test.js` | Sample test for `Model` | working |
 | `core/util/dates.js` | `today`, `toISODate`, `addDays`, `isISODate`, `isISODateTime` | working |
 | `core/util/ids.js` | `newId(prefix)` | working |
-| `core/data/config.js` | Which DataSource to use: `'database'` when the backend serves the app, else `'hardcoded'` | working |
+| `core/data/config.js` | Which DataSource to use: `'database'` when the backend serves the app, else `'hardcoded'`, also when exploring without an account | working |
 | `core/data/api.js` | One request to the backend, and `ApiError` | working |
 | `core/data/record-id.js` | A record's id, from its model's schema | working |
 | `core/data/sources/DatabaseDataSource.js` | The DataSource on the backend's SQLite: the logged-in account's records | working |

@@ -53,7 +53,7 @@ First-run setup, on the class diagram since V4. IntroView shows all five as step
 
 | Screen | File | When |
 |---|---|---|
-| Log in | `shared/user/views/sign-in-screen.js` | before Home, when the backend serves the app and nobody is logged in. **NO VIEW ON DIAGRAM** |
+| Log in | `shared/user/views/sign-in-screen.js` | before Home, when the backend serves the app and nobody is logged in; Explore without an account opens the demo. **NO VIEW ON DIAGRAM** |
 
 ## Diagram views without a screen of their own
 

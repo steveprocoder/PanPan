@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · tests for logging in on a page (they need one): skipped when logged in already, a wrong password says so, making an account, and the server out of reach */
+/* Helper, not on class diagram · tests for logging in on a page (they need one): skipped when logged in already, a wrong password says so, making an account, exploring without one, and the server out of reach */
 import { signIn } from '../controllers/sign-in.js';
 import { Account } from '../services/account.js';
 import { ApiError } from '../../../core/data/api.js';
@@ -14,13 +14,14 @@ async function onLogin(answers, test) {
   const asked = [];
   const account = new Account({ api: async (method, path, body) => { asked.push(path); return answers[path](body); } });
   let loads = 0;
+  let explored = 0;
   let done = false;
-  signIn(phone, { account, load: async () => { loads += 1; } }).then(() => { done = true; });
+  signIn(phone, { account, load: async () => { loads += 1; }, explore: () => { explored += 1; } }).then(() => { done = true; });
   await settle();
   const field = (name) => phone.querySelector(`[name="${name}"]`);
   try {
     await test({
-      phone, asked, account, state: () => [done, loads],
+      phone, asked, account, state: () => [done, loads], explored: () => explored,
       warning: () => { const box = phone.querySelector('[role="alert"]'); return box.hidden ? null : box.textContent; },
       swap: () => phone.querySelector('[type="button"]').click(),
       send: async (email, password) => { field('email').value = email; field('password').value = password; phone.querySelector('[type="submit"]').click(); await settle(); },
@@ -54,6 +55,13 @@ export async function makingAnAccountNeedsALongEnoughPassword() {
     equal(phone.querySelector('[name="password"]').getAttribute('autocomplete'), 'new-password');
     await send('a@b.co', 'long-enough');
     deepEqual([...state(), asked.at(-1)], [true, 1, 'signup']);
+  });
+}
+
+export async function exploringNeedsNoAccount() {
+  await onLogin({ session: () => ({ account: null }) }, ({ phone, asked, state, explored }) => {
+    [...phone.querySelectorAll('button')].find((button) => button.textContent === 'Explore without an account').click();
+    deepEqual([explored(), ...state(), asked], [1, false, 0, ['session']]);
   });
 }
 

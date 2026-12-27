@@ -9,7 +9,7 @@ import { assert, deepEqual, equal } from '../../../tools/assert.js';
 
 const settle = (ms = 60) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
-async function onSettings(test, { name = 'mock', account = null } = {}) {
+async function onSettings(test, { name = 'mock', account = null, logIn = null } = {}) {
   const phone = h('div', { class: 'pp-phone', 'data-motion': 'reduced' });
   document.body.append(phone);
   const source = new HardcodedDataSource({ collections });
@@ -17,7 +17,7 @@ async function onSettings(test, { name = 'mock', account = null } = {}) {
   const repository = new LocalRepository({ source, collections });
   let found;
   const engine = { name, notify: async () => true, pair: () => new Promise((resolve) => { found = resolve; }) };
-  const controller = new SettingsController({ repository, engine, account });
+  const controller = new SettingsController({ repository, engine, account, logIn });
   let restarts = 0;
   const view = new SettingsView(controller, { restart: () => { restarts += 1; } });
   controller.attach(view);
@@ -103,6 +103,19 @@ export async function theAccountCardIsThereWithAnAccountOnly() {
     await settle();
     equal(restarts(), 1);
   }, { account });
+}
+
+export async function exploringOffersToLogIn() {
+  let left = 0;
+  await onSettings(async ({ el, byLabel, restarts }) => {
+    const [card] = el.querySelectorAll('.pp-set-card');
+    equal(card.hidden, false);
+    assert(byLabel('Reset demo'), 'still the demo');
+    const button = card.querySelector('button');
+    equal(button.textContent, 'Log in');
+    button.click();
+    deepEqual([left, restarts()], [1, 1]);
+  }, { logIn: () => { left += 1; } });
 }
 
 export async function resetAsksFirst() {

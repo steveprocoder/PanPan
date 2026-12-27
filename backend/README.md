@@ -22,7 +22,7 @@ Run the tests with `python -m unittest backend.tests.test_app`.
 
 ## Demo or database
 
-`index.html` says which data the app uses, in `<meta name="panpan-data">`. The file says `hardcoded`, so Live Server shows the demo kitchen, with no accounts. Flask serves the same page saying `database`: you log in, and what you change is saved.
+`index.html` says which data the app uses, in `<meta name="panpan-data">`. The file says `hardcoded`, so Live Server shows the demo kitchen, with no accounts. Flask serves the same page saying `database`: you log in, and what you change is saved. Explore without an account, on the login screen, opens the demo there too and saves nothing.
 
 ## The database
 

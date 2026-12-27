@@ -31,6 +31,7 @@ It listens for nothing.
 ## How it works
 
 - **My account** and Log out are there when someone is logged in (`shared/user/README.md`). Reset demo is then **Start again**: it empties the account in the database for good (`source.clear()`).
+- Exploring without an account, that card offers **Log in** instead, and Reset demo stays.
 - Each change loads the profile, changes it through UserProfile, saves it and emits. Changes wait for each other, so quick taps can't overwrite one another.
 - Screens below Settings show a change when they are back on top (`resume()`).
 - **Animations** shows the opposite of `reducedMotion`.

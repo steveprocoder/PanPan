@@ -1,6 +1,6 @@
 /* SettingsController «C» · diagram V3 · feature: settings · status: stub */
 import { Controller } from '../../../core/base/Controller.js';
-import { DATA_SOURCE } from '../../../core/data/config.js';
+import { DATA_SOURCE, EXPLORING, setExploring } from '../../../core/data/config.js';
 import { repository } from '../../../core/data/LocalRepository.js';
 import { emit } from '../../../core/event-bus.js';
 import { makeNotifier } from '../../../shared/notifications/services/notifier-config.js';
@@ -30,23 +30,26 @@ function inTurn(change) {
  * Built: everything but pairHeadset, so the status stays stub until Phase 7.
  *
  * The second argument of the view's showSettings and the third of showPairingStatus are not on V4 (a change for the team to agree):
- *   showSettings(profile, { mock, account })      mock: the notification engine is the mock (the Mock badge)
+ *   showSettings(profile, { mock, account, logIn })  mock: the notification engine is the mock (the Mock badge)
  *                                                 account: { email, logOut }, who is logged in; null in the demo, which has no accounts
+ *                                                 logIn: leaves the demo for the login screen; null unless exploring without an account
  *   showPairingStatus('watch', paired, face)      face: { icon, name, when }, what the paired watch shows
  *
  * new SettingsController()                          the app's repository and notification engine
- * new SettingsController({ repository, engine, account })    others (tests)
+ * new SettingsController({ repository, engine, account, logIn })    others (tests)
  */
 export class SettingsController extends Controller {
   #repository;
   #engine;
   #account;
+  #logIn;
 
-  constructor({ repository: repo = repository, engine = makeNotifier(), account = DATA_SOURCE === 'database' ? appAccount : null } = {}) {
+  constructor({ repository: repo = repository, engine = makeNotifier(), account = DATA_SOURCE === 'database' ? appAccount : null, logIn = EXPLORING ? () => setExploring(false) : null } = {}) {
     super();
     this.#repository = repo;
     this.#engine = engine;
     this.#account = account;
+    this.#logIn = logIn;
   }
 
   async enter() {
@@ -63,6 +66,7 @@ export class SettingsController extends Controller {
     this.view?.showSettings?.(profile, {
       mock: this.#engine.name === 'mock',
       account: this.#account && { email: this.#account.email, logOut: () => this.#account.logOut() },
+      logIn: this.#logIn,
     });
     this.view?.showAlertDaysPicker?.(profile.expiryAlertDays);
     await this.#showWatch(profile);

@@ -1,9 +1,9 @@
-/* Helper, not on class diagram · signIn(phone, { load }): resolves when someone is logged in and their data is loaded, showing the login screen if it is needed. core/app.js calls it before any screen opens */
+/* Helper, not on class diagram · signIn(phone, { load, explore }): resolves when someone is logged in and their data is loaded, showing the login screen if it is needed. core/app.js calls it before any screen opens */
 import { account as appAccount } from '../services/account.js';
 import { SignInScreen } from '../views/sign-in-screen.js';
 
-/** load() gets the account's data. account is given by tests only */
-export async function signIn(phone, { load, account = appAccount }) {
+/** load() gets the account's data. explore() opens the demo instead, without an account. account is given by tests only */
+export async function signIn(phone, { load, explore, account = appAccount }) {
   let problem = null;
   try {
     if (await account.current()) {
@@ -16,6 +16,7 @@ export async function signIn(phone, { load, account = appAccount }) {
   await new Promise((resolve) => {
     const screen = SignInScreen({
       problem,
+      onExplore: explore,
       /** Resolves with what went wrong, or null */
       onSubmit: async ({ isNew, email, password }) => {
         try {

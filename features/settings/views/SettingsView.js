@@ -16,7 +16,7 @@ const MAX_DAYS = 7;
  *   ───> SettingsController (association) changes settings
  *
  * Settings, in the prototype's order: animations, food cards and the undo pop-up; macro tracking; use-soon alerts with their period and the
- * watch; what's mocked; Reset demo. With an account: who is logged in and Log out come first, and Reset demo is Start again. The screen is built once, and the show methods only change what it says, so a switch slides and keeps
+ * watch; what's mocked; Reset demo. With an account: who is logged in and Log out come first, and Reset demo is Start again. Exploring without an account: Log in comes first. The screen is built once, and the show methods only change what it says, so a switch slides and keeps
  * its focus. The extra arguments of showSettings and showPairingStatus are not on V4 (see SettingsController).
  *
  * new SettingsView(controller)                 Reset demo opens the app again, without the address's parameters
@@ -41,6 +41,8 @@ export class SettingsView extends View {
   #account = null;
   #accountCard = null;
   #email = null;
+  #accountButton = null;
+  #logIn = null;
 
   constructor(controller, { restart = () => location.assign(location.pathname) } = {}) {
     super(controller);
@@ -61,9 +63,10 @@ export class SettingsView extends View {
     this.#resetCard = this.#card(this.#row('Reset demo', 'Put the kitchen, lists and receipts back to the start', this.#resetButton));
 
     this.#email = h('div', { class: 'caption pp-muted pp-ellipsis' });
+    this.#accountButton = h('button', { type: 'button', class: 'pp-pill-button', onClick: () => (this.#account ? this.#logOut() : this.#leaveDemo()) });
     this.#accountCard = this.#card(h('div', { class: 'pp-set-row' },
       h('div', { class: 'pp-set-text' }, h('div', { class: 'body pp-set-name' }, 'My account'), this.#email),
-      h('button', { type: 'button', class: 'pp-pill-button', onClick: () => this.#logOut() }, 'Log out')));
+      this.#accountButton));
     this.#accountCard.hidden = true;
 
     this.el = h('div', { class: 'pp-screen', 'data-screen-label': 'Settings' },
@@ -91,12 +94,12 @@ export class SettingsView extends View {
   }
 
   /** +showSettings(UserProfile profile) void · every switch as it is saved. Animations shows the opposite of reducedMotion */
-  showSettings(profile, { mock = false, account = null } = {}) {
+  showSettings(profile, { mock = false, account = null, logIn = null } = {}) {
     if (!this.el) return; // closed while the profile was loading
     for (const [key, button] of Object.entries(this.#switches)) button.setAttribute('aria-checked', String(key === 'reducedMotion' ? !profile[key] : profile[key]));
     this.#alertsOn.hidden = !profile.notificationsEnabled;
     this.#pairMock.hidden = !mock;
-    this.#showAccount(account);
+    this.#showAccount(account, logIn);
   }
 
   /** +showAlertDaysPicker(int days) void · "Alert me 3 days", from 1 to 7 */
@@ -141,15 +144,26 @@ export class SettingsView extends View {
     this.#restart();
   }
 
-  #showAccount(account) {
+  #showAccount(account, logIn) {
     this.#account = account;
-    this.#accountCard.hidden = !account;
-    if (!account) return;
+    this.#logIn = logIn;
+    this.#accountCard.hidden = !account && !logIn;
+    this.#accountButton.textContent = account ? 'Log out' : 'Log in';
+    if (!account) {
+      this.#email.textContent = 'Just exploring: changes aren’t kept';
+      return;
+    }
     this.#email.textContent = account.email;
     const [name, caption] = this.#resetCard.querySelector('.pp-set-text').children;
     name.textContent = 'Start again';
     caption.textContent = 'Empty your kitchen, lists and receipts for good';
     this.#resetButton.setAttribute('aria-label', 'Start again');
+  }
+
+  /** Exploring without an account: open the app again at the login screen */
+  #leaveDemo() {
+    this.#logIn();
+    this.#restart();
   }
 
   async #logOut() {
