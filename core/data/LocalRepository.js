@@ -1,10 +1,11 @@
 /* LocalRepository «M» · diagram V4 · feature: core/data · status: stub */
 import { DATA_SOURCE } from './config.js';
+import { DatabaseDataSource } from './sources/DatabaseDataSource.js';
 import { HardcodedDataSource } from './sources/HardcodedDataSource.js';
 import { FoodCatalogue } from '../../shared/catalogue/services/FoodCatalogue.js';
 
 /** The DataSource for each name config.js may give. */
-const SOURCES = { hardcoded: HardcodedDataSource };
+const SOURCES = { hardcoded: HardcodedDataSource, database: DatabaseDataSource };
 
 /**
  * Diagram: (changed in V3 and V4)
@@ -248,5 +249,5 @@ export class LocalRepository {
   }
 }
 
-/** The app's one repository, on the DataSource config.js names. app.js loads its seeds before Home opens. */
+/** The app's one repository, on the DataSource config.js names. app.js fills it before Home opens. */
 export const repository = new LocalRepository();
