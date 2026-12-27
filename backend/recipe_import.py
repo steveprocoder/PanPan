@@ -115,7 +115,7 @@ def recipe():
     with _room():
         def write(*more):
             words = [*recipe_draft.write_parts(caption, said, items, families), *more]
-            return recipe_draft.checked_recipe(_ask(settings, recipe_draft.WRITE, words, recipe_draft.WRITE_SCHEMA, "medium"), items, from_video=bool(said))
+            return recipe_draft.checked_recipe(_ask(settings, recipe_draft.WRITE, words, recipe_draft.WRITE_SCHEMA, "medium"), items, families, from_video=bool(said))
 
         found = write()
         # Now and then the AI skips half of it. A caption may really be half a recipe: then the app goes on to the video

@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 
 COOKWARE = {  # the ids of cookwareItems in the frontend's seed files
     "cw-oven": "oven", "cw-hob": "hob", "cw-microwave": "microwave", "cw-air-fryer": "air fryer", "cw-toaster": "toaster", "cw-kettle": "kettle",
     "cw-blender": "blender", "cw-slow-cooker": "slow cooker", "cw-rice-cooker": "rice cooker", "cw-frying-pan": "frying pan", "cw-saucepan": "saucepan",
     "cw-baking-tray": "baking tray",
 }
-MAX_TITLE, MAX_FOOD, MAX_STEP = 40, 60, 500  # as on Check recipe
+MAX_TITLE, MAX_FOOD, MAX_WRITTEN, MAX_STEP = 40, 45, 20, 500  # as on Check recipe
 MAX_FOODS, MAX_STEPS, MAX_SERVINGS, MAX_MINUTES = 40, 30, 12, 600
 MAX_AMOUNT = {"g": 10_000, "ml": 10_000, "unit": 50}
 MAX_TIMER = 24 * 60 * 60
 MAX_EVIDENCE, MAX_WORDS = 200, 300
+MAX_PREP, PREP_STEP = 200, 160  # characters: of one food's cutting and peeling, and how long a step made of them gets
 
 WATCH = (
     "You write down what a cooking video says and shows. Write every sentence about the food, the amounts, the times and the method: kind 'speech' for what is "
@@ -43,7 +45,9 @@ Go through the words from start to end. Every food that goes in the dish becomes
 - prepMinutes, cookMinutes: null when it isn't said. When there is only one time, put it in cookMinutes.
 - cookware: only what the method needs.
 - foods: each food once, in the recipe's order.
-  - text: the food in a few words, with its amount when there is one: "2 tbsp soy sauce", "1 litre vegetable stock", "passata".
+  - name: only the food's name, as on a shopping list: "carrots", "double cream", "banana shallots", "vegetable stock". No amount, no size, no brand, nothing in brackets, and never how it is cut or cooked.
+  - written: the amount as the recipe gives it, in g, ml, spoons or a count: "350 g", "2 tbsp", "4", "a handful". Only one of "350g/12oz". Empty when there is none.
+  - prep: what has to be done to it before cooking, as a full instruction: "Peel the carrots and slice them into thin batons." null when the method already says it, or nothing has to be done.
   - itemId: the id from the FOODS list when the food is that one or a kind of it: olive oil is oil, white onion is brown onion, frozen spinach is spinach, plain "pasta" is penne. null when the list doesn't have it. Something different that only shares a word is not a match: coconut milk is not milk, a stock cube is not water, passata is not a tomato.
   - amount and unit: for the whole recipe. Foods marked g or ml: always in that unit; work out spoons and cups with that food's usual weight. Foods marked unit: unit when the recipe counts whole ones (2 eggs, 1 tin), else g (2 cloves of garlic is 10 g, 1 tbsp of oil is 14 g).
   - amount is null when the words don't say how much ("some oil", "salt to taste"). For a range use the lower number.
@@ -65,8 +69,8 @@ WRITE_SCHEMA = {
         "title": _maybe("string"), "serves": _maybe("integer"), "prepMinutes": _maybe("integer"), "cookMinutes": _maybe("integer"),
         "cookware": {"type": "array", "items": {"type": "string", "enum": list(COOKWARE)}},
         "foods": {"type": "array", "items": {
-            "type": "object", "required": ["text", "itemId", "amount", "unit", "optional"],
-            "properties": {"text": {"type": "string"}, "itemId": _maybe("string"), "amount": _maybe("number"), "unit": {"type": "string", "enum": ["g", "ml", "unit"]}, "optional": {"type": "boolean"}},
+            "type": "object", "required": ["name", "written", "prep", "itemId", "amount", "unit", "optional"],
+            "properties": {"name": {"type": "string"}, "written": {"type": "string"}, "prep": _maybe("string"), "itemId": _maybe("string"), "amount": _maybe("number"), "unit": {"type": "string", "enum": ["g", "ml", "unit"]}, "optional": {"type": "boolean"}},
         }},
         "steps": {"type": "array", "items": {
             "type": "object", "required": ["text", "uses", "timerSeconds", "videoSeconds"],
@@ -103,23 +107,29 @@ def checked_evidence(parts, max_text):
     return evidence
 
 
-def checked_recipe(answer, items, from_video=False):
+def checked_recipe(answer, items, families, from_video=False):
     """The recipe in the frontend's words, or None when there is none. Unknown stays None: the person is asked about it."""
-    known = {item["itemId"]: item for item in items}
+    known, names = {item["itemId"]: item for item in items}, _names(items, families)
+    preps = []  # (what to do, the food's place)
     foods, places = [], {}  # places: which of foods each of the answer's became
     for position, food in enumerate(_dicts(answer.get("foods"))):
-        text = _text(food.get("text"), MAX_FOOD)
-        item = known.get(food.get("itemId")) if isinstance(food.get("itemId"), str) else None
-        if not text:
+        name, written = _text(food.get("name"), MAX_FOOD), _text(food.get("written"), MAX_WRITTEN)
+        if not name:
             continue
-        amount, unit = _amount(food, text, item)
+        # The name decides, as the AI now and then forgets that a food is in the list
+        item = _named(name, names) or (known.get(food["itemId"]) if isinstance(food.get("itemId"), str) else None)
+        amount, unit = _amount(food, written, item)
         twin = next((i for i, other in enumerate(foods) if item and other["itemId"] == item["itemId"]), None)
         if twin is not None:  # the app has each food once: its amounts together
             _add(foods[twin], amount, unit, item)
             places[position] = twin
+            foods[twin]["optional"] = foods[twin]["optional"] and food.get("optional") is True
         elif len(foods) < MAX_FOODS:
             places[position] = len(foods)
-            foods.append({"displayText": text, "itemId": item and item["itemId"], "familyId": item and item["familyId"], "quantity": amount, "unit": unit, "optional": food.get("optional") is True})
+            foods.append({"displayText": name if item else f"{written} {name}".strip(), "itemId": item and item["itemId"], "familyId": item and item["familyId"], "quantity": amount, "unit": unit, "optional": food.get("optional") is True})
+        prep = _text(food.get("prep"), MAX_PREP)
+        if prep and position in places:
+            preps.append((prep if prep.endswith((".", "!")) else prep + ".", places[position]))
     for food in foods:
         size = known[food["itemId"]]["gramsPerUnit"] if food["unit"] == "unit" else 1
         food["grams"] = None if food["quantity"] is None else round(food["quantity"] * size, 2)
@@ -132,6 +142,8 @@ def checked_recipe(answer, items, from_video=False):
                 "instruction": text, "uses": sorted({places[use] for use in uses if type(use) is int and use in places}),
                 "timerSeconds": _whole(step.get("timerSeconds"), 1, MAX_TIMER), "videoTimestampSeconds": _whole(step.get("videoSeconds"), 0, MAX_TIMER) if from_video else None,
             })
+    if steps:  # without a method it stays half a recipe, so the app still watches the video
+        steps = [*_prep_steps(preps), *steps][:MAX_STEPS]
     if not foods and not steps:
         return None
     cookware = answer.get("cookware") if isinstance(answer.get("cookware"), list) else []
@@ -146,23 +158,88 @@ STATED = re.compile(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(kg|g|ml|l|litres?|gr
 SAYS_HOW_MUCH = re.compile(r"[\d¼½¾⅓⅔⅛]|\b(an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|half|quarter|dozen|couple|few)\b", re.IGNORECASE)
 
 
-def _amount(food, text, item):
-    """(amount, unit), or (None, None) when it isn't known. A weight written at the start of the text counts before the AI's sum."""
-    if not item or not SAYS_HOW_MUCH.search(text):
+def _prep_steps(preps):
+    """The cutting and peeling as steps before the method, a few foods in each."""
+    steps = []
+    for prep, place in preps:
+        if not steps or len(steps[-1]["instruction"]) + len(prep) >= PREP_STEP:
+            steps.append({"instruction": prep, "uses": [], "timerSeconds": None, "videoTimestampSeconds": None})
+        else:
+            steps[-1]["instruction"] += " " + prep
+        steps[-1]["uses"] = sorted({*steps[-1]["uses"], place})
+    return steps
+
+
+# Words that say what state a food is in, not which food it is. Dropped only when the whole name isn't found
+STATE = set("a an of the fresh freshly dried frozen large medium small big ripe raw cooked whole boneless skinless skin-on free-range organic unsalted salted ground chopped sliced diced grated "
+            "crushed minced finely roughly thinly peeled good quality good-quality leftover baby thick thin hot cold warm extra optional tinned canned tin tins can cans jar bunch sprig sprigs leaf leaves semi-skimmed skimmed full-fat".split())
+# Items whose own name says nothing without their family's: "red" is an onion, a pepper or a wine
+VAGUE = set("red green yellow brown spring white new baking mashing salad cherry tinned button breast diced mince chops thighs steak portion vegetable chicken beef fish".split())
+
+
+def _names(items, families):
+    """Every way of saying a food PanPan has: { "red onion": item }. The first food with a name keeps it."""
+    names, sizes = {}, {}
+    for item in items:
+        sizes[item["familyId"]] = sizes.get(item["familyId"], 0) + 1
+
+    def add(text, item):
+        names.setdefault(_key(text), item)
+
+    items = [item for item in items if item["itemName"] != "portion"]  # tubs of meal prep
+    for item in items:
+        for alias in item.get("aliases") or []:
+            add(alias, item)
+    for item in items:
+        family, own = families.get(item["familyId"], ""), item["itemName"]
+        add(family, item)
+        add(f"{own} {family}", item)
+        add(f"{family} {own}", item)
+        if sizes[item["familyId"]] == 1 or own not in VAGUE:
+            add(own, item)
+    names.pop("", None)
+    return names
+
+
+def _named(name, names):
+    found = names.get(_key(name))
+    if found:
+        return found
+    name = re.sub(r"\(.*?\)|,.*", " ", name)
+    return names.get(_key(name)) or names.get(_key(" ".join(word for word in name.lower().split() if word not in STATE)))
+
+
+def _key(text):
+    """Lower case, no accents or hyphens, and each word without its plural, so "Tomatoes" is "tomato"."""
+    plain = unicodedata.normalize("NFD", text.lower()).encode("ascii", "ignore").decode()
+    return " ".join(_one(word) for word in re.findall(r"[a-z]+", plain))
+
+
+def _one(word):
+    if word.endswith("ies") and len(word) > 4:
+        return word[:-3] + "y"
+    if word.endswith("oes"):
+        return word[:-2]
+    return word[:-1] if word.endswith("s") and not word.endswith("ss") and len(word) > 3 else word
+
+
+def _amount(food, written, item):
+    """(amount, unit), or (None, None) when it isn't known. A weight in the recipe's own words counts before the AI's sum."""
+    if not item or not SAYS_HOW_MUCH.search(written):
         return None, None
     amount, unit = food.get("amount"), food.get("unit")
-    written = STATED.match(text)
-    if written:
-        size = written[2].lower()
-        amount = float(written[1].replace(",", "")) * (1000 if size == "kg" or size.startswith("l") else 1)
-        unit = "ml" if item["measure"] == "ml" else "g"
+    stated = STATED.match(written)
+    if stated:
+        size = stated[2].lower()
+        amount = float(stated[1].replace(",", "")) * (1000 if size == "kg" or size.startswith("l") else 1)
+        unit = "ml" if size[-1] == "l" or size.startswith("litre") else "g"
     if type(amount) not in (int, float) or unit not in MAX_AMOUNT or not 0 < amount <= MAX_AMOUNT[unit]:
         return None, None
     if unit == "unit" and item["measure"] != "unit":  # "2" of something weighed: 2 what?
         return None, None
     if item["measure"] != "unit":
         unit = item["measure"]
-    return round(amount, 2), "g" if unit == "ml" and item["measure"] == "unit" else unit
+    return round(amount, 2), unit
 
 
 def _add(food, amount, unit, item):

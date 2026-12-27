@@ -190,8 +190,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `shared/notifications/views/banner.js` | `mountBanner(phone)`: the notification banner over any screen | working |
 | `shared/notifications/tests/notifications.test.js` | Tests for the engine contract, the switch, the mock and NotificationService | working |
 | `shared/notifications/tests/banner.test.js` | Tests for the banner (need a page) | working |
-| `shared/catalogue/data/foodFamilies.seed.js` | Seed: 82 food families, from the prototype's FAM, one-item families and icon families | working |
-| `shared/catalogue/data/foodItems.seed.js` | Seed: their 104 items | working |
+| `shared/catalogue/data/foodFamilies.seed.js` | Seed: 137 food families: 82 from the prototype, and 55 that recipes often ask for | working |
+| `shared/catalogue/data/foodItems.seed.js` | Seed: their 174 items | working |
 | `shared/catalogue/tests/catalogue.test.js` | Tests for the catalogue, conversions and search, and that every seeded food hangs together | working |
 | `core/router.js` | Screen stack: async `go(name, params)`, `back()` and `backTo(name)`, with the card shuffle; ignores taps during a change. `backWhenIdle()` goes back once the change has ended. A route may set `params` and `keepBelow`; after going back it calls the controller's `resume()` | working |
 | `core/tests/router.test.js` | Tests for the router | working |

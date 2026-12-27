@@ -41,7 +41,8 @@ ReelImport, VideoEvidence, TranscriptionService «M» · ReelImportController «
 3. Only when that has no ingredients or no steps, and there is a video: `transcribeAudio` and `extractOnScreenText` give what it says and shows, and step 2 runs again with both.
 
 - **Never guessed.** An amount the recipe doesn't give stays "?". `validateRecipe` lists what else it doesn't say, and the screen shows it.
-- **Foods** are matched to the catalogue. What isn't in it stays as words ("1 tsp vanilla"), as when typed in.
+- **Foods** are matched to the catalogue. What isn't in it stays as words ("1 sheet filo pastry"), as when typed in.
+- **Cutting and peeling** isn't in the ingredients: the backend puts it in the first steps of the method.
 - **When it can't be read** the reason is shown, and the person types it in or taps "Read it for me" to try again. That button also shows on a link kept another day, as long as nothing is filled in.
 - **In the demo,** or when the backend has no key, it isn't read: the person types it in.
 

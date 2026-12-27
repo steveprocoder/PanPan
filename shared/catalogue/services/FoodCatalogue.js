@@ -13,6 +13,7 @@ const MEAL_PREP = 'Meal prep';
  * search(text) is the prototype's suggestFoods(): it forgives typos (Levenshtein distance) and plurals.
  * What it searches, as the prototype's searchIndex(): every family's name, its icon name when that differs
  * (beef is found as "steak"), and the name of each item in a family with more than one ("penne", "breast").
+ * and the other names (aliases) of every item ("double cream", not in the prototype).
  * A one-item family is found by its family name only. A family hit gives the family's first item.
  * Meal prep tubs are never found: they come from cooking, not from a shop.
  */
@@ -78,6 +79,7 @@ export class FoodCatalogue {
       const key = String(family.familyId).replace(/^fam-/, '').replace(/-/g, ' ');
       if (family.iconName && family.iconName !== key) out.push({ item: items[0], text: family.iconName });
       if (items.length > 1) for (const item of items) out.push({ item, text: String(item.itemName).toLowerCase() });
+      for (const item of items) for (const alias of item.aliases ?? []) out.push({ item, text: alias.toLowerCase() });
     }
     return out;
   }

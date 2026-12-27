@@ -25,8 +25,8 @@ export function problemWith(draft, name) {
 const stepOf = (item, measure) => (measure !== item.measure ? 5 : measure === 'unit' ? 0.5 : item.usualPackSize >= 500 ? 50 : 25);
 const firstOf = (item) => (item.measure === 'unit' ? 1 : 100);
 
-/** What its amount is in: the food's own measure, or grams for counted food a recipe weighs (14 g of oil) */
-const measureOf = ({ item, sourceUnit }) => (item?.measure === 'unit' && sourceUnit === 'g' ? 'g' : item?.measure);
+/** What its amount is in: the food's own measure, or g or ml for counted food a recipe weighs (14 g of oil) */
+const measureOf = ({ item, sourceUnit }) => (item?.measure === 'unit' && ['g', 'ml'].includes(sourceUnit) ? sourceUnit : item?.measure);
 
 /**
  * Puts what was read from its link (AIRecipeService.extractRecipeDraft) in a draft that has no ingredients and steps yet. What wasn't
