@@ -7,6 +7,7 @@
 | File | What it is |
 |---|---|
 | `services/install.js` | which phone this is, the browser's install offer, and remembering that the pop-up was closed (`localStorage`) |
+| `services/share.js` | what another app shared to PanPan, and the link of the iPhone shortcut |
 | `views/install-prompt.js` | `mountInstallPrompt(phone)`: the pop-up at the bottom |
 | `views/turn-upright.js` | `mountTurnUpright(shell)`: "Turn your phone upright" |
 | `tests/phone.test.js` | tests |
@@ -20,6 +21,21 @@ The name, icons and colours of the installed app are in `design-system/assets/ap
 - **To look at it on a computer:** `index.html?install=ios` or `?install=android`.
 - **Sideways:** the manifest keeps the installed app upright on Android. An iPhone, or any browser tab, can't be locked, so a phone held sideways shows "Turn your phone upright" and goes back to the same screen afterwards. The rule is in `panpan.css` section 9.
 - PanPan has no service worker: it needs a connection to open.
+
+## Sharing to PanPan from TikTok, a browser ...
+
+Both ways open PanPan at `/?share-url=...&share-text=...&share-title=...`. `core/app.js` takes that out of the address, waits for the login and opens Check recipe with the link (`features/recipes/sources/reel-import/`). Without either, the link can be pasted on Saved.
+
+**Android:** PanPan is in the Share menu once it is installed from Chrome (`share_target` in `app.webmanifest`). It needs https, so it can't be tried over the LAN. An app installed before this was added gets it when Chrome updates it, within a day or so, or straight away if it is installed again.
+
+**iPhone:** Apple doesn't let web apps into the Share menu, so it takes a shortcut. Make it once, in the Shortcuts app:
+
+1. New shortcut, named "PanPan". In its details (ⓘ), turn on **Show in Share Sheet**. At the top, let it receive **URLs** and **Text** only.
+2. Add **URL Encode**, with **Shortcut Input**.
+3. Add **Open URLs** with `https://panpanapp.co.uk/?share-text=` followed by the **URL Encoded Text**.
+4. Share the shortcut with **Copy iCloud Link**, and put that link in `IPHONE_SHORTCUT` in `services/share.js`. iPhones then get an "Add PanPan to your Share menu" button on Saved, under Add a recipe (Video or post, or Website). It is set now; a changed shortcut gets a new link.
+
+The shortcut opens Safari, not the PanPan on the Home Screen. Those two keep their logins apart, so you log in once in Safari; the recipe is in the same account.
 
 ## Icons
 

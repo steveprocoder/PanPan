@@ -1,7 +1,5 @@
 /* RecipeDatabase «M» · diagram V2 · feature: recipes/database · status: built */
-import { Recipe } from '../../../core/models/Recipe.js';
-import { RecipeIngredient } from '../../../core/models/RecipeIngredient.js';
-import { RecipeStep } from '../../../core/models/RecipeStep.js';
+import { recipeFromRow } from '../../../core/services/recipe-rows.js';
 import { DatabaseRecipeSource } from './DatabaseRecipeSource.js';
 import { SampleRecipeSource } from './SampleRecipeSource.js';
 import { RECIPE_SOURCE } from './recipe-config.js';
@@ -32,24 +30,17 @@ export class RecipeDatabase {
   async getRecipe(recipeId) {
     if (!await this.isAvailable()) return null;
     const row = await this.#source.getRecipe(recipeId);
-    return row ? toRecipe(row) : null;
+    return row ? recipeFromRow(row) : null;
   }
 
   /** +getAllRecipes() List<Recipe> · in the source's order; [] when it can't be reached */
   async getAllRecipes() {
     if (!await this.isAvailable()) return [];
-    return (await this.#source.getAllRecipes()).map(toRecipe);
+    return (await this.#source.getAllRecipes()).map(recipeFromRow);
   }
 
   /** +isAvailable() bool */
   async isAvailable() {
     return this.#source.isAvailable();
   }
-}
-
-function toRecipe({ ingredients, steps, ...fields }) {
-  const recipe = new Recipe(fields);
-  recipe.ingredients = ingredients.map((row) => new RecipeIngredient(row));
-  recipe.steps = steps.map((row) => new RecipeStep(row));
-  return recipe;
 }

@@ -35,7 +35,7 @@ Emits none. While it is on top it refreshes on `inventory:changed`, `shopping:ch
 
 ## Mocks
 
-The "From TikTok" shortcut is a mock share ("Shared from TikTok" in the prototype's `MOCKS`), built with reel import in Phase 7.
+The prototype's "From TikTok" shortcut, a mock share, isn't built: sharing is real now (`shared/phone/README.md`).
 
 ## How to add a datapoint
 

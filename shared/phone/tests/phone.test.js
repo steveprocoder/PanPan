@@ -1,5 +1,6 @@
 /* Helper, not on class diagram · tests for the install pop-up and turning the phone (they need a page): who sees it, closing it for good, Android's own offer, and nothing in the way on a computer */
 import { phoneKind } from '../services/install.js';
+import { SHARE_PARAMS, sharedFrom } from '../services/share.js';
 import { mountInstallPrompt } from '../views/install-prompt.js';
 import { mountTurnUpright } from '../views/turn-upright.js';
 import { h } from '../../../core/dom.js';
@@ -63,4 +64,13 @@ export async function aComputerIsNeverAskedToTurn() {
   } finally {
     shell.remove();
   }
+}
+
+export async function whatAnotherAppSharesIsReadFromTheAddress() {
+  const from = (address) => sharedFrom(new URLSearchParams(address));
+  equal(from('start=kitchen'), null);
+  equal(from('share-text=&share-title='), null);
+  deepEqual(from('share-title=Pie&share-text=Look+https%3A%2F%2Fa.com%2Fpie'), { text: 'Look https://a.com/pie Pie', title: 'Pie' });
+  const manifest = await (await fetch(new URL('../../../design-system/assets/app.webmanifest', import.meta.url))).json();
+  deepEqual(Object.values(manifest.share_target.params).sort(), [...SHARE_PARAMS].sort(), 'the manifest and the app use the same names');
 }

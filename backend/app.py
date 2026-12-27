@@ -1,4 +1,4 @@
-"""Helper, not on class diagram · the Flask app: serves the frontend and puts the API together (accounts.py, passwords.py, records.py)."""
+"""Helper, not on class diagram · the Flask app: serves the frontend and puts the API together (accounts.py, passwords.py, records.py, public_recipes.py)."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from .accounts import accounts, make_limits
 from .database import close_database, get_database, init_database
 from .mail import mail_settings
 from .passwords import passwords
+from .public_recipes import public_recipes
 from .records import records
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -47,6 +48,7 @@ def create_app(test_config=None):
     app.register_blueprint(accounts)
     app.register_blueprint(passwords)
     app.register_blueprint(records)
+    app.register_blueprint(public_recipes)
 
     @app.before_request
     def guard():

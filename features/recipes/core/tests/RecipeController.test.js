@@ -114,7 +114,7 @@ export async function cardsSayWhatIsMissing() {
   const [matches, { cards }] = shown.showMatches;
   deepEqual(cards[matches[1].matchId], {
     recipeId: PANCAKES, name: 'Banana pancakes', icons: ['banana', 'eggs', 'milk', 'honey'], short: 1, ready: false,
-    missing: [{ icon: 'blender', name: 'blender' }], label: 'Banana pancakes, 1 missing, needs blender', missingLabel: 'You don’t have: blender',
+    missing: [{ icon: 'blender', name: 'blender' }], unfinished: false, notes: [], label: 'Banana pancakes, 1 missing, needs blender', missingLabel: 'You don’t have: blender',
   });
   equal(cards[matches[0].matchId].label, 'Veggie omelette, you have everything');
   cookPicks.clear();

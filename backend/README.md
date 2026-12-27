@@ -33,7 +33,7 @@ Run the tests with `python -m unittest backend.tests.test_app`.
 | `accounts` | email and hashed password (scrypt) |
 | `sessions` | who is logged in: a hash of each login cookie, and when it runs out (60 days) |
 | `password_resets` | a hash of each forgotten password link, and when it runs out (30 minutes) |
-| `account_records` | each account's own data: `account_id`, `collection` (`foodBatches`, `shoppingLists`, `receipts`, `recipes` for saved ones ...), `record_id` and the record as JSON |
+| `account_records` | each account's own data: `account_id`, `collection` (`foodBatches`, `shoppingLists`, `receipts`, `recipes` for saved ones and people's own ...), `record_id` and the record as JSON |
 | `shared_records` | what everyone sees: the food catalogue, the recipes and the nutrition values |
 
 - Records are JSON, not a column per field, so a new datapoint is still one line in the frontend's schema (CLAUDE.md rule 7). SQLite can look inside: `SELECT json_extract(data, '$.itemId') FROM account_records WHERE collection = 'foodBatches'`.
@@ -59,10 +59,20 @@ JSON in and out. Errors are `{ "error": "words to show" }`. A POST must be sent 
 | `POST /api/reset-password` `{ token, password }` | save the new password, log in, and log out everywhere else | no |
 | `GET /api/session` | `{ account: { email } }`, or `{ account: null }` | no |
 | `GET /api/recipes`, `GET /api/nutrition` | what everyone shares. Read only | no |
+| `GET /api/public-recipes` | the recipes other people made and set to public, newest first (200 at most), with their ingredients, steps and the maker's name | yes |
 | `GET /api/data` | the account's collections and the food catalogue, at once | yes |
 | `PUT /api/data/<collection>/<id>` | save one record | yes |
 | `DELETE /api/data/<collection>/<id>` | remove one record | yes |
 | `POST /api/data/reset` | empty the account and start again | yes |
+
+## People's own recipes
+
+They have no table of their own. A recipe someone makes is a record in their account like any other (`recipes`, `recipeIngredients`, `recipeSteps`) with `isMine: true`, so starting again and the backups cover it. `isPublic: true` also puts it in everyone else's `GET /api/public-recipes`.
+
+- It shows the maker's name (`displayName` in their profile), never their email. A name with an @ in it is refused.
+- It needs a title, an ingredient and a step. A copy someone saved is never published again.
+- Private or deleted, it leaves the list at once. A copy someone else had saved stays with them.
+- Nobody checks what people publish. To take one down: `UPDATE account_records SET data = json_set(data, '$.isPublic', json('false')) WHERE collection = 'recipes' AND record_id = '<id>'`.
 
 ## Email
 
@@ -79,6 +89,7 @@ On your own PC nothing is emailed: Forgot password prints its link in the termin
 | `passwords.py` | forgotten passwords |
 | `mail.py` | sends email |
 | `records.py` | the data requests |
+| `public_recipes.py` | other people's public recipes |
 | `database.py` | the tables, the connection and the seeds |
 
 ## Limits

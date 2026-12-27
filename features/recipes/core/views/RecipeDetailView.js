@@ -31,7 +31,9 @@ export class RecipeDetailView extends View {
   #shopping;
   #scene = null;
   #recipe = null;
+  #title = null;
   #heart = null;
+  #edit = null;
   #summary = null;
   #ingredients = null;
   #stops = [];
@@ -54,7 +56,7 @@ export class RecipeDetailView extends View {
     super.destroy();
   }
 
-  /** +showRecipe(Recipe recipe) void · its name, heart, pictures, time and number of people. The first call builds the page */
+  /** +showRecipe(Recipe recipe) void · its name, heart (your own has Edit instead), pictures, time and number of people. The first call builds the page */
   showRecipe(recipe, scene) {
     if (!this.el) return; // closed while the kitchen was loading
     this.#scene = scene;
@@ -62,7 +64,9 @@ export class RecipeDetailView extends View {
     this.selectedServings = scene.servings;
     if (!this.#summary) this.#build();
     this.#summary.recipe(scene);
+    if (this.#title.textContent !== recipe.title) this.#title.replaceChildren(PanPan.TitlePill({ children: recipe.title }));
     this.#showHeart(recipe.saved);
+    (recipe.isMine ? this.#heart : this.#edit).remove();
   }
 
   /** +showAvailability(RecipeMatch match) void · "Got everything" or "5 of 6 ready", and a warning when the kitchen can't feed that many */
@@ -92,6 +96,8 @@ export class RecipeDetailView extends View {
 
   #build() {
     this.#heart = h('button', { type: 'button', class: 'pp-icon-button pp-recipe-heart', 'aria-label': 'Save this recipe', onClick: () => this.controller?.saveRecipe(this.#recipe.recipeId) });
+    this.#edit = h('button', { type: 'button', class: 'pp-icon-button', 'aria-label': 'Edit this recipe', onClick: () => router.go('draft', { recipeId: this.#recipe.recipeId }) }, h('span', { 'aria-hidden': true }, '✎'));
+    this.#title = h('div', { class: 'pp-screen-title' });
     this.#summary = RecipeSummary({ onServings: (servings) => this.#setServings(servings) });
     this.#ingredients = RecipeIngredients({
       frame: this.el,
@@ -101,8 +107,7 @@ export class RecipeDetailView extends View {
       onScan: () => this.#scan(),
     });
     this.el.append(
-      h('div', { class: 'pp-screen-head' }, PanPan.BackButton({ onClick: () => router.back() }),
-        h('div', { class: 'pp-screen-title' }, PanPan.TitlePill({ children: this.#recipe.title })), this.#heart),
+      h('div', { class: 'pp-screen-head' }, PanPan.BackButton({ onClick: () => router.back() }), this.#title, this.#heart, this.#edit),
       h('div', { class: 'pp-screen-body pp-scroll-tiles' }, this.#summary.el, this.#ingredients.el));
   }
 

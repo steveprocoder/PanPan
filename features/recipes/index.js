@@ -5,6 +5,8 @@ import { RecipeIngredient } from './core/models/RecipeIngredient.js';
 import { RecipeStep } from './core/models/RecipeStep.js';
 import { RecipeDetailView } from './core/views/RecipeDetailView.js';
 import { RecipeSuggestionView } from './core/views/RecipeSuggestionView.js';
+import { ReelImportController } from './sources/reel-import/controllers/ReelImportController.js';
+import { ReelImportView } from './sources/reel-import/views/ReelImportView.js';
 
 export { sources } from './core/sources.js';
 
@@ -13,13 +15,14 @@ export { heroIcons, iconOf, ingredientAmount, timeText } from './core/services/r
 
 /**
  * Screens (names: the prototype's keys, SCREEN-MAP.md). What Do I Cook?, Recipe ideas and Saved share one view; the params say which.
- * The Recipe page is opened with { recipeId }.
+ * The Recipe page is opened with { recipeId }. Check recipe makes or changes one of your own; ReelImportController lists its params.
  */
 export const routes = [
   { name: 'cook', view: RecipeSuggestionView, controller: RecipeController, params: { screen: 'pick' } },
   { name: 'recipes', view: RecipeSuggestionView, controller: RecipeController, params: { screen: 'ideas' } },
   { name: 'saved', view: RecipeSuggestionView, controller: RecipeController, params: { screen: 'saved' } },
   { name: 'recipe', view: RecipeDetailView, controller: RecipeController },
+  { name: 'draft', view: ReelImportView, controller: ReelImportController },
 ];
 
 /** The recipes everyone shares, for tools/export-seeds.mjs: { collection: async () => ({ id: record }) } */
@@ -28,7 +31,7 @@ export const sharedSeeds = {
 };
 
 /**
- * Collections with their model and seed file: the saved recipes, each a full copy. Matches, what is available and filters are worked out
+ * Collections with their model and seed file: the saved recipes, each a full copy, and the ones people make themselves (isMine). Matches, what is available and filters are worked out
  * each time, so recipeMatches, ingredientAvailabilities and recipeFilters are not among them.
  */
 export const collections = {

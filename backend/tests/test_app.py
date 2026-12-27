@@ -259,6 +259,68 @@ class BackendTests(unittest.TestCase):
 
     # ---- the database the site already has ----
 
+    # ---- people's own recipes ----
+
+    def write_recipe(self, client, recipe_id="own-soup1", name="Sam", parts=True, **fields):
+        """What the app saves for a recipe someone made themselves. Its parts can be left out."""
+        if name is not None:
+            client.put("/api/data/userProfiles/user-1", json={"userId": "user-1", "displayName": name})
+        recipe = {"recipeId": recipe_id, "title": "Soup", "creatorName": "someone else", "isMine": True, "isPublic": True, "saved": True, **fields}
+        self.assertEqual(client.put(f"/api/data/recipes/{recipe_id}", json=recipe).status_code, 200)
+        if parts:
+            for collection, key, part in (("recipeIngredients", "ingredientId", "i1"), ("recipeSteps", "stepId", "s1")):
+                record = {key: f"{recipe_id}-{part}", "recipeId": recipe_id}
+                client.put(f"/api/data/{collection}/{recipe_id}-{part}", json=record)
+
+    def public(self, client):
+        return client.get("/api/public-recipes").get_json()
+
+    def test_a_public_recipe_is_seen_by_other_accounts_until_it_is_private_again(self):
+        writer, reader = self.visitor("writer@example.com"), self.visitor("reader@example.com")
+        self.write_recipe(writer, sourceUrl="https://www.tiktok.com/@a/video/1")
+        [recipe] = self.public(reader)
+        self.assertEqual((recipe["title"], recipe["creatorName"]), ("Soup", "Sam"), "the name comes from the writer's own profile")
+        self.assertEqual((recipe["isMine"], recipe["saved"]), (False, False))
+        self.assertEqual(recipe["sourceUrl"], "https://www.tiktok.com/@a/video/1")
+        self.assertEqual([part["ingredientId"] for part in recipe["ingredients"]], ["own-soup1-i1"])
+        self.assertEqual([part["stepId"] for part in recipe["steps"]], ["own-soup1-s1"])
+        self.assertNotIn("writer@example.com", reader.get("/api/public-recipes").text)
+        self.assertEqual(self.public(writer), [], "your own are not in the list: they are in your data")
+        self.assertEqual(self.visitor().get("/api/public-recipes").status_code, 401)
+        self.write_recipe(writer, isPublic=False)
+        self.assertEqual(self.public(reader), [])
+
+    def test_a_recipe_that_isnt_ready_or_isnt_yours_is_never_public(self):
+        reader = self.visitor("reader@example.com")
+        for number, options in enumerate((
+            {"isPublic": False}, {"isMine": False}, {"parts": False}, {"name": None}, {"name": "  "}, {"name": "me@example.com"},
+            {"title": ""}, {"title": 5}, {"recipe_id": "rec-veggie-omelette"}, {"title": "x" * 50_000},
+        )):
+            self.write_recipe(self.visitor(f"writer{number}@example.com"), **{"recipe_id": f"own-r{number}", **options})
+            self.assertEqual(self.public(reader), [], options)
+
+    def test_nobody_can_pass_off_a_copy_or_slip_in_a_script(self):
+        writer, thief, reader = (self.visitor(f"{name}@example.com") for name in ("writer", "thief", "reader"))
+        self.write_recipe(writer, sourceUrl="javascript:alert(1)")
+        self.write_recipe(thief, name="Thief", title="Fake")
+        [recipe] = self.public(reader)
+        self.assertEqual((recipe["title"], recipe["sourceUrl"]), ("Soup", None))
+        # A part named after someone else's recipe could overwrite theirs when it is saved
+        thief.put("/api/data/recipeSteps/own-other-s1", json={"stepId": "own-other-s1", "recipeId": "own-fake"})
+        self.write_recipe(thief, recipe_id="own-fake", name="Thief")
+        fake = next(recipe for recipe in self.public(reader) if recipe["recipeId"] == "own-fake")
+        self.assertEqual([part["stepId"] for part in fake["steps"]], ["own-fake-s1"])
+
+    def test_deleting_or_starting_again_takes_public_recipes_away(self):
+        writer, reader = self.visitor("writer@example.com"), self.visitor("reader@example.com")
+        self.write_recipe(writer)
+        writer.delete("/api/data/recipes/own-soup1")
+        self.assertEqual(self.public(reader), [])
+        self.write_recipe(writer, recipe_id="own-soup2")
+        self.assertEqual(len(self.public(reader)), 1)
+        writer.post("/api/data/reset", json={})
+        self.assertEqual(self.public(reader), [])
+
     def test_data_survives_a_restart(self):
         self.visitor("a@example.com").put("/api/data/foodBatches/x", json={"batchId": "x"})
         self.app = self.make_app()

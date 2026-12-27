@@ -443,8 +443,38 @@
 @media (prefers-reduced-motion: reduce) { .pp-steps-card.is-new, .pp-steps-finished { animation: none; } }
 [data-motion="reduced"] .pp-steps-card.is-new, [data-motion="reduced"] .pp-steps-finished { animation: none; }
 
-/* Saved recipes: how to keep a recipe, while there are none */
+/* Saved recipes: what to do while a tab has none */
 .pp-saved-hint { max-width: 240px; }
+/* Saved recipes: the tabs, Saved, Mine and Everyone, as wide as each other */
+.pp-saved-tab { flex: 1; justify-content: center; min-height: var(--tap-min); }
+/* Saved recipes: "Add a recipe" drops down the ways to add one, and a link's way drops down its box */
+.pp-add-recipe-spot { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
+.pp-add-recipe { display: flex; flex-direction: column; gap: var(--space-8); }
+.pp-add-recipe[hidden], .pp-add-recipe [hidden], .pp-add-recipe-box:empty { display: none; }
+.pp-add-recipe-box { display: flex; flex-direction: column; gap: var(--space-8); padding-top: var(--space-4); }
+.pp-add-recipe-box > p { margin: 0; }
+.pp-add-recipe-send { display: flex; gap: var(--space-8); }
+.pp-add-recipe-send > .pp-pill-button { flex: 1; }
+
+/* Check recipe: its cards, with the source, the name, and a heading with something beside it */
+.pp-draft-card { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
+.pp-draft-card h2, .pp-draft-card p { margin: 0; }
+.pp-draft-card [hidden], .pp-draft-ask [hidden], .pp-draft-bin[hidden], .pp-draft-why[hidden] { display: none; }
+.pp-draft-source, .pp-draft-head { display: flex; align-items: center; gap: var(--space-8); }
+.pp-draft-source > .caption, .pp-draft-head > h2, .pp-draft-seen { flex: 1; min-width: 0; }
+.pp-draft-missing { background: var(--butter); border-color: var(--amber-ink); }
+.pp-draft-name { display: flex; flex-direction: column; gap: var(--space-4); }
+/* Check recipe: an ingredient's words and a step's box take the room; ↑ and ✕ are narrower than usual, with a bigger tap area than they look */
+.pp-draft-label { flex: 1; min-width: 0; }
+.pp-draft-text { flex: 1; min-width: 0; height: auto; min-height: 64px; padding: var(--space-8) var(--space-12); border-radius: var(--radius-tile); resize: none; field-sizing: content; }
+.pp-draft-text:focus { padding: calc(var(--space-8) - var(--border-large) + var(--border-small)) calc(var(--space-12) - var(--border-large) + var(--border-small)); }
+.pp-draft-x { position: relative; flex: none; width: 36px; }
+.pp-draft-x::after { content: ""; position: absolute; inset: -4px; }
+.pp-draft-x:disabled { opacity: var(--opacity-disabled); cursor: default; }
+.pp-draft-add, .pp-draft-bin { align-self: flex-start; }
+.pp-draft-save { flex: none; width: 100%; }
+.pp-draft-why { text-align: center; }
+.pp-draft-ask { flex: none; flex-wrap: wrap; justify-content: center; border-radius: var(--radius-tile); }
 
 /* Cook with AR (all MOCK): an illustrated counter stands in for the camera, and the step panel stands on it.
    Finding the counter: dots, a sweeping line and a breathing ring. The panel lands, and can sit left, middle or right, near or far */

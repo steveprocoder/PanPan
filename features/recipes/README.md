@@ -1,10 +1,10 @@
 # Recipes (master: sources)
 
-**Purpose.** Recipe ideas ranked by what you have and what is going off soon, the recipe page (scale servings, see what you have and what you are short of, swap ingredients, cookware), and saved recipes. Recipes come from **source** plug-ins: the app's database, AI generated recipes and recipes imported from short videos.
+**Purpose.** Recipe ideas ranked by what you have and what is going off soon, the recipe page (scale servings, see what you have and what you are short of, swap ingredients, cookware), and saved recipes. People can also make their own, and let everyone see them. Recipes come from **source** plug-ins: the app's database, other people's public recipes, AI generated recipes and recipes imported from links.
 
 ## Screens
 
-What Do I Cook?, Recipe ideas, Saved (RecipeSuggestionView) · Recipe (RecipeDetailView) · the upload card on Saved and Check recipe (ReelImportView, source `reel-import`). See `SCREEN-MAP.md`.
+What Do I Cook?, Recipe ideas, Saved (RecipeSuggestionView) · Recipe (RecipeDetailView) · Check recipe (ReelImportView, source `reel-import`), for every recipe a person makes. See `SCREEN-MAP.md`.
 
 ## Diagram classes
 
@@ -13,12 +13,13 @@ What Do I Cook?, Recipe ideas, Saved (RecipeSuggestionView) · Recipe (RecipeDet
 | `core/` | Recipe, RecipeIngredient, RecipeStep, RecipeMatch, IngredientAvailability, RecipeFilter, RecipeRankingService, AIRecipeService «M» · RecipeController «C» · RecipeSuggestionView, RecipeDetailView «V» |
 | `sources/database/` | RecipeDatabase «M» |
 | `sources/ai-generated/` | none of its own (uses AIRecipeService from `core/`) |
+| `sources/public/` | none of its own |
 | `sources/reel-import/` | ReelImport, VideoEvidence, TranscriptionService «M» · ReelImportController «C» · ReelImportView «V» |
 
 ## Public API (`index.js`)
 
-- `sources`: the checked source plug-ins (`database`, `ai-generated`, `reel-import`)
-- `routes`: `cook` (What Do I Cook?), `recipes` (Recipe ideas), `saved`, and `recipe` (params `{ recipeId }`). The first three share RecipeSuggestionView, each with its own `{ screen }`
+- `sources`: the checked source plug-ins (`database`, `ai-generated`, `reel-import`, `public`)
+- `routes`: `cook` (What Do I Cook?), `recipes` (Recipe ideas), `saved`, `recipe` (params `{ recipeId }`) and `draft` (Check recipe; its params are in ReelImportController). The first three share RecipeSuggestionView, each with its own `{ screen }`
 - `collections`: `recipes`, `recipeIngredients`, `recipeSteps`
 - `heroIcons`, `iconOf`, `ingredientAmount`, `timeText`: for cooking, which shows a recipe the way its page does
 
@@ -26,7 +27,7 @@ What Do I Cook?, Recipe ideas, Saved (RecipeSuggestionView) · Recipe (RecipeDet
 
 `recipes`, `recipeIngredients`, `recipeSteps` (core), each with a seed file in `core/data/`: the two recipes the prototype starts with saved. `reelImports` and `videoEvidence` (reel-import) come in Phase 7.
 
-These collections hold **saved recipes** only, each a full copy, so a saved recipe still opens when the recipe source can't be reached. All other recipes come from the sources. Taking the heart off keeps the copy with `saved: false`.
+These collections hold **saved recipes**, each a full copy, and the ones the person made (below), so a saved recipe still opens when the recipe source can't be reached. All other recipes come from the sources. Taking the heart off keeps the copy with `saved: false`.
 
 `recipeMatches`, `ingredientAvailabilities` and `recipeFilters` are not collections: a match is worked out from the kitchen each time, and the filter lasts for the session (`core/services/recipe-session.js`).
 
@@ -34,7 +35,7 @@ These collections hold **saved recipes** only, each a full copy, so a saved reci
 
 | Event | Payload | When |
 |---|---|---|
-| `recipes:saved` | `{ recipeId, saved }` | the heart was turned on or off, and saved |
+| `recipes:saved` | `{ recipeId, saved }` | the heart was turned on or off, and saved; or one of your own was saved (`true`) or deleted (`false`) |
 
 Open recipe screens load again on `inventory:changed` and `recipes:saved`. What Do I Cook? also follows `inventory:picks-changed`, and the Recipe page `shopping:changed`.
 
@@ -64,9 +65,26 @@ Open recipe screens load again on `inventory:changed` and `recipes:saved`. What 
 - **Cooking** opens `cookhow` with `{ recipe, servings }`.
 - **No source can be reached:** the saved recipes are ranked, under "Showing your saved recipes". Try it with `?recipes=offline`.
 
+## Your own recipes
+
+- **Saved** has three tabs: Saved (with a heart), Mine, and Everyone (people's public recipes, then PanPan's). "Add a recipe" drops down the ways to add one: write it, or paste the link of a video, post or website.
+- **Stored** through `LocalRepository.saveRecipe` like a saved recipe, with `saved` and `isMine` true. `isPublic` lets others see it, under the `displayName` in the person's profile (`sources/public/README.md`). They start private.
+- **Unfinished:** without an ingredient and a step (`isFinished`) it shows under Mine only. It is never suggested, and never public.
+- **Ingredients** come from the food catalogue, with an amount. Anything else is kept in the person's own words ("1 tsp vanilla"): it is never matched to the kitchen.
+- **Public recipes are suggested too**, on Recipe ideas, like any other source's.
+- **A heart on someone else's** saves a copy. Later changes by its maker don't reach it, and it stays if they delete theirs.
+
+| Helper in `core/services/` | What it does |
+|---|---|
+| `own-recipes.js` | starts a recipe, makes its ids, says when it is finished |
+| `recipe-link.js` | finds the link in pasted text, and says which app or website it is |
+| `recipe-rows.js` | a Recipe from a source's plain row |
+
+Changes for the team to agree for V5: `isMine` and `isPublic` on Recipe, and an operation to delete a recipe on LocalRepository (today `core/data/remove-recipe.js`).
+
 ## Mocks
 
-None so far; the recipes are sample data (`sources/database/README.md`). AIRecipeService ("Make something up") and TranscriptionService ("Video import", "Shared from TikTok") will be MOCK (Phase 7).
+None so far; the recipes are sample data (`sources/database/README.md`). AIRecipeService ("Make something up") and TranscriptionService (reading a link) will be MOCK (Phase 7).
 
 ## How to add a datapoint
 
@@ -88,6 +106,6 @@ Phase 5: What Do I Cook?, Recipe ideas, Saved and the Recipe page are built, on 
 |---|---|
 | `RecipeDetailView.showMacrosPerServing` | 6 |
 | "Make something up": `generateAIRecipe`, AIRecipeService, `showAIUnavailableMessage`, the `ai-generated` source | 7 |
-| The upload card on Saved and Check recipe: the `reel-import` source | 7 |
+| Reading the video or page behind a link: TranscriptionService and the rest of `reel-import` | 7 |
 
-Left out because V4 has nothing for them: the meal and diet chips, and Just bought. `swapIngredient` works, but no screen has a button for it.
+Your own recipes have no cookware, timers on steps, or pictures yet. Left out because V4 has nothing for them: the meal and diet chips, and Just bought. `swapIngredient` works, but no screen has a button for it.

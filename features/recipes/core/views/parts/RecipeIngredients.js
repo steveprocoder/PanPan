@@ -39,7 +39,7 @@ export function RecipeIngredients({ frame, onList, onCook, onAddMissing, onScan 
     return h('li', { class: 'pp-ing-row', 'data-ingredient': ingredientId }, spot,
       h('div', { class: 'pp-ing-text' },
         h('div', { class: 'pp-ing-name' }, h('span', { class: 'body pp-ellipsis' }, label), soon && !missing ? h('span', { class: 'caption pp-ing-soon' }, 'use soon') : null),
-        h('div', { class: 'caption pp-ellipsis' }, h('span', { class: 'pp-ing-amount' }, amount), h('span', { class: ['pp-ing-where', tone] }, ` · ${where}`))),
+        h('div', { class: 'caption pp-ellipsis' }, h('span', { class: 'pp-ing-amount' }, amount), h('span', { class: ['pp-ing-where', tone] }, `${amount ? ' · ' : ''}${where}`))),
       missing
         ? h('span', { class: 'pp-chip pp-ing-need' }, PanPan.Emoji({ name: 'cart', size: 18, alt: '' }), listed ? 'On list' : 'Need')
         : tickBox(ingredientId, label));

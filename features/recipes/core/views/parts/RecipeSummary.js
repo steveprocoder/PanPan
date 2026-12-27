@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · the first card on the Recipe page: its pictures, the time, how many people, what is ready, the warning when there isn't enough, and the cookware */
+/* Helper, not on class diagram · the first card on the Recipe page: its pictures, the time, how many people, what is ready, the warning when there isn't enough, the cookware, and where the recipe is from */
 import { h } from '../../../../../core/dom.js';
 import { PanPan } from '../../../../../design-system/components/index.js';
 
@@ -21,6 +21,7 @@ export function RecipeSummary({ onServings }) {
   const fit = h('button', { type: 'button', class: 'pp-pill-button' });
   const warn = h('div', { class: 'pp-recipe-warn', role: 'status' });
   const kit = h('div', { class: 'pp-recipe-chips' });
+  const origin = h('div', { class: 'pp-recipe-chips' });
   let most = 0;
   fit.addEventListener('click', () => onServings(most));
   const el = h('section', { class: 'pp-card pp-recipe-top' },
@@ -28,13 +29,19 @@ export function RecipeSummary({ onServings }) {
     h('div', { class: 'pp-recipe-chips' }, time,
       h('span', { class: 'pp-chip pp-qty pp-recipe-serves', role: 'group', 'aria-label': 'How many people' }, h('span', { class: 'caption' }, 'Serves'), fewer, people, more),
       ready),
-    warn, kit);
+    warn, kit, origin);
 
   function setServings(next) {
     servings = next;
     people.textContent = servings;
     fewer.disabled = servings <= scene.minServings;
     more.disabled = servings >= scene.maxServings;
+  }
+
+  /** Who made it, who can see it, and the video or page it is from */
+  function showOrigin({ by, seenBy, from, link }) {
+    origin.replaceChildren(...[by, seenBy].filter(Boolean).map((text) => h('span', { class: 'pp-chip' }, text)),
+      ...(link ? [h('a', { class: 'pp-pill-button pp-link-button', href: link, target: '_blank', rel: 'noopener noreferrer' }, PanPan.Emoji({ name: from.icon, size: 22, alt: '' }), `Open ${from.name}`)] : []));
   }
 
   return {
@@ -45,6 +52,7 @@ export function RecipeSummary({ onServings }) {
       hero.replaceChildren(...scene.hero.map((name) => PanPan.Emoji({ name, size: 44, alt: '' })));
       time.textContent = `⏱ ${scene.time}`;
       setServings(scene.servings);
+      showOrigin(scene.origin);
     },
     availability(match) {
       const all = match.isFullyAvailable();

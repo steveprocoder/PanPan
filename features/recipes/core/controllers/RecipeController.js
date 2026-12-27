@@ -6,6 +6,9 @@ import { router } from '../../../../core/router.js';
 import { today } from '../../../../core/util/dates.js';
 import { UnitConversionService } from '../../../../shared/catalogue/services/UnitConversionService.js';
 import { cookPicks } from '../../../inventory/index.js';
+import { RecipeFilter } from '../models/RecipeFilter.js';
+import { isFinished } from '../services/own-recipes.js';
+import { findLink } from '../services/recipe-link.js';
 import { RecipeRankingService } from '../services/RecipeRankingService.js';
 import { pickTiles, recipeCard, recipePage } from '../services/recipe-scenes.js';
 import { recipeSession } from '../services/recipe-session.js';
@@ -29,15 +32,16 @@ const MAX_SERVINGS = 12;
  * One controller class for every recipe screen; each open screen has its own instance. The route's params say which:
  *   { screen: 'pick' }    What Do I Cook?      showFilters(filter, scene)
  *   { screen: 'ideas' }   Recipe ideas         showFilters, then showMatches or showClosestMatches(matches, scene)
- *   { screen: 'saved' }   Saved recipes        showMatches(matches, scene)
+ *   { screen: 'saved' }   Saved recipes        showMatches(matches, scene), for one of its tabs: 'saved', 'mine' or 'everyone'
  *   { recipeId }          the Recipe page      showRecipe(recipe, scene) and the other show methods of RecipeDetailView
  * Built: everything but generateAIRecipe (Phase 7). Every operation is async, as the data is.
+ * A recipe the person made (isMine) is kept with the saved ones. It is changed on the 'draft' screen (ReelImportController).
  * A saved recipe is a full copy. It is used instead of the source's one, and is all there is when no source can be reached (UC3).
  *
  * The views' second argument, `scene`, is not on V4 (a change for the team to agree, as KitchenView's is). recipe-scenes.js works it out:
  *   pick    { screen, tiles, saved, showCards, showMacros }
  *   ideas   { screen, cards, onlySaved, actions: { limitTime(minutes), clearFilters() } }
- *   saved   { screen, cards }
+ *   saved   { screen, tab, cards, actions: { openTab(tab), write(), addLink(text), open(recipeId) } }
  *   recipe  recipePage()'s fields, and { match, servings, minServings, maxServings, showCards, showMacros }
  * Views call resume() when the kitchen, the list or the saved recipes change.
  *
@@ -49,6 +53,7 @@ export class RecipeController extends Controller {
   #sources;
   #units;
   #screen = null;
+  #tab = 'saved';
   #recipe = null;
   #servings = null;
   #saving = false;
@@ -71,8 +76,17 @@ export class RecipeController extends Controller {
     await this.#show();
   }
 
-  /** Back on top, or something the screen shows has changed: show it as it is now */
+  /** Back on top, or something the screen shows has changed: show it as it is now. Your own recipe may have been changed or deleted */
   async resume() {
+    if (this.#screen === 'recipe' && this.#recipe?.isMine) {
+      const servings = this.#servings;
+      const { baseServings } = this.#recipe;
+      if (!await this.selectRecipe(this.#recipe.recipeId)) {
+        router.backWhenIdle();
+        return;
+      }
+      if (this.#recipe.baseServings === baseServings) this.#servings = servings;
+    }
     await this.#show();
   }
 
@@ -118,6 +132,7 @@ export class RecipeController extends Controller {
 
   /**
    * +saveRecipe(String recipeId) void · the heart: saves a full copy, or takes it out of Saved (the copy stays, with saved false).
+   * Your own recipe has no heart: it is always kept, until it is deleted.
    * A second tap before the first is saved does nothing. Emits 'recipes:saved' { recipeId, saved }.
    */
   async saveRecipe(recipeId) {
@@ -125,7 +140,7 @@ export class RecipeController extends Controller {
     this.#saving = true;
     try {
       const recipe = this.#recipe?.recipeId === recipeId ? this.#recipe : await this.#findRecipe(recipeId);
-      if (!recipe) return;
+      if (!recipe || recipe.isMine) return;
       recipe.setSaved(!recipe.saved);
       await this.#repository.saveRecipe(recipe);
       emit('recipes:saved', { recipeId, saved: recipe.saved });
@@ -170,11 +185,51 @@ export class RecipeController extends Controller {
 
   async #showSaved() {
     const load = ++this.#load;
-    const [recipes, store] = await Promise.all([this.#repository.loadSavedRecipes(), this.#repository.loadInventory()]);
+    const tab = this.#tab;
+    const [recipes, store] = await Promise.all([this.#recipesOn(tab), this.#repository.loadInventory()]);
     if (load !== this.#load) return;
     const ranking = this.#rankingOf(recipes, store);
     const matches = recipes.map((recipe) => ranking.matchRecipe(recipe, store, recipe.baseServings));
-    this.view.showMatches?.(matches, { screen: 'saved', cards: cardsOf(matches) });
+    this.view.showMatches?.(matches, {
+      screen: 'saved', tab, cards: cardsOf(matches),
+      actions: {
+        openTab: (next) => this.#openTab(next),
+        write: () => this.#openDraft({}),
+        addLink: (text) => this.#addLink(text),
+        open: (recipeId) => {
+          const recipe = recipes.find((other) => other.recipeId === recipeId);
+          return recipe.isMine && !isFinished(recipe) ? this.#openDraft({ recipeId }) : router.go('recipe', { recipeId });
+        },
+      },
+    });
+  }
+
+  /** Saved: the ones with a heart. Mine: your own, finished or not. Everyone: other people's and your own public ones, then PanPan's */
+  async #recipesOn(tab) {
+    const kept = await this.#repository.loadSavedRecipes();
+    if (tab !== 'everyone') return kept.filter((recipe) => recipe.isMine === (tab === 'mine'));
+    const found = await Promise.all(this.#sources.map((source) => ask(source, () => source.listRecipes(new RecipeFilter()))));
+    const all = [...kept.filter((recipe) => recipe.isMine && recipe.isPublic && isFinished(recipe)), ...found.flatMap((recipes) => recipes ?? [])];
+    return [...all.filter((recipe) => recipe.creatorName), ...all.filter((recipe) => !recipe.creatorName)];
+  }
+
+  async #openTab(tab) {
+    this.#tab = tab;
+    await this.#show();
+  }
+
+  /** The recipe being made shows under Mine, so that is where Back comes out */
+  #openDraft(params) {
+    this.#tab = 'mine';
+    return router.go('draft', params);
+  }
+
+  /** What is wrong with what was pasted, or null when it is a link: then the draft opens */
+  #addLink(text) {
+    const link = findLink(text);
+    if (!link) return String(text).trim() ? 'That doesn’t look like a link' : 'Paste a link first';
+    this.#openDraft({ link });
+    return null;
   }
 
   /** Match the open recipe to the kitchen again and, when a screen is attached, show it */
@@ -214,7 +269,7 @@ export class RecipeController extends Controller {
     const [found, saved] = await Promise.all([
       Promise.all(this.#sources.map((source) => ask(source, () => source.listRecipes(filter)))), this.#repository.loadSavedRecipes()]);
     const byId = new Map(found.flatMap((recipes) => recipes ?? []).map((recipe) => [recipe.recipeId, recipe]));
-    for (const recipe of saved) byId.set(recipe.recipeId, recipe);
+    for (const recipe of saved.filter(isFinished)) byId.set(recipe.recipeId, recipe);
     return { recipes: [...byId.values()], onlySaved: found.every((recipes) => recipes === null) };
   }
 

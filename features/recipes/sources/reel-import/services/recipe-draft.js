@@ -1,0 +1,92 @@
+/* Helper, not on class diagram · the recipe on Check recipe: what the screen shows of it, what its buttons change, and what it still needs (dft in the prototype's renderVals) */
+import { fmtAmt, foodName, halves } from '../../../../inventory/index.js';
+import { RecipeIngredient } from '../../../core/models/RecipeIngredient.js';
+import { RecipeStep } from '../../../core/models/RecipeStep.js';
+import { newPartId } from '../../../core/services/own-recipes.js';
+
+export const TITLE_MAX = 40;
+export const NAME_MAX = 30;
+export const STEP_MAX = 500;
+const TYPED_MAX = 60;
+const SUGGESTIONS = 4;
+const SERVES = { min: 1, max: 12, step: 1 };
+const MINUTES = { min: 5, max: 600, step: 5 };
+
+/** What stops it being saved as a finished recipe, in words, or null */
+export function problemWith(draft, name) {
+  const needs = [!draft.ingredients.length && 'an ingredient', !draft.steps.some((step) => step.instruction?.trim()) && 'a step'].filter(Boolean);
+  if (needs.length) return `Add ${needs.join(' and ')} first`;
+  if (draft.isPublic && !name.trim()) return 'Add your name, or make it private';
+  if (draft.isPublic && name.includes('@')) return 'Everyone will see your name, so don’t use an email';
+  return null;
+}
+
+/** How much one tap on + or − is: half of counted food, 50 of what comes in big packs, else 25. The first + gives one, or 100 */
+const stepOf = (item) => (item.measure === 'unit' ? 0.5 : item.usualPackSize >= 500 ? 50 : 25);
+const firstOf = (item) => (item.measure === 'unit' ? 1 : 100);
+
+export function draftScene(draft, name) {
+  return {
+    title: draft.title ?? '', isPublic: draft.isPublic, name, problem: problemWith(draft, name),
+    serves: stepper(draft.baseServings, SERVES, String(draft.baseServings)),
+    minutes: stepper(minutesOf(draft), MINUTES, `${minutesOf(draft)} min`),
+    rows: draft.ingredients.map((ingredient) => {
+      const { item, family, quantityKnown, sourceQuantity } = ingredient;
+      return {
+        id: ingredient.ingredientId, icon: family?.iconName ?? 'cooking', label: item ? foodName(item, family) : ingredient.displayText,
+        counted: Boolean(item), missing: Boolean(item) && !quantityKnown, atLeast: !quantityKnown || sourceQuantity <= stepOf(item),
+        amount: !quantityKnown ? '?' : item.measure === 'unit' ? `×${halves(sourceQuantity)}` : fmtAmt(item.measure, sourceQuantity),
+      };
+    }),
+    steps: draft.steps.map(({ stepId, instruction }) => ({ id: stepId, text: instruction ?? '' })),
+  };
+}
+
+const minutesOf = (draft) => draft.preparationMinutes + draft.cookingMinutes;
+const stepper = (value, { min, max }, text) => ({ text, atLeast: value <= min, atMost: value >= max });
+const stepped = (value, { min, max, step }, by) => Math.min(max, Math.max(min, value + by * step));
+
+/** draft() gives the open Recipe; changed() shows it again. Ids are the ingredients' and steps' own */
+export function draftActions({ draft, catalogue, setName, changed }) {
+  const act = (change) => (...args) => {
+    change(draft(), ...args);
+    changed();
+  };
+  const add = (recipe, fields) => {
+    const ingredient = new RecipeIngredient({ ingredientId: newPartId(recipe), recipeId: recipe.recipeId, ...fields });
+    ingredient.item = catalogue.findItem(ingredient.itemId);
+    ingredient.family = catalogue.findFamily(ingredient.familyId);
+    recipe.ingredients.push(ingredient);
+  };
+  return {
+    search: (text) => catalogue.search(text).slice(0, SUGGESTIONS).map((item) => {
+      const family = catalogue.findFamily(item.familyId);
+      return { itemId: item.itemId, icon: family.iconName, label: foodName(item, family) };
+    }),
+    setTitle: act((recipe, text) => { recipe.title = text.slice(0, TITLE_MAX) || null; }),
+    setServes: act((recipe, by) => recipe.setBaseServings(stepped(recipe.baseServings, SERVES, by))),
+    setMinutes: act((recipe, by) => Object.assign(recipe, { preparationMinutes: 0, cookingMinutes: stepped(minutesOf(recipe), MINUTES, by) })),
+    setPublic: act((recipe, on) => { recipe.isPublic = on; }),
+    setName: act((recipe, text) => setName(text)),
+    addFood: act((recipe, itemId) => {
+      const item = catalogue.findItem(itemId);
+      if (!recipe.ingredients.some((other) => other.itemId === itemId)) add(recipe, { itemId, familyId: item.familyId, displayText: item.itemName });
+    }),
+    /** Something the catalogue doesn't have, kept in the person's own words: '1 tsp vanilla' */
+    addTyped: act((recipe, text) => add(recipe, { displayText: text.trim().slice(0, TYPED_MAX) })),
+    changeAmount: act((recipe, id, by) => {
+      const ingredient = recipe.ingredients.find((other) => other.ingredientId === id);
+      const { item, quantityKnown, sourceQuantity } = ingredient;
+      const step = stepOf(item);
+      ingredient.setQuantity(quantityKnown ? Math.max(step, sourceQuantity + by * step) : firstOf(item), item.measure);
+    }),
+    removeIngredient: act((recipe, id) => { recipe.ingredients = recipe.ingredients.filter((other) => other.ingredientId !== id); }),
+    addStep: act((recipe) => recipe.steps.push(new RecipeStep({ stepId: newPartId(recipe), recipeId: recipe.recipeId, stepNumber: recipe.steps.length + 1, instruction: '' }))),
+    setStep: act((recipe, id, text) => { recipe.steps.find((step) => step.stepId === id).instruction = text.slice(0, STEP_MAX); }),
+    moveStepUp: act((recipe, id) => {
+      const at = recipe.steps.findIndex((step) => step.stepId === id);
+      if (at > 0) recipe.steps.splice(at - 1, 0, ...recipe.steps.splice(at, 1));
+    }),
+    removeStep: act((recipe, id) => { recipe.steps = recipe.steps.filter((step) => step.stepId !== id); }),
+  };
+}

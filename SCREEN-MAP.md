@@ -5,7 +5,7 @@ Every screen in the prototype (`_reference/prototype/`), the view on the class d
 - **Screen** is the prototype's `data-screen-label`; **key** is its screen name in `prototype-logic.js` (`SCREENS`).
 - A screen with no view on the class diagram is flagged **NO VIEW ON DIAGRAM**. It is not built until the team adds a view to the diagram (CLAUDE.md rule 15).
 - **Key** is also the route name: `router.go('kitchen')` opens My Kitchen once it is built (Home's buttons use these keys).
-- Status today: built are Home (its macros and video chips wait), the kitchen screens, My Inventory and Add or edit food (Phase 2), the scan and receipt screens (Phase 3), Shopping Day, My List, Settings and Use soon (Phase 4), and the recipe screens, How to cook and Cook with phone (Phase 5). Every other view is a stub.
+- Status today: built are Home (its macros and video chips wait), the kitchen screens, My Inventory and Add or edit food (Phase 2), the scan and receipt screens (Phase 3), Shopping Day, My List, Settings and Use soon (Phase 4), and the recipe screens, How to cook and Cook with phone (Phase 5). Check recipe is built for typing a recipe in; reading a link waits. Every other view is a stub.
 
 ## App screens (`PanPan Prototype.dc.html`, 25)
 
@@ -28,12 +28,12 @@ Every screen in the prototype (`_reference/prototype/`), the view on the class d
 | 15 | How to cook | `cookhow` | CookModeView | cooking | 5 | **built**: picks the mode (AR or phone): `showModes`, `showModeUnavailable`. AR is faded until Phase 7. Opened with `{ recipe, servings }` |
 | 16 | Cook with phone | `steps` | CookingView | cooking/phone | 5 | **built**: the route is `cook-phone`, the phone mode's, not the prototype's key. Steps, timers, then "Enjoy!" (`showCompletion`) |
 | 17 | Cook with AR | `ar` | ARCookingView | cooking/ar | 7 | measuring is ARMeasureView; "Send to headset" is HeadsetPanelView (cooking/headset) |
-| 18 | Saved recipes | `saved` | RecipeSuggestionView | recipes | 5 | **built**: `showMatches`. Its "Upload from TikTok / Instagram" card is ReelImportView (recipes/reel-import, Phase 7) |
+| 18 | Saved recipes | `saved` | RecipeSuggestionView | recipes | 5 | **built**: `showMatches`, for three tabs: Saved, Mine, Everyone. "Add a recipe" drops down: write my own, video or post, website. They open Check recipe (`draft`) |
 | 19 | My Macros | `macros` | MacroDashboardView | macros | 6 | adding food (search, type, scan) is MealLogView |
 | 20 | Food macros | `macroedit` | MealLogView | macros | 6 | values read from a label are LabelReviewView (ocr/nutrition-label) |
 | 21 | Meal done | `meal` | CookingView | cooking/phone | 6 | `showLogMealPrompt`; logs through MacroController. Until then "Enjoy!" on Cook with phone (`showCompletion`) goes Home |
 | 22 | Use soon | `expiring` | ExpiryAlertView | expiry | 4 | **built**: opened by Home's chip. Cook with it picks the food and opens What Do I Cook? |
-| 23 | Check recipe | `draft` | ReelImportView | recipes/reel-import | 7 | `showRecipeEditor`, `showMissingQuantityPrompt` |
+| 23 | Check recipe | `draft` | ReelImportView | recipes/reel-import | 7 | **partly built**: `showRecipeEditor`, `showMissingQuantityPrompt`, `showShareConfirmation`, `showImportFailure`, `showManualEntryOption`. Makes and changes your own recipes, public or private. Opened with nothing, `{ link }` or `{ recipeId }`, also from the phone's Share menu. The link is kept, not read |
 | 24 | Add or edit food | `foodedit` | FoodFormView | inventory/food | 2 | **built**: `showAddItemForm`, `showEditForm`. The Macros button waits for Phase 6 |
 | 25 | Coming soon | `soon` | **NO VIEW ON DIAGRAM** | none | none | a placeholder screen |
 
