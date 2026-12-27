@@ -43,6 +43,7 @@
 .pp-login-logo { width: 140px; }
 .pp-login-name { margin: 0; }
 .pp-login-hint { padding: var(--space-4) var(--space-24) 0; }
+.pp-login-notice { text-align: center; }
 .pp-login [hidden] { display: none; }
 
 /* Home: the small strip above the buttons (use-soon alert, shared recipe, today's calories) */

@@ -1,4 +1,4 @@
-"""Helper, not on class diagram · the Flask app: serves the frontend and puts the API together (accounts.py, records.py)."""
+"""Helper, not on class diagram · the Flask app: serves the frontend and puts the API together (accounts.py, passwords.py, records.py)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,8 @@ from werkzeug.exceptions import HTTPException
 
 from .accounts import accounts, make_limits
 from .database import close_database, get_database, init_database
+from .mail import mail_settings
+from .passwords import passwords
 from .records import records
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -27,6 +29,8 @@ def create_app(test_config=None):
     )
     app.config.from_mapping(
         DATABASE=str(Path(app.instance_path) / "panpan.sqlite3"),
+        MAIL=mail_settings(),
+        SITE_DOMAIN="panpanapp.co.uk",  # reset links are emailed only for this domain and its previews
         MAX_CONTENT_LENGTH=64 * 1024,
         PASSWORD_METHOD="scrypt",  # slow on purpose, so a stolen database is hard to crack; the tests use a quick one
     )
@@ -41,6 +45,7 @@ def create_app(test_config=None):
         init_database()
 
     app.register_blueprint(accounts)
+    app.register_blueprint(passwords)
     app.register_blueprint(records)
 
     @app.before_request

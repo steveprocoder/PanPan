@@ -1,14 +1,17 @@
-"""Helper, not on class diagram · tests for the backend: the page it serves, accounts and logins, each account's own data, and what everyone shares."""
+"""Helper, not on class diagram · tests for the backend: the page it serves, accounts and logins, forgotten passwords, each account's own data, and what everyone shares."""
 
 import sqlite3
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import closing
 from pathlib import Path
 
+from backend import mail
 from backend.app import create_app
 
 PASSWORD = "school-demo-pass"
+MAIL = {"SMTP_HOST": "smtp.test", "SMTP_PORT": "465", "SMTP_USER": "resend", "SMTP_PASSWORD": "re_test", "MAIL_FROM": "PanPan <noreply@panpanapp.co.uk>"}
 HTTPS = {"CF-Visitor": '{"scheme":"https"}'}
 
 
@@ -20,7 +23,7 @@ class BackendTests(unittest.TestCase):
         self.app = self.make_app()
 
     def make_app(self):
-        return create_app({"TESTING": True, "DATABASE": str(self.database_path), "PASSWORD_METHOD": "pbkdf2:sha256:1"})
+        return create_app({"TESTING": True, "DATABASE": str(self.database_path), "PASSWORD_METHOD": "pbkdf2:sha256:1", "MAIL": MAIL})
 
     def visitor(self, email=None):
         """A browser of its own; with an email, one that has just signed up."""
@@ -118,6 +121,76 @@ class BackendTests(unittest.TestCase):
         client = self.visitor("a@example.com")
         for path in ("/api/logout", "/api/data/reset", "/api/login", "/api/signup"):
             self.assertEqual(client.post(path, data='{"a":1}', content_type="text/plain").status_code, 415, path)
+
+    # ---- forgotten passwords ----
+
+    def forgot(self, email, site="https://panpanapp.co.uk", headers=None):
+        """Asks for a link: the answer, and the emails it sent as (to, text)."""
+        with mock.patch("backend.passwords.send_email") as send:
+            response = self.visitor().post("/api/forgot-password", json={"email": email}, base_url=site, headers=headers)
+        return response, [(call.args[0], call.args[2]) for call in send.call_args_list]
+
+    def token(self, email="a@example.com"):
+        _, [(_, text)] = self.forgot(email)
+        return text.split("https://panpanapp.co.uk/#reset=")[1].split()[0]
+
+    def test_a_forgotten_password_can_be_changed_once_and_logs_out_everywhere(self):
+        old = self.visitor("a@example.com")
+        other = self.visitor("b@example.com")
+        spare, token = self.token(), self.token(" A@Example.com ")
+        with closing(sqlite3.connect(self.database_path)) as database:
+            self.assertNotIn(token, "\n".join(database.iterdump()))
+        client = self.visitor()
+        self.assertEqual(client.post("/api/reset-password", json={"token": token, "password": "short"}).status_code, 400)
+        response = client.post("/api/reset-password", json={"token": token, "password": "a-new-password"})
+        self.assertEqual((response.status_code, response.get_json()), (200, {"account": {"email": "a@example.com"}}))
+        self.assertEqual([who.get("/api/data").status_code for who in (client, old, other)], [200, 401, 200])
+        for used in (token, spare, "", "nonsense"):
+            self.assertEqual(client.post("/api/reset-password", json={"token": used, "password": "another-password"}).status_code, 400)
+        logins = [self.visitor().post("/api/login", json={"email": "a@example.com", "password": word}).status_code for word in (PASSWORD, "a-new-password")]
+        self.assertEqual(logins, [401, 200])
+
+    def test_an_old_link_does_nothing(self):
+        self.visitor("a@example.com")
+        token = self.token()
+        with closing(sqlite3.connect(self.database_path)) as database, database:
+            database.execute("UPDATE password_resets SET expires_at = '2020-01-01T00:00:00+00:00'")
+        self.assertEqual(self.visitor().post("/api/reset-password", json={"token": token, "password": "a-new-password"}).status_code, 400)
+
+    def test_nobody_can_find_out_who_has_an_account(self):
+        self.visitor("a@example.com")
+        known, sent = self.forgot("a@example.com")
+        unknown, none = self.forgot("nobody@example.com")
+        self.assertEqual((known.status_code, known.get_json()), (unknown.status_code, unknown.get_json()))
+        self.assertEqual((len(sent), none), (1, []))
+
+    def test_links_only_go_to_our_own_sites(self):
+        self.visitor("a@example.com")
+        _, [(_, text)] = self.forgot("a@example.com", "https://my-branch.panpanapp.co.uk")
+        self.assertIn("https://my-branch.panpanapp.co.uk/#reset=", text)
+        for site in ("https://evil.example", "https://evilpanpanapp.co.uk", "https://panpanapp.co.uk.evil.example"):
+            with mock.patch("builtins.print") as shown:
+                self.assertEqual(self.forgot("a@example.com", site)[1], [], site)
+            shown.assert_called_once()
+
+    def test_an_inbox_cant_be_flooded(self):
+        for number in range(5):
+            self.assertEqual(self.forgot("a@example.com", headers={"CF-Connecting-IP": f"10.0.0.{number}"})[0].status_code, 200)
+        self.assertEqual(self.forgot("a@example.com", headers={"CF-Connecting-IP": "10.0.0.9"})[0].status_code, 429)
+        self.assertEqual(self.forgot("b@example.com")[0].status_code, 200)
+
+    def test_a_site_without_the_email_settings_says_so(self):
+        self.app.config["MAIL"] = None
+        self.assertEqual(self.forgot("a@example.com")[0].status_code, 503)
+
+    def test_the_email_is_sent_through_the_mail_service(self):
+        with mock.patch("backend.mail.smtplib.SMTP_SSL") as service:
+            mail.deliver(MAIL, "a@example.com", "Hello", "Some words")
+        self.assertEqual(service.call_args.args, ("smtp.test", 465))
+        server = service.return_value.__enter__.return_value
+        server.login.assert_called_once_with("resend", "re_test")
+        message = server.send_message.call_args.args[0]
+        self.assertEqual((message["To"], message["From"], message.get_content()), ("a@example.com", MAIL["MAIL_FROM"], "Some words\n"))
 
     # ---- data ----
 

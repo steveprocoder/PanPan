@@ -53,6 +53,8 @@ def make_limits():
         "wrong_password": Attempts(limit=10, seconds=15 * 60),  # one email from one address
         "wrong_anything": Attempts(limit=60, seconds=15 * 60),  # one address: a whole class may share it
         "signup": Attempts(limit=60, seconds=60 * 60),
+        "reset_email": Attempts(limit=5, seconds=60 * 60),  # links to one email, so nobody's inbox can be flooded
+        "reset_visitor": Attempts(limit=20, seconds=60 * 60),
     }
 
 
@@ -63,12 +65,13 @@ def sign_up():
         return jsonify(error=problem), 400
     if not EMAIL.fullmatch(email):
         return jsonify(error="That email doesn't look right"), 400
-    if not MIN_PASSWORD <= len(password) <= MAX_PASSWORD:
-        return jsonify(error=f"Use a password of {MIN_PASSWORD} to {MAX_PASSWORD} characters"), 400
-    signups = _limits()["signup"]
-    if signups.too_many(_visitor()):
-        return _wait()
-    signups.add(_visitor())
+    problem = password_problem(password)
+    if problem:
+        return jsonify(error=problem), 400
+    signups = limits()["signup"]
+    if signups.too_many(visitor()):
+        return wait()
+    signups.add(visitor())
 
     account_id = str(uuid.uuid4())
     password_hash = generate_password_hash(password, method=current_app.config["PASSWORD_METHOD"])
@@ -77,12 +80,12 @@ def sign_up():
         with database:
             database.execute(
                 "INSERT INTO accounts (id, email, password_hash, created_at) VALUES (?, ?, ?, ?)",
-                (account_id, email, password_hash, _now().isoformat()),
+                (account_id, email, password_hash, now().isoformat()),
             )
             add_starter_records(database, account_id)
     except sqlite3.IntegrityError:
         return jsonify(error="There is already an account with that email"), 409
-    return _start_session(account_id, email), 201
+    return start_session(account_id, email), 201
 
 
 @accounts.post("/login")
@@ -90,27 +93,27 @@ def log_in():
     email, password, problem = _credentials()
     if problem:
         return jsonify(error=problem), 400
-    limits, visitor = _limits(), _visitor()
-    if limits["wrong_password"].too_many((visitor, email)) or limits["wrong_anything"].too_many(visitor):
-        return _wait()
+    tries, address = limits(), visitor()
+    if tries["wrong_password"].too_many((address, email)) or tries["wrong_anything"].too_many(address):
+        return wait()
 
     database = get_database()
     account = database.execute("SELECT id, email, password_hash FROM accounts WHERE email = ?", (email,)).fetchone()
     right = check_password_hash(account["password_hash"] if account else NO_ACCOUNT_HASH, password[:MAX_PASSWORD])
     if not account or not right:
-        limits["wrong_password"].add((visitor, email))
-        limits["wrong_anything"].add(visitor)
+        tries["wrong_password"].add((address, email))
+        tries["wrong_anything"].add(address)
         return jsonify(error="Wrong email or password"), 401
     with database:
         add_starter_records(database, account["id"])  # accounts made before kitchens were stored have none yet
-    return _start_session(account["id"], account["email"])
+    return start_session(account["id"], account["email"])
 
 
 @accounts.post("/logout")
 def log_out():
     token = request.cookies.get(_cookie_name(), "")
     with get_database() as database:
-        database.execute("DELETE FROM sessions WHERE token_hash = ?", (_hash(token),))
+        database.execute("DELETE FROM sessions WHERE token_hash = ?", (hash_token(token),))
     response = jsonify(account=None)
     response.delete_cookie(_cookie_name(), secure=is_https(), httponly=True, samesite="Lax")
     return response
@@ -129,7 +132,7 @@ def current_account():
         g.account = token and get_database().execute(
             "SELECT accounts.id, accounts.email FROM sessions JOIN accounts ON accounts.id = sessions.account_id "
             "WHERE token_hash = ? AND expires_at > ?",
-            (_hash(token), _now().isoformat()),
+            (hash_token(token), now().isoformat()),
         ).fetchone()
     return g.account or None
 
@@ -139,15 +142,15 @@ def is_https():
     return request.is_secure or '"https"' in request.headers.get("CF-Visitor", "")
 
 
-def _start_session(account_id, email):
+def start_session(account_id, email):
     token = secrets.token_urlsafe(32)
-    now = _now()
+    started = now()
     with get_database() as database:
-        database.execute("DELETE FROM sessions WHERE expires_at <= ?", (now.isoformat(),))
+        database.execute("DELETE FROM sessions WHERE expires_at <= ?", (started.isoformat(),))
         # Only a hash is kept, so a copy of the database can't be used to log in
         database.execute(
             "INSERT INTO sessions (token_hash, account_id, expires_at) VALUES (?, ?, ?)",
-            (_hash(token), account_id, (now + timedelta(days=SESSION_DAYS)).isoformat()),
+            (hash_token(token), account_id, (started + timedelta(days=SESSION_DAYS)).isoformat()),
         )
     response = jsonify(account={"email": email})
     response.set_cookie(
@@ -171,21 +174,34 @@ def _credentials():
     return email.strip().lower(), password, None
 
 
-def _limits():
+def json_text(name):
+    """A text field of the request's JSON, or "" when it isn't there."""
+    body = request.get_json(silent=True)
+    value = body.get(name) if isinstance(body, dict) else None
+    return value if isinstance(value, str) else ""
+
+
+def password_problem(password):
+    """What is wrong with a new password, or None."""
+    fits = MIN_PASSWORD <= len(password) <= MAX_PASSWORD
+    return None if fits else f"Use a password of {MIN_PASSWORD} to {MAX_PASSWORD} characters"
+
+
+def limits():
     return current_app.extensions["panpan-limits"]
 
 
-def _visitor():
+def visitor():
     return request.headers.get("CF-Connecting-IP") or request.remote_addr or ""
 
 
-def _wait():
+def wait():
     return jsonify(error="Too many tries. Wait a few minutes"), 429
 
 
-def _hash(token):
+def hash_token(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def _now():
+def now():
     return datetime.now(timezone.utc)

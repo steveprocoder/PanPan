@@ -174,8 +174,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `core/feature-registry.js` | Every feature, one import line each; `collections`: shared/'s and every feature's, merged | working |
 | `shared/collections.js` | The collections shared/ owns (`userProfiles`, `foodFamilies`, `foodItems`), as `{ model, seed }` | working |
 | `shared/user/data/userProfiles.seed.js` | Seed: the demo user with the prototype's default settings, except the alert period (3 days, as the diagram says) | working |
-| `shared/user/services/account.js` | `account`: who is logged in on the backend; sign up, log in, log out | working |
-| `shared/user/controllers/sign-in.js` | `signIn(phone, { load, explore })`: the login before the app opens | working |
+| `shared/user/services/account.js` | `account`: who is logged in on the backend; sign up, log in, log out, reset a forgotten password | working |
+| `shared/user/controllers/sign-in.js` | `signIn(phone, { load, explore, resetToken })`: the login before the app opens | working |
 | `shared/user/views/sign-in-screen.js` | The login screen | working |
 | `shared/user/tests/sign-in.test.js` | Tests for logging in and making an account (need a page) | working |
 | `shared/user/tests/UserProfile.test.js` | Tests for UserProfile's operations and their limits | working |
@@ -205,9 +205,12 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `core/data/tests/DatabaseDataSource.test.js` | Tests for DatabaseDataSource with a pretend backend | working |
 | `backend/app.py` | Flask: serves the frontend and puts the API together | working |
 | `backend/accounts.py` | Signing up, logging in and out | working |
+| `backend/passwords.py` | Forgotten passwords: the emailed link and the new password | working |
+| `backend/mail.py` | Sends email through an SMTP service | working |
 | `backend/records.py` | Each account's records, and the shared recipes and nutrition values | working |
 | `backend/database.py` | The SQLite tables, connection and seeds | working |
 | `backend/tests/test_app.py` | Tests for the backend | working |
+| `deploy/setup-email.sh` | Lets the sites on the Pi send email (asks for the Resend API key) | working |
 | `deploy/panpan_deploy.py` | Publishes every GitHub branch that has the Flask backend on the Raspberry Pi (`deploy/README.md`) | working |
 | `deploy/tests/test_panpan_deploy.py` | Tests for the branch publisher | working |
 | `core/data/seed-helpers.js` | `inDays(n)`, `newId(prefix)` | working |

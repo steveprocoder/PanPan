@@ -2,7 +2,7 @@
 import { features } from './feature-registry.js';
 import { emit, on } from './event-bus.js';
 import { router } from './router.js';
-import { DATA_SOURCE, setExploring } from './data/config.js';
+import { DATA_SOURCE, EXPLORING, setExploring } from './data/config.js';
 import { repository } from './data/LocalRepository.js';
 import { signIn } from '../shared/user/controllers/sign-in.js';
 import { mountBanner } from '../shared/notifications/views/banner.js';
@@ -17,10 +17,21 @@ router.mount(phone);
 mountBanner(phone); // notifications slide down over whichever screen is open
 for (const feature of Object.values(features)) router.register(feature.routes);
 
+// The link in a "Reset your password" email ends in #reset=<token>. It leaves the address at once, so it isn't kept in the history
+const resetToken = new URLSearchParams(location.hash.slice(1)).get('reset');
+if (EXPLORING && resetToken) {
+  setExploring(false);
+  location.reload();
+  await new Promise(() => {}); // this page is closing
+}
+if (resetToken) history.replaceState(null, '', location.pathname + location.search);
+addEventListener('hashchange', () => { if (location.hash.startsWith('#reset=')) location.reload(); }); // opened while PanPan is already in this tab
+
 if (DATA_SOURCE === 'database') {
   on('data:logged-out', () => location.reload()); // the login screen comes back
   on('data:not-saved', () => emit('notification:shown', { kind: 'app', icon: 'kitchen', title: 'Not saved', text: 'Check your connection and try again' }));
   await signIn(phone, {
+    resetToken,
     load: () => repository.source.load(),
     explore: () => { setExploring(true); location.reload(); }, // the demo, with no account
   });

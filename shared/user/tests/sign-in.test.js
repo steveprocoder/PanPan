@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · tests for logging in on a page (they need one): skipped when logged in already, a wrong password says so, making an account, exploring without one, and the server out of reach */
+/* Helper, not on class diagram · tests for logging in on a page (they need one): skipped when logged in already, a wrong password says so, making an account, exploring without one, a forgotten password, and the server out of reach */
 import { signIn } from '../controllers/sign-in.js';
 import { Account } from '../services/account.js';
 import { ApiError } from '../../../core/data/api.js';
@@ -8,7 +8,7 @@ import { assert, deepEqual, equal } from '../../../tools/assert.js';
 const settle = () => new Promise((resolve) => { setTimeout(resolve, 20); });
 
 /** answers: { 'POST login': (body) => ({ account }) }. session says who is logged in at the start */
-async function onLogin(answers, test) {
+async function onLogin(answers, test, { resetToken = null } = {}) {
   const phone = h('div', { class: 'pp-phone' });
   document.body.append(phone);
   const asked = [];
@@ -16,7 +16,7 @@ async function onLogin(answers, test) {
   let loads = 0;
   let explored = 0;
   let done = false;
-  signIn(phone, { account, load: async () => { loads += 1; }, explore: () => { explored += 1; } }).then(() => { done = true; });
+  signIn(phone, { account, resetToken, load: async () => { loads += 1; }, explore: () => { explored += 1; } }).then(() => { done = true; });
   await settle();
   const field = (name) => phone.querySelector(`[name="${name}"]`);
   try {
@@ -63,6 +63,37 @@ export async function exploringNeedsNoAccount() {
     [...phone.querySelectorAll('button')].find((button) => button.textContent === 'Explore without an account').click();
     deepEqual([explored(), ...state(), asked], [1, false, 0, ['session']]);
   });
+}
+
+const press = (phone, text) => [...phone.querySelectorAll('button')].find((button) => button.textContent === text && !button.hidden).click();
+
+export async function forgettingAPasswordEmailsALink() {
+  const sent = [];
+  await onLogin({ session: () => ({ account: null }), 'forgot-password': (body) => { sent.push(body); return { sent: true }; } }, async ({ phone, state, warning, send }) => {
+    press(phone, 'Forgot password?');
+    deepEqual([phone.querySelector('[name="password"]').disabled, phone.querySelector('[name="email"]').disabled], [true, false]);
+    await send('a@b.co', '');
+    deepEqual(sent, [{ email: 'a@b.co' }]);
+    assert(phone.querySelector('[role="status"]').textContent.startsWith('If that email has an account'));
+    deepEqual([...state(), warning()], [false, 0, null]);
+    press(phone, 'Back to log in');
+    equal(phone.querySelector('[role="status"]').hidden, true);
+  });
+}
+
+export async function theLinkChoosesANewPasswordAndGoesIn() {
+  const sent = [];
+  const answers = {
+    session: () => ({ account: { email: 'someone@else.co' } }),
+    'reset-password': (body) => { sent.push(body); if (sent.length === 1) throw new ApiError('That link is old', 400); return { account: { email: 'a@b.co' } }; },
+  };
+  await onLogin(answers, async ({ phone, asked, state, warning, send, account }) => {
+    deepEqual([asked, phone.querySelector('[name="email"]').disabled], [[], true], 'even when someone is logged in');
+    await send('', 'long-enough');
+    deepEqual([...state(), warning()], [false, 0, 'That link is old']);
+    await send('', 'long-enough');
+    deepEqual([...state(), account.email, sent[1]], [true, 1, 'a@b.co', { token: 'abc', password: 'long-enough' }]);
+  }, { resetToken: 'abc' });
 }
 
 export async function aServerOutOfReachIsSaidAtOnce() {

@@ -32,6 +32,7 @@ Run the tests with `python -m unittest backend.tests.test_app`.
 |---|---|
 | `accounts` | email and hashed password (scrypt) |
 | `sessions` | who is logged in: a hash of each login cookie, and when it runs out (60 days) |
+| `password_resets` | a hash of each forgotten password link, and when it runs out (30 minutes) |
 | `account_records` | each account's own data: `account_id`, `collection` (`foodBatches`, `shoppingLists`, `receipts`, `recipes` for saved ones ...), `record_id` and the record as JSON |
 | `shared_records` | what everyone sees: the food catalogue, the recipes and the nutrition values |
 
@@ -54,6 +55,8 @@ JSON in and out. Errors are `{ "error": "words to show" }`. A POST must be sent 
 | `POST /api/signup` `{ email, password }` | make an account and log in. Passwords have 8 to 200 characters | no |
 | `POST /api/login` `{ email, password }` | log in | no |
 | `POST /api/logout` | log out | no |
+| `POST /api/forgot-password` `{ email }` | email a link for choosing a new password. The answer never says whether there is an account | no |
+| `POST /api/reset-password` `{ token, password }` | save the new password, log in, and log out everywhere else | no |
 | `GET /api/session` | `{ account: { email } }`, or `{ account: null }` | no |
 | `GET /api/recipes`, `GET /api/nutrition` | what everyone shares. Read only | no |
 | `GET /api/data` | the account's collections and the food catalogue, at once | yes |
@@ -61,17 +64,25 @@ JSON in and out. Errors are `{ "error": "words to show" }`. A POST must be sent 
 | `DELETE /api/data/<collection>/<id>` | remove one record | yes |
 | `POST /api/data/reset` | empty the account and start again | yes |
 
+## Email
+
+Sent through [Resend](https://resend.com) with Python's own `smtplib`. The settings are environment variables: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` (the API key) and `MAIL_FROM`. On the Pi, `deploy/setup-email.sh` asks for the key and sets them. Never put the key in Git.
+
+On your own PC nothing is emailed: Forgot password prints its link in the terminal running Flask. Links are emailed only on `panpanapp.co.uk` and its previews (`SITE_DOMAIN` in `app.py`).
+
 ## Files
 
 | File | What it does |
 |---|---|
 | `app.py` | puts the app together and serves the frontend |
 | `accounts.py` | signing up, logging in and out, and limits on guessing passwords |
+| `passwords.py` | forgotten passwords |
+| `mail.py` | sends email |
 | `records.py` | the data requests |
 | `database.py` | the tables, the connection and the seeds |
 
 ## Limits
 
-- Emails are not checked by sending one, so there is no "forgot my password".
+- Emails are not checked when you sign up. Someone who mistypes theirs can't reset their password.
 - The app loads your data when it opens. A change made on another phone shows the next time you open it.
 - Limits on wrong passwords are kept in memory: they need the site to stay one process, as `deploy/systemd/panpan-web@.service` runs it.

@@ -26,6 +26,16 @@ export class Account {
     return this.#keep(await this.#api('POST', 'login', { email, password }));
   }
 
+  /** Email a link for choosing a new password. It says nothing about whether the email has an account */
+  async forgotPassword(email) {
+    await this.#api('POST', 'forgot-password', { email });
+  }
+
+  /** Save a new password with the token from that link, and log in */
+  async resetPassword(token, password) {
+    return this.#keep(await this.#api('POST', 'reset-password', { token, password }));
+  }
+
   async logOut() {
     return this.#keep(await this.#api('POST', 'logout'));
   }
