@@ -85,6 +85,11 @@ panpan/
 │  ├─ README.md
 │  └─ tests/test_app.py
 ├─ requirements.txt            Python backend dependency
+├─ deploy/                     publishes main and every branch with the backend from the Raspberry Pi
+│  ├─ setup-pi.sh  panpan_deploy.py  Caddyfile
+│  ├─ systemd/                 the services and the timer
+│  ├─ README.md
+│  └─ tests/test_panpan_deploy.py
 │
 ├─ shared/
 │  ├─ collections.js the collections shared/ owns ({ model, seed }), merged by core/feature-registry.js
@@ -429,4 +434,5 @@ Do only the phase you are asked for. Each phase ends with design-check at 0 prob
 - Flask serves `/` from the existing `index.html` and serves the frontend asset directories. PanPan's JavaScript router continues to handle screens.
 - `/api/health`, `/api/recipes` and `/api/accounts` are a minimal demonstration API. SQLite lives in the ignored `instance/` directory; Python's built-in `sqlite3` keeps the Raspberry Pi footprint small.
 - This prototype stores demo recipe records and account registrations (passwords are hashed), but it does not yet authenticate requests, associate private data with accounts, or connect the app's `LocalRepository` to the API. Do not expose it to the public internet or use real personal data.
+- `deploy/` publishes `main` at `panpanapp.co.uk` and every other branch that has `backend/app.py` at `<branch>.panpanapp.co.uk`, from a Raspberry Pi through a Cloudflare tunnel (`deploy/README.md`).
 - The Flask development server is for local/LAN testing only. A public deployment and installable PWA still need HTTPS, production serving, authentication/authorization, and the agreed frontend data-source integration.

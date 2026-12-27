@@ -1,0 +1,10 @@
+# Looks for new, changed and deleted branches every 2 minutes
+[Unit]
+Description=Check GitHub for PanPan branches
+
+[Timer]
+OnStartupSec=30s
+OnUnitInactiveSec=2min
+
+[Install]
+WantedBy=timers.target

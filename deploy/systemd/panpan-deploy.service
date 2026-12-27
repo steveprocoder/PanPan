@@ -1,0 +1,9 @@
+# One pass of panpan_deploy.py. Started by panpan-deploy.timer
+[Unit]
+Description=Publish PanPan branches from GitHub
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/deploy/panpan_deploy.py
+TimeoutStartSec=30min
+NoNewPrivileges=yes

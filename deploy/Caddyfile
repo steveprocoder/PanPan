@@ -1,0 +1,28 @@
+# Helper, not on class diagram · sends each web address to its branch's server.
+# Only the Cloudflare tunnel on this Pi can reach these ports: 8000 is the main site, 8080 is every preview.
+{
+	admin off
+	auto_https off
+}
+
+http://:{$PANPAN_MAIN_PORT:8000} {
+	bind 127.0.0.1
+	reverse_proxy unix/{$PANPAN_RUN}/main.sock
+}
+
+http://:{$PANPAN_PREVIEW_PORT:8080} {
+	bind 127.0.0.1
+	# The pattern allows only letters, digits and hyphens, so an address can never name another file
+	@preview header_regexp branch Host ^([a-z0-9-]+)\.panpanapp\.co\.uk$
+	handle @preview {
+		header X-Robots-Tag "noindex, nofollow"
+		reverse_proxy unix/{$PANPAN_RUN}/{re.branch.1}.sock
+	}
+	handle {
+		respond "Not found" 404
+	}
+	handle_errors {
+		header Cache-Control no-store
+		respond "No PanPan branch is published at this address. New branches take a few minutes, and need backend/app.py." 404
+	}
+}
