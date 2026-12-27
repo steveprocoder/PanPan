@@ -67,8 +67,7 @@ Open recipe screens load again on `inventory:changed` and `recipes:saved`. What 
 
 ## Your own recipes
 
-- **Saved** has three tabs: Saved (with a heart), Mine, and Everyone (people's public recipes, then PanPan's). "Add a recipe" drops down the ways to add one: write it, or paste the link of a video, post or website.
-- **With nothing kept yet,** Saved opens on Everyone.
+- **Recipes** (the `saved` route, opened with "Browse recipes" on What Do I Cook?) has three tabs: Everyone (people's public recipes, then PanPan's), Saved (with a heart) and Mine. It opens on Everyone. "Add a recipe" drops down the ways to add one: write it, or paste the link of a video, post or website.
 - **Mock ones** for the backend's test account and Mia are in `core/data/mock-recipes.js`; run `node tools/export-seeds.mjs` after changing them.
 - **Stored** through `LocalRepository.saveRecipe` like a saved recipe, with `saved` and `isMine` true. `isPublic` lets others see it, under the `displayName` in the person's profile (`sources/public/README.md`). They start private.
 - **Unfinished:** without an ingredient and a step (`isFinished`) it shows under Mine only. It is never suggested, and never public.

@@ -126,8 +126,7 @@ export async function theTilesAreTheFoodYouCanStillUse() {
   store.addBatch(new FoodBatch({ batchId: 'batch-old', itemId: 'item-honey', locationId: 'fridge-1', inventoryId: store.inventoryId, amount: 100, bestBeforeDate: addDays(today(), -1) }));
   await repository.saveInventory(store);
   const { shown } = await open({ screen: 'pick' });
-  const { tiles, saved } = shown.showFilters[1];
-  equal(saved, 2);
+  const { tiles } = shown.showFilters[1];
   equal(new Set(tiles.map((tile) => tile.familyId)).size, tiles.length, 'one per family');
   assert(!tiles.some((tile) => tile.familyId === 'fam-honey'), 'expired food is left out');
   assert(!tiles.some((tile) => store.catalogue.findFamily(tile.familyId).foodType === 'Meal prep'), 'and meal prep');
@@ -141,6 +140,7 @@ export async function theTilesAreTheFoodYouCanStillUse() {
 export async function savedRecipesComeNewestFirstWithTheirBadges() {
   const { open } = await setup();
   const { shown } = await open({ screen: 'saved' });
+  await shown.showMatches[1].actions.openTab('saved');
   const [matches, { cards }] = shown.showMatches;
   deepEqual(titles(matches), ['Chicken tomato pasta', 'Banana pancakes']);
   deepEqual(matches.map((match) => cards[match.matchId].short), [0, 1]);

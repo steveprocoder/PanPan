@@ -23,6 +23,8 @@ const onSaved = (test) => onRecipeScreen({ params: { screen: 'saved' }, prepare,
 
 export async function eachTabHasItsOwnRecipes() {
   await onSaved(async ({ el, press }) => {
+    equal(names(el).length, 10, 'it opens on Everyone');
+    await press('Saved');
     deepEqual(names(el), ['Chicken tomato pasta', 'Banana pancakes'], 'Saved: the ones with a heart');
     await press('Mine');
     deepEqual(names(el), ['No name yet', 'My soup']);
@@ -35,7 +37,7 @@ export async function eachTabHasItsOwnRecipes() {
   });
 }
 
-export async function withNothingKeptItOpensOnEveryone() {
+export async function withNothingKeptSavedSaysWhatToDo() {
   const forget = async ({ repository }) => {
     for (const recipe of await repository.loadSavedRecipes()) {
       recipe.setSaved(false);

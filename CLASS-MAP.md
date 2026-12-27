@@ -321,7 +321,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/recipes/core/services/recipe-rows.js` | A Recipe from a source's plain row | working |
 | `features/recipes/core/views/parts/WhatDoICook.js` | Draws What Do I Cook? | working |
 | `features/recipes/core/views/parts/RecipeIdeas.js` | Draws Recipe ideas | working |
-| `features/recipes/core/views/parts/SavedRecipes.js` | Draws Saved recipes: its tabs and cards | working |
+| `features/recipes/core/views/parts/SavedRecipes.js` | Draws Recipes (Browse recipes): its tabs and cards | working |
 | `features/recipes/core/views/parts/AddRecipe.js` | "Add a recipe" on Saved: the three ways, and the box for a link | working |
 | `features/recipes/core/views/parts/MatchCard.js` | A recipe card with its badge and missing cookware | working |
 | `features/recipes/core/views/parts/RecipeSummary.js` | The Recipe page's top card: pictures, time, servings, what is ready, cookware | working |

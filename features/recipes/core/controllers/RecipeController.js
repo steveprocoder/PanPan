@@ -32,14 +32,14 @@ const MAX_SERVINGS = 12;
  * One controller class for every recipe screen; each open screen has its own instance. The route's params say which:
  *   { screen: 'pick' }    What Do I Cook?      showFilters(filter, scene)
  *   { screen: 'ideas' }   Recipe ideas         showFilters, then showMatches or showClosestMatches(matches, scene)
- *   { screen: 'saved' }   Saved recipes        showMatches(matches, scene), for one of its tabs: 'saved', 'mine' or 'everyone'
+ *   { screen: 'saved' }   Recipes (Browse)     showMatches(matches, scene), for one of its tabs: 'saved', 'mine' or 'everyone'
  *   { recipeId }          the Recipe page      showRecipe(recipe, scene) and the other show methods of RecipeDetailView
  * Built: everything but generateAIRecipe (Phase 7). Every operation is async, as the data is.
  * A recipe the person made (isMine) is kept with the saved ones. It is changed on the 'draft' screen (ReelImportController).
  * A saved recipe is a full copy. It is used instead of the source's one, and is all there is when no source can be reached (UC3).
  *
  * The views' second argument, `scene`, is not on V4 (a change for the team to agree, as KitchenView's is). recipe-scenes.js works it out:
- *   pick    { screen, tiles, saved, showCards, showMacros }
+ *   pick    { screen, tiles, showCards, showMacros }
  *   ideas   { screen, cards, onlySaved, actions: { limitTime(minutes), clearFilters() } }
  *   saved   { screen, tab, cards, actions: { openTab(tab), write(), addLink(text), open(recipeId) } }
  *   recipe  recipePage()'s fields, and { match, servings, minServings, maxServings, showCards, showMacros }
@@ -53,7 +53,7 @@ export class RecipeController extends Controller {
   #sources;
   #units;
   #screen = null;
-  #tab = 'saved';
+  #tab = 'everyone';
   #recipe = null;
   #servings = null;
   #saving = false;
@@ -69,7 +69,6 @@ export class RecipeController extends Controller {
   /** The screen opens. A recipe nobody has (any more) goes back to where it was opened from */
   async enter({ screen = 'recipe', recipeId = null } = {}) {
     this.#screen = screen;
-    if (screen === 'saved' && !(await this.#repository.loadSavedRecipes()).length) this.#tab = 'everyone'; // nothing kept yet: show some to choose from
     if (screen === 'recipe' && !await this.selectRecipe(recipeId)) {
       router.backWhenIdle();
       return;
@@ -161,12 +160,12 @@ export class RecipeController extends Controller {
 
   async #showPicks() {
     const load = ++this.#load;
-    const [store, locations, profile, saved] = await Promise.all([
-      this.#repository.loadInventory(), this.#repository.loadStorageLocations(), this.#repository.loadUserProfile(USER_ID), this.#repository.loadSavedRecipes()]);
+    const [store, locations, profile] = await Promise.all([
+      this.#repository.loadInventory(), this.#repository.loadStorageLocations(), this.#repository.loadUserProfile(USER_ID)]);
     if (load !== this.#load) return; // a newer load is on its way
     const { filter } = recipeSession;
     filter.prioritisedFamilyIds = cookPicks.list();
-    this.view.showFilters?.(filter, { screen: 'pick', tiles: pickTiles(store, namesOf(locations), today()), saved: saved.length, ...cardChoices(profile) });
+    this.view.showFilters?.(filter, { screen: 'pick', tiles: pickTiles(store, namesOf(locations), today()), ...cardChoices(profile) });
   }
 
   async #showIdeas() {
