@@ -1,0 +1,14 @@
+# One published branch. %i is its name in the web address. Installed by setup-pi.sh, started by panpan_deploy.py
+[Unit]
+Description=PanPan branch %i
+
+[Service]
+WorkingDirectory=%h/previews/branches/%i/current
+ExecStartPre=/usr/bin/mkdir -p %t/panpan
+ExecStart=%h/previews/branches/%i/current/.venv/bin/gunicorn --no-control-socket --worker-class gthread --workers 1 --threads 8 --bind unix:%t/panpan/%i.sock backend.app:app
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,13 @@
+# Sends each web address to its branch's server. Installed by setup-pi.sh
+[Unit]
+Description=PanPan web addresses (Caddy)
+
+[Service]
+Environment=PANPAN_RUN=%t/panpan
+ExecStart=/usr/bin/caddy run --config %h/deploy/Caddyfile --adapter caddyfile
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
