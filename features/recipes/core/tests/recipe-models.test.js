@@ -13,12 +13,14 @@ import { deepEqual, equal, throws } from '../../../../tools/assert.js';
 const pasta = (values = {}) => new RecipeIngredient({ ingredientId: 'i1', recipeId: 'r1', familyId: 'fam-pasta', itemId: 'item-pasta-penne', baseGrams: 200, quantityKnown: true, gramsKnown: true, ...values });
 const item = (itemId, familyId, measure = 'g', gramsPerUnit = null) => new FoodItem({ itemId, familyId, itemName: itemId, measure, gramsPerUnit });
 
-export function amountsScaleWithServingsInStepsOf5g() {
+export function amountsAreTheRecipesOwnAndScaleWithServings() {
   equal(pasta().getScaledGrams(2, 2), 200);
   equal(pasta().getScaledGrams(2, 3), 300);
-  equal(pasta({ baseGrams: 25 }).getScaledGrams(2, 1), 15, '12.5 g rounds up');
-  equal(pasta({ baseGrams: 25 }).getScaledGrams(2, 3), 40, '37.5 g');
-  equal(pasta({ baseGrams: 8 }).getScaledGrams(4, 1), 5, 'never less than 5 g');
+  equal(pasta({ baseGrams: 25 }).getScaledGrams(2, 1), 13, '12.5 g to a whole gram');
+  equal(pasta({ baseGrams: 25 }).getScaledGrams(2, 3), 38, '37.5 g');
+  equal(pasta({ baseGrams: 12.5 }).getScaledGrams(2, 2), 12.5, 'as the recipe says');
+  equal(pasta({ baseGrams: 2.6 }).getScaledGrams(4, 4), 2.6, 'a spice stays small');
+  equal(pasta({ baseGrams: 8 }).getScaledGrams(3, 1), 2.7, 'small amounts keep a decimal');
   equal(pasta({ gramsKnown: false }).getScaledGrams(2, 2), null);
 }
 

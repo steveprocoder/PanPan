@@ -22,11 +22,13 @@ export function halves(n) {
   return ((whole ? String(whole) : '') + (half ? '½' : '')) || '0';
 }
 
-/** An amount in an item's own measure: 450 g, 1.2 kg, 500 ml, 1 l, ×3, ×1½ */
+const tenths = (n) => Math.round(n * 10) / 10;
+
+/** An amount in an item's own measure: 450 g, 2.5 g, 1.2 kg, 500 ml, 1 l, ×3, ×1½ */
 export function fmtAmt(measure, amount) {
   if (measure === 'unit') return '×' + halves(amount);
-  if (measure === 'ml') return amount >= 1000 ? +(amount / 1000).toFixed(2) + ' l' : Math.round(amount) + ' ml';
-  return amount >= 1000 ? +(amount / 1000).toFixed(2) + ' kg' : Math.round(amount) + ' g';
+  if (measure === 'ml') return amount >= 1000 ? +(amount / 1000).toFixed(2) + ' l' : tenths(amount) + ' ml';
+  return amount >= 1000 ? +(amount / 1000).toFixed(2) + ' kg' : tenths(amount) + ' g';
 }
 
 /** How an amount reads: meal prep in portions ('1 portion', '1½ portions'), everything else as fmtAmt */

@@ -199,6 +199,35 @@ class DraftTests(unittest.TestCase):
         self.assertEqual([(part["instruction"], part["uses"]) for part in found["steps"]], [("Peel the carrots and slice them into thin batons. Beat the eggs.", [0, 1]), ("Fry.", [0])])
         self.assertEqual(recipe_draft.checked_recipe(answer(foods), ITEMS, FAMILIES)["steps"], [])  # half a recipe stays half
 
+    def test_spoons_are_weighed_even_when_the_ai_forgets(self):
+        for written, ml in (("½ tsp", 2.5), ("half a teaspoon", 2.5), ("1/2 tsp", 2.5), ("2 teaspoons", 10), ("2tsp", 10), ("a tablespoon", 15), ("1½ tbsp", 22.5), ("1 1/2 tbsp", 22.5), ("one and a half tsp", 7.5),
+                            ("1-2 tsp", 5), ("1 to 2 tsp", 5), ("1 tbsp + 1 tsp", 20), ("2 tsp or 8 g", 10), ("2 heaped tsp", 10), ("some tsp", None), ("a few tsp", None), ("0 tsp", None), ("1/0 tsp", 5), ("2", None), ("", None)):
+            self.assertEqual(recipe_draft._spoon_ml(written), ml, written)
+        self.assertEqual(self.amounts(food("2 tbsp|flour")), [("item-flour", 15, "g")])
+        self.assertEqual(self.amounts(food("2 tbsp|flour", None, 2, "unit")), [("item-flour", 15, "g")])
+        self.assertEqual(self.amounts(food("2 tbsp|milk", None, 300, "ml")), [("item-milk", 30, "ml")])  # a sum that can't be right
+        self.assertEqual(self.amounts(food("1 tbsp|eggs")), [("item-eggs", None, None)])  # counted food has no spoon weight
+
+    def test_a_food_in_two_parts_of_the_dish_is_added_up(self):
+        items = [{"itemId": f"item-{name.replace(' ', '-')}", "itemName": name, "measure": "g", "gramsPerUnit": 1, "familyId": f"fam-{name}"} for name in ("paprika", "chilli powder")]
+        foods = [food("1 tsp|paprika", None, 2.5), food("½ tsp|chilli powder"), food("2 tsp|paprika", None, 8), food("½ tsp|chilli powder", None, 2)]
+        found = recipe_draft.checked_recipe(answer(foods, [step("Season.", [0, 1]), step("Mix.", [2, 3])]), items, {row["familyId"]: row["itemName"] for row in items}, True)
+        self.assertEqual([(part["displayText"], part["quantity"]) for part in found["ingredients"]], [("paprika", 10.5), ("chilli powder", 3.25)])
+        self.assertEqual([part["uses"] for part in found["steps"]], [[0, 1], [0, 1]])
+
+    def test_cutting_is_said_once_and_names_the_food(self):
+        def steps(prep, *method, name="chicken breasts", video=False):
+            found = recipe_draft.checked_recipe(answer([food(f"3|{name}", prep=prep)], method), ITEMS, FAMILIES, video)
+            return [part["instruction"] for part in found["steps"]]
+
+        cut = "Butterfly the chicken breasts and slice them in half."
+        self.assertEqual(steps("Butterfly them, slice them in half", step(cut, [0])), [cut])
+        self.assertEqual(steps("Butterfly the breasts", step(cut)), [cut])  # also when the AI forgets what a step uses
+        self.assertEqual(steps("Butterfly them", step("Fry.", [0])), ["Chicken breasts: butterfly them.", "Fry."])
+        self.assertEqual(steps("Peel and slice the carrots", step("Slice the carrots.", [0]), name="carrots"), ["Peel and slice the carrots.", "Slice the carrots."])
+        self.assertEqual(steps("Slice the carrots", step("Slice the onion."), name="carrots"), ["Slice the carrots.", "Slice the onion."])
+        self.assertEqual(steps("Leaving the leaves whole", step("Fry.", [0]), video=True), ["Fry."])
+
     def test_foods_are_found_by_name_even_when_the_ai_forgets(self):
         shared = json.loads((Path(__file__).parents[1] / "seed/shared.json").read_text(encoding="utf-8"))
         items, families = list(shared["foodItems"].values()), {key: row["familyName"] for key, row in shared["foodFamilies"].items()}
@@ -208,7 +237,7 @@ class DraftTests(unittest.TestCase):
             ("fresh parsley", "parsley"), ("flat-leaf parsley", "parsley"), ("Parmesan", "cheese-parmesan"), ("free-range eggs", "eggs"), ("large egg", "eggs"), ("olive oil", "oil"), ("red onion", "onion-red"),
             ("onions", "onion-brown"), ("pasta", "pasta-penne"), ("spaghetti", "pasta-spaghetti"), ("chicken breasts", "chicken-breast"), ("chicken stock", "stock-chicken"), ("tomatoes", "tomato-salad"),
             ("chopped tomatoes", "tomato-tinned"), ("tomato purée", "tomato-puree"), ("crème fraîche", "creme-fraiche"), ("garlic cloves", "garlic"), ("ground black pepper", "black-pepper"), ("red pepper", "pepper-red"),
-            ("coconut milk", "coconut-milk"), ("milk", "milk"), ("mince", None), ("almond milk", None), ("red", None), ("stock cube holder", None), ("cream of tartar", None), ("bicarbonate of soda", None), ("", None),
+            ("coconut milk", "coconut-milk"), ("onion powder", "onion-powder"), ("garlic granules", "garlic-powder"), ("ground white pepper", "white-pepper"), ("smoked paprika", "paprika"), ("garlic salt", None), ("celery salt", None), ("milk", "milk"), ("mince", None), ("almond milk", None), ("red", None), ("stock cube holder", None), ("cream of tartar", None), ("bicarbonate of soda", None), ("", None),
         ):
             found = recipe_draft._named(name, names)
             self.assertEqual(found and found["itemId"], item_id and f"item-{item_id}", name)

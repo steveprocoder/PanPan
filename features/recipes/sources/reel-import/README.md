@@ -42,7 +42,7 @@ ReelImport, VideoEvidence, TranscriptionService «M» · ReelImportController «
 
 - **Never guessed.** An amount the recipe doesn't give stays "?". `validateRecipe` lists what else it doesn't say, and the screen shows it.
 - **Foods** are matched to the catalogue. What isn't in it stays as words ("1 sheet filo pastry"), as when typed in.
-- **Cutting and peeling** isn't in the ingredients: the backend puts it in the first steps of the method.
+- **Cutting and peeling** isn't in the ingredients: the backend puts it in the first steps of the method, unless the method already says it.
 - **When it can't be read** the reason is shown, and the person types it in or taps "Read it for me" to try again. That button also shows on a link kept another day, as long as nothing is filled in.
 - **In the demo,** or when the backend has no key, it isn't read: the person types it in.
 
