@@ -1,0 +1,40 @@
+{
+  "userProfiles": {
+    "user-1": {"userId":"user-1","displayName":null,"notificationsEnabled":true,"expiryAlertDays":3,"smartwatchPaired":false,"headsetPaired":false,"reducedMotion":false,"foodCardsEnabled":true,"undoPromptEnabled":true,"macroTrackingEnabled":true,"introSeen":false}
+  },
+  "inventoryStores": {
+    "inv-1": {"inventoryId":"inv-1","lastUpdated":null,"cookwareIds":["cw-oven","cw-hob","cw-microwave","cw-air-fryer","cw-toaster","cw-kettle","cw-blender","cw-slow-cooker","cw-rice-cooker","cw-frying-pan","cw-saucepan","cw-baking-tray"]}
+  },
+  "storageLocations": {
+    "loc-shelf1": {"locationId":"loc-shelf1","locationName":"Dry food","locationType":"cupboard","displayOrder":1},
+    "loc-shelf2": {"locationId":"loc-shelf2","locationName":"Veg & bread","locationType":"cupboard","displayOrder":2},
+    "loc-shelf3": {"locationId":"loc-shelf3","locationName":"Spuds & onions","locationType":"cupboard","displayOrder":3},
+    "loc-shelf4": {"locationId":"loc-shelf4","locationName":"Tins & jars","locationType":"cupboard","displayOrder":4},
+    "loc-shelf5": {"locationId":"loc-shelf5","locationName":"Baking","locationType":"cupboard","displayOrder":5},
+    "loc-shelf6": {"locationId":"loc-shelf6","locationName":"Snacks","locationType":"cupboard","displayOrder":6},
+    "loc-counter": {"locationId":"loc-counter","locationName":"Fruit bowl","locationType":"cupboard","displayOrder":7},
+    "loc-open1": {"locationId":"loc-open1","locationName":"Open shelf, left","locationType":"cupboard","displayOrder":8},
+    "loc-open2": {"locationId":"loc-open2","locationName":"Open shelf, right","locationType":"cupboard","displayOrder":9},
+    "loc-door": {"locationId":"loc-door","locationName":"Fridge door","locationType":"fridge","displayOrder":10},
+    "loc-f1": {"locationId":"loc-f1","locationName":"Fridge, shelf 1","locationType":"fridge","displayOrder":11},
+    "loc-f2": {"locationId":"loc-f2","locationName":"Fridge, shelf 2","locationType":"fridge","displayOrder":12},
+    "loc-f3": {"locationId":"loc-f3","locationName":"Fridge, shelf 3","locationType":"fridge","displayOrder":13},
+    "loc-f4": {"locationId":"loc-f4","locationName":"Fridge, shelf 4","locationType":"fridge","displayOrder":14},
+    "loc-drawer": {"locationId":"loc-drawer","locationName":"Veg drawer","locationType":"fridge","displayOrder":15},
+    "loc-freezer": {"locationId":"loc-freezer","locationName":"Freezer","locationType":"freezer","displayOrder":16}
+  },
+  "cookwareItems": {
+    "cw-oven": {"cookwareId":"cw-oven","cookwareName":"oven","owned":true,"custom":false},
+    "cw-hob": {"cookwareId":"cw-hob","cookwareName":"hob","owned":true,"custom":false},
+    "cw-microwave": {"cookwareId":"cw-microwave","cookwareName":"microwave","owned":true,"custom":false},
+    "cw-air-fryer": {"cookwareId":"cw-air-fryer","cookwareName":"air fryer","owned":false,"custom":false},
+    "cw-toaster": {"cookwareId":"cw-toaster","cookwareName":"toaster","owned":true,"custom":false},
+    "cw-kettle": {"cookwareId":"cw-kettle","cookwareName":"kettle","owned":true,"custom":false},
+    "cw-blender": {"cookwareId":"cw-blender","cookwareName":"blender","owned":false,"custom":false},
+    "cw-slow-cooker": {"cookwareId":"cw-slow-cooker","cookwareName":"slow cooker","owned":false,"custom":false},
+    "cw-rice-cooker": {"cookwareId":"cw-rice-cooker","cookwareName":"rice cooker","owned":false,"custom":false},
+    "cw-frying-pan": {"cookwareId":"cw-frying-pan","cookwareName":"frying pan","owned":true,"custom":false},
+    "cw-saucepan": {"cookwareId":"cw-saucepan","cookwareName":"saucepan","owned":true,"custom":false},
+    "cw-baking-tray": {"cookwareId":"cw-baking-tray","cookwareName":"baking tray","owned":true,"custom":false}
+  }
+}
