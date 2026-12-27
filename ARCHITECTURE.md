@@ -147,7 +147,7 @@ panpan/
 │  │  ├─ _template/
 │  │  ├─ core/   models: Recipe, RecipeIngredient, RecipeStep, RecipeMatch,
 │  │  │                  IngredientAvailability, RecipeFilter
-│  │  │          services: RecipeRankingService, AIRecipeService   (AIRecipeService is MOCK)
+│  │  │          services: RecipeRankingService, AIRecipeService   (AIRecipeService asks the backend)
 │  │  │          controllers: RecipeController
 │  │  │          views: RecipeSuggestionView, RecipeDetailView
 │  │  │          source-contract.js  sources.js
@@ -157,7 +157,7 @@ panpan/
 │  │     ├─ ai-generated/  source.js   (uses AIRecipeService)
 │  │     ├─ public/        services: PublicRecipes (other people's, from the backend)   source.js
 │  │     └─ reel-import/   models: ReelImport, VideoEvidence
-│  │                       services: TranscriptionService   (MOCK)
+│  │                       services: TranscriptionService   (asks the backend)
 │  │                       controllers: ReelImportController
 │  │                       views: ReelImportView
 │  │                       source.js

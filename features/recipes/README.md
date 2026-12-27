@@ -86,7 +86,7 @@ Changes for the team to agree for V5: `isMine` and `isPublic` on Recipe, and an 
 
 ## Mocks
 
-None so far; the recipes are sample data (`sources/database/README.md`). AIRecipeService ("Make something up") and TranscriptionService (reading a link) will be MOCK (Phase 7).
+None so far; the recipes are sample data (`sources/database/README.md`). Reading a link is real (`sources/reel-import/README.md`). AIRecipeService's `generateRecipe` ("Make something up") will be MOCK (Phase 7).
 
 ## How to add a datapoint
 
@@ -108,6 +108,6 @@ Phase 5: What Do I Cook?, Recipe ideas, Saved and the Recipe page are built, on 
 |---|---|
 | `RecipeDetailView.showMacrosPerServing` | 6 |
 | "Make something up": `generateAIRecipe`, AIRecipeService, `showAIUnavailableMessage`, the `ai-generated` source | 7 |
-| Reading the video or page behind a link: TranscriptionService and the rest of `reel-import` | 7 |
+| The rest of `reel-import`: `checkAvailability`, `showHaveAndNeed`, `showCookOptions` | 7 |
 
 Your own recipes have no cookware, timers on steps, or pictures yet. Left out because V4 has nothing for them: the meal and diet chips, and Just bought. `swapIngredient` works, but no screen has a button for it.

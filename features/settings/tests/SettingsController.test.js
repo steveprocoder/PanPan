@@ -128,7 +128,7 @@ export async function resetPutsEverySeedBack() {
 }
 
 export function everyMockSaysWhereItIsAndWhatTheRealThingNeeds() {
-  equal(MOCKS.length, 9);
+  equal(MOCKS.length, 8);
   for (const { name, where, real } of MOCKS) assert(name && where && real, name);
   assert(!MOCKS.some(({ where }) => /preview/i.test(where)), 'the Preview button isn’t built');
 }

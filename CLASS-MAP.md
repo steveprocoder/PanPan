@@ -73,16 +73,16 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | IngredientAvailability | «M» | `features/recipes/core/models/IngredientAvailability.js` | V2 | built | worked out each time, never stored; schema `ingredient-availability.schema.js`. Runtime fields `ingredient`, `pool`, `substitute` |
 | RecipeFilter | «M» | `features/recipes/core/models/RecipeFilter.js` | V2 | built | one for the session (`core/services/recipe-session.js`), never stored; schema `recipe-filter.schema.js` |
 | RecipeRankingService | «M» | `features/recipes/core/services/RecipeRankingService.js` | V2 | built | made with the recipes to rank: `new RecipeRankingService({ recipes, units })` (not on V4). Remembers the kitchen, servings and filter of its last `rank()` or `matchRecipe()` |
-| AIRecipeService | «M» | `features/recipes/core/services/AIRecipeService.js` | V4 | stub | changed in V4. MOCK when built |
+| AIRecipeService | «M» | `features/recipes/core/services/AIRecipeService.js` | V4 | stub | changed in V4. Built: `extractRecipeDraft`, `validateRecipe`, `isAvailable` (Gemini, asked by `backend/recipe_import.py`). `generateRecipe` is Phase 7 |
 | RecipeController | «C» | `features/recipes/core/controllers/RecipeController.js` | V2 | stub | Built (Phase 5): everything but `generateAIRecipe` (Phase 7). `swapIngredient` has no button on any screen. Gives its views a `scene` (not on V4) |
 | RecipeSuggestionView | «V» | `features/recipes/core/views/RecipeSuggestionView.js` | V2 | stub | Built (Phase 5): `showFilters`, `showMatches`, `showClosestMatches`. `showAIUnavailableMessage` is Phase 7. One view, three routes: `cook`, `recipes`, `saved` |
 | RecipeDetailView | «V» | `features/recipes/core/views/RecipeDetailView.js` | V2 | stub | Built (Phase 5): everything but `showMacrosPerServing` (Phase 6). Makes its own ShoppingListController; opens `cookhow` for the CookingController |
 | RecipeDatabase | «M» | `features/recipes/sources/database/services/RecipeDatabase.js` | V2 | built | async; asks the source `recipe-config.js` names: the backend's database, or sample data |
-| ReelImport | «M» | `features/recipes/sources/reel-import/models/ReelImport.js` | V2 | stub | schema `reel-import.schema.js`, collection `reelImports`. Built: everything but `getEvidence` (Phase 7). Not stored yet |
-| VideoEvidence | «M» | `features/recipes/sources/reel-import/models/VideoEvidence.js` | V2 | stub | schema `video-evidence.schema.js`, collection `videoEvidence` |
-| TranscriptionService | «M» | `features/recipes/sources/reel-import/services/TranscriptionService.js` | V2 | stub | MOCK when built |
-| ReelImportController | «C» | `features/recipes/sources/reel-import/controllers/ReelImportController.js` | V2 | stub | Built: `startShareImport`, `startLinkImport`, `editDraft`, `confirmRecipe`. The rest is Phase 7 |
-| ReelImportView | «V» | `features/recipes/sources/reel-import/views/ReelImportView.js` | V2 | stub | Built: `showShareConfirmation`, `showRecipeEditor`, `showMissingQuantityPrompt`, `showImportFailure`, `showManualEntryOption` |
+| ReelImport | «M» | `features/recipes/sources/reel-import/models/ReelImport.js` | V2 | built | schema `reel-import.schema.js`, collection `reelImports`. Not stored: the recipe keeps the link |
+| VideoEvidence | «M» | `features/recipes/sources/reel-import/models/VideoEvidence.js` | V2 | built | schema `video-evidence.schema.js`, collection `videoEvidence`. Not stored |
+| TranscriptionService | «M» | `features/recipes/sources/reel-import/services/TranscriptionService.js` | V2 | built | asks `backend/recipe_import.py`. No mock |
+| ReelImportController | «C» | `features/recipes/sources/reel-import/controllers/ReelImportController.js` | V2 | stub | Everything but `checkAvailability` (Phase 7) is built |
+| ReelImportView | «V» | `features/recipes/sources/reel-import/views/ReelImportView.js` | V2 | stub | Built: `showShareConfirmation`, `showProgress`, `showRecipeEditor`, `showMissingQuantityPrompt`, `showImportFailure`, `showManualEntryOption` |
 
 ### Cooking master (`features/cooking/`)
 
@@ -216,9 +216,17 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `backend/records.py` | Each account's records, and the shared recipes and nutrition values | working |
 | `backend/mock_accounts.py` | The mock accounts every database has: test, and Mia's public recipes | working |
 | `backend/public_recipes.py` | Other people's public recipes | working |
+| `backend/recipe_import.py` | Reading a recipe link: the requests and their limits | working |
+| `backend/safe_fetch.py` | Opens a web page, public addresses only | working |
+| `backend/recipe_page.py` | Finds the recipe in a web page | working |
+| `backend/social_posts.py` | A post's caption and video, with yt-dlp | working |
+| `backend/gemini.py` | Asks Gemini | working |
+| `backend/recipe_draft.py` | What Gemini is asked, and checking its answers | working |
 | `backend/database.py` | The SQLite tables, connection and seeds | working |
 | `backend/tests/test_app.py` | Tests for the backend | working |
+| `backend/tests/test_recipe_import.py` | Tests for reading recipe links | working |
 | `deploy/setup-email.sh` | Lets the sites on the Pi send email (asks for the Resend API key) | working |
+| `deploy/setup-ai.sh` | Lets the sites on the Pi read recipe links (asks for the Gemini API key) | working |
 | `deploy/panpan_deploy.py` | Publishes every GitHub branch that has the Flask backend on the Raspberry Pi (`deploy/README.md`) | working |
 | `deploy/backup/panpan_backup.py` | Backs up the main site's database on the Pi, and puts a backup back | working |
 | `deploy/backup/setup.sh` | Installs the nightly backup on the Pi | working |
@@ -337,6 +345,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/recipes/sources/reel-import/services/recipe-draft.js` | What Check recipe shows and changes, and what the recipe still needs | working |
 | `features/recipes/sources/reel-import/views/parts/RecipeEditor.js` | Draws Check recipe | working |
 | `features/recipes/sources/reel-import/tests/check-recipe.test.js` | Tests for Check recipe (need a page) | working |
+| `features/recipes/sources/reel-import/tests/read-link.test.js` | Tests for reading the recipe behind a link (need a page) | working |
 | `features/recipes/sources/public/source.js` | The public source: other people's recipes | working |
 | `features/recipes/sources/public/services/PublicRecipes.js` | Other people's public recipes, from the backend | working |
 | `features/recipes/sources/public/tests/PublicRecipes.test.js` | Tests for the public recipes | working |

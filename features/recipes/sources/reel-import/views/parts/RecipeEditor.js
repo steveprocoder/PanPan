@@ -7,8 +7,8 @@ const icon = (name, size) => PanPan.Emoji({ name, size, alt: '' });
 const card = (...children) => h('section', { class: 'pp-card pp-pad pp-draft-card' }, h('div', { class: 'pp-shine-line' }), ...children);
 
 /**
- * RecipeEditor(scene) → { els, update(scene), missing(count), explain('post' | 'page'), fail(reason), start() }
- * The scene is ReelImportController's. Text boxes are built once and keep what is typed in them.
+ * RecipeEditor(scene) → { els, update(scene), missing(count), explain(), progress(stage), fail(reason), start() }
+ * The scene is ReelImportController's. While its link is being read (scene.reading) only where it is from and the stage show. Text boxes are built once and keep what is typed in them.
  */
 export function RecipeEditor(first) {
   let scene = first;
@@ -19,6 +19,8 @@ export function RecipeEditor(first) {
     scene.link ? h('a', { class: 'pp-pill-button pp-link-button', href: scene.link, target: '_blank', rel: 'noopener noreferrer' }, 'Open it') : null);
   const note = h('p', { class: 'caption', role: 'status', hidden: true });
   const problem = h('div', { class: 'pp-warn', role: 'alert', hidden: true });
+  const again = h('button', { type: 'button', class: 'pp-pill-button pp-draft-add', hidden: true, onClick: () => act('read') }, icon('search', 22), 'Read it for me');
+  const stop = h('button', { type: 'button', class: 'pp-pill-button pp-draft-add', hidden: true, onClick: () => act('stopReading') }, 'Type it in myself');
   const title = PanPan.TextInput({ value: scene.title, placeholder: 'Recipe name', 'aria-label': 'Recipe name', maxlength: TITLE_MAX, autocomplete: 'off', onInput: () => act('setTitle', title.value) });
   const serves = stepRow('Serves', 'One person fewer', 'One person more', (by) => act('setServes', by));
   const minutes = stepRow('Time', 'Less time', 'More time', (by) => act('setMinutes', by));
@@ -56,8 +58,9 @@ export function RecipeEditor(first) {
     if (scene.changed) ask(body.firstElementChild, 'Keep your changes?', 'Keep', () => act('keep'), 'Throw away', () => act('leave'), true);
     else act('leave');
   } });
+  const times = h('div', {}, serves.el, minutes.el);
   const body = h('div', { class: 'pp-screen-body' },
-    card(source, note, problem, title, h('div', {}, serves.el, minutes.el)),
+    card(source, note, problem, again, stop, title, times),
     card(h('div', { class: 'pp-draft-head' }, h('h2', { class: 'section-heading' }, 'Ingredients'), count), rows, search, suggestions),
     card(h('h2', { class: 'section-heading' }, 'Method'), steps, addStep),
     card(h('div', { class: 'pp-draft-head' }, h('div', { class: 'pp-draft-seen' }, h('div', { class: 'body' }, 'Public'), seen), toggle), nameBox),
@@ -131,6 +134,14 @@ export function RecipeEditor(first) {
 
   function update(next) {
     scene = next;
+    if (title.value !== scene.title) title.value = scene.title;
+    if (scene.note) say(scene.note);
+    if (scene.reading) problem.hidden = true;
+    again.hidden = !scene.canRead || scene.reading;
+    stop.hidden = !scene.reading;
+    title.hidden = scene.reading;
+    times.hidden = scene.reading;
+    [...body.children].slice(1).forEach((part) => { part.hidden = scene.reading; });
     serves.show(scene.serves);
     minutes.show(scene.minutes);
     const held = rows.contains(document.activeElement) ? document.activeElement.dataset.key : null;
@@ -143,8 +154,13 @@ export function RecipeEditor(first) {
     save.disabled = scene.saving || Boolean(scene.problem);
     save.querySelector('span').textContent = scene.saving ? 'Saving…' : 'Save recipe';
     why.textContent = scene.problem ?? '';
-    why.hidden = !scene.problem;
-    bin.hidden = !scene.stored;
+    why.hidden = !scene.problem || scene.reading;
+    bin.hidden = !scene.stored || scene.reading;
+  }
+
+  function say(text) {
+    note.textContent = text;
+    note.hidden = !text;
   }
 
   return {
@@ -154,12 +170,13 @@ export function RecipeEditor(first) {
       count.textContent = `? ${n}`;
       count.setAttribute('aria-label', `${n} with no amount`);
     },
-    explain(kind) {
+    explain() {
       const kept = scene.stored ? 'The link is kept under Mine. ' : '';
-      note.textContent = kind === 'page' ? `${kept}PanPan can’t read websites yet: open it and copy the recipe in.` : `${kept}PanPan can’t read videos or posts yet: open it and type in what it says.`;
-      note.hidden = false;
+      say(`${kept}${scene.demo ? 'With an account, PanPan reads the recipe for you. ' : ''}Open it and type in what it says.`);
     },
+    progress: say,
     fail(reason) {
+      say(scene.stored && scene.link ? 'The link is kept under Mine. Open it and type in what it says.' : '');
       problem.textContent = reason;
       problem.hidden = false;
     },

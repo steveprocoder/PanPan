@@ -11,7 +11,7 @@ import { RecipeEditor } from './parts/RecipeEditor.js';
  *   ───> ARController (association) opens AR for cooking session · Phase 7
  *
  * Check recipe: for a recipe from a link and one typed in. The box a link is pasted in is on Saved (core's AddRecipe), so showLinkInput isn't built.
- * Built: showShareConfirmation, showRecipeEditor, showMissingQuantityPrompt, showImportFailure and showManualEntryOption.
+ * Built: showShareConfirmation, showProgress, showRecipeEditor, showMissingQuantityPrompt, showImportFailure and showManualEntryOption.
  * The second argument of showRecipeEditor, `scene`, is not on V4 (services/recipe-draft.js works it out, and ReelImportController adds to it).
  */
 export class ReelImportView extends View {
@@ -27,14 +27,14 @@ export class ReelImportView extends View {
     throw new Error('Not built yet: ReelImportView.showLinkInput');
   }
 
-  /** +showShareConfirmation(ReelImport reelImport) void · the link arrived: what happens to it, and what to do now */
+  /** +showShareConfirmation(ReelImport reelImport) void · the link is kept, and nothing reads it: what to do now */
   showShareConfirmation(reelImport) {
-    if (this.el) this.#editor.explain(reelImport.platform === 'website' ? 'page' : 'post');
+    if (this.el) this.#editor.explain();
   }
 
-  /** +showProgress(String stage) void */
+  /** +showProgress(String stage) void · its link is being read */
   showProgress(stage) {
-    throw new Error('Not built yet: ReelImportView.showProgress');
+    if (this.el) this.#editor.progress(stage);
   }
 
   /** +showRecipeEditor(Recipe draft) void · the first call builds the screen; after that only what changed is drawn, so typing goes on */

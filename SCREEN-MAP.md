@@ -33,7 +33,7 @@ Every screen in the prototype (`_reference/prototype/`), the view on the class d
 | 20 | Food macros | `macroedit` | MealLogView | macros | 6 | values read from a label are LabelReviewView (ocr/nutrition-label) |
 | 21 | Meal done | `meal` | CookingView | cooking/phone | 6 | `showLogMealPrompt`; logs through MacroController. Until then "Enjoy!" on Cook with phone (`showCompletion`) goes Home |
 | 22 | Use soon | `expiring` | ExpiryAlertView | expiry | 4 | **built**: opened by Home's chip. Cook with it picks the food and opens What Do I Cook? |
-| 23 | Check recipe | `draft` | ReelImportView | recipes/reel-import | 7 | **partly built**: `showRecipeEditor`, `showMissingQuantityPrompt`, `showShareConfirmation`, `showImportFailure`, `showManualEntryOption`. Makes and changes your own recipes, public or private. Opened with nothing, `{ link }` or `{ recipeId }`, also from the phone's Share menu. The link is kept, not read |
+| 23 | Check recipe | `draft` | ReelImportView | recipes/reel-import | 7 | **partly built**: `showRecipeEditor`, `showMissingQuantityPrompt`, `showShareConfirmation`, `showProgress`, `showImportFailure`, `showManualEntryOption`. Makes and changes your own recipes, public or private. Opened with nothing, `{ link }` or `{ recipeId }`, also from the phone's Share menu. The link is kept, then read (page, caption or video) and the recipe filled in to be checked |
 | 24 | Add or edit food | `foodedit` | FoodFormView | inventory/food | 2 | **built**: `showAddItemForm`, `showEditForm`. The Macros button waits for Phase 6 |
 | 25 | Coming soon | `soon` | **NO VIEW ON DIAGRAM** | none | none | a placeholder screen |
 

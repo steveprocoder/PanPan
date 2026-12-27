@@ -22,8 +22,30 @@ export function problemWith(draft, name) {
 }
 
 /** How much one tap on + or − is: half of counted food, 50 of what comes in big packs, else 25. The first + gives one, or 100 */
-const stepOf = (item) => (item.measure === 'unit' ? 0.5 : item.usualPackSize >= 500 ? 50 : 25);
+const stepOf = (item, measure) => (measure !== item.measure ? 5 : measure === 'unit' ? 0.5 : item.usualPackSize >= 500 ? 50 : 25);
 const firstOf = (item) => (item.measure === 'unit' ? 1 : 100);
+
+/** What its amount is in: the food's own measure, or grams for counted food a recipe weighs (14 g of oil) */
+const measureOf = ({ item, sourceUnit }) => (item?.measure === 'unit' && sourceUnit === 'g' ? 'g' : item?.measure);
+
+/**
+ * Puts what was read from its link (AIRecipeService.extractRecipeDraft) in a draft that has no ingredients and steps yet. What wasn't
+ * said stays as it was. The parts get ids of the draft: newPartId says why.
+ */
+export function fillDraft(draft, read) {
+  const { title, baseServings, preparationMinutes, cookingMinutes, cookwareIds, ingredients, steps } = read;
+  if (title) draft.title = title;
+  if (baseServings) draft.setBaseServings(baseServings);
+  if (preparationMinutes || cookingMinutes) Object.assign(draft, { preparationMinutes: preparationMinutes ?? 0, cookingMinutes: cookingMinutes ?? 0 });
+  const { recipeId } = draft;
+  const ids = new Map(ingredients.map(({ ingredientId }) => [ingredientId, newPartId(draft)]));
+  for (const ingredient of ingredients) Object.assign(ingredient, { recipeId, ingredientId: ids.get(ingredient.ingredientId) });
+  for (const step of steps) Object.assign(step, { recipeId, stepId: newPartId(draft), ingredientIds: step.ingredientIds.map((id) => ids.get(id)) });
+  Object.assign(draft, { cookwareIds, ingredients, steps });
+}
+
+/** Nothing has been filled in, so reading its link can't overwrite anything */
+export const isEmpty = (draft) => !draft.ingredients.length && !draft.steps.some((step) => step.instruction?.trim());
 
 export function draftScene(draft, name) {
   return {
@@ -32,10 +54,11 @@ export function draftScene(draft, name) {
     minutes: stepper(minutesOf(draft), MINUTES, `${minutesOf(draft)} min`),
     rows: draft.ingredients.map((ingredient) => {
       const { item, family, quantityKnown, sourceQuantity } = ingredient;
+      const measure = measureOf(ingredient);
       return {
         id: ingredient.ingredientId, icon: family?.iconName ?? 'cooking', label: item ? foodName(item, family) : ingredient.displayText,
-        counted: Boolean(item), missing: Boolean(item) && !quantityKnown, atLeast: !quantityKnown || sourceQuantity <= stepOf(item),
-        amount: !quantityKnown ? '?' : item.measure === 'unit' ? `×${halves(sourceQuantity)}` : fmtAmt(item.measure, sourceQuantity),
+        counted: Boolean(item), missing: Boolean(item) && !quantityKnown, atLeast: !quantityKnown || sourceQuantity <= stepOf(item, measure),
+        amount: !quantityKnown ? '?' : measure === 'unit' ? `×${halves(sourceQuantity)}` : fmtAmt(measure, sourceQuantity),
       };
     }),
     steps: draft.steps.map(({ stepId, instruction }) => ({ id: stepId, text: instruction ?? '' })),
@@ -77,8 +100,9 @@ export function draftActions({ draft, catalogue, setName, changed }) {
     changeAmount: act((recipe, id, by) => {
       const ingredient = recipe.ingredients.find((other) => other.ingredientId === id);
       const { item, quantityKnown, sourceQuantity } = ingredient;
-      const step = stepOf(item);
-      ingredient.setQuantity(quantityKnown ? Math.max(step, sourceQuantity + by * step) : firstOf(item), item.measure);
+      const measure = measureOf(ingredient);
+      const step = stepOf(item, measure);
+      ingredient.setQuantity(quantityKnown ? Math.max(step, sourceQuantity + by * step) : firstOf(item), measure);
     }),
     removeIngredient: act((recipe, id) => { recipe.ingredients = recipe.ingredients.filter((other) => other.ingredientId !== id); }),
     addStep: act((recipe) => recipe.steps.push(new RecipeStep({ stepId: newPartId(recipe), recipeId: recipe.recipeId, stepNumber: recipe.steps.length + 1, instruction: '' }))),

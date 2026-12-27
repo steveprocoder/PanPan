@@ -10,7 +10,7 @@ const LINKS = [
   { id: 'website', icon: 'search', label: 'Website', placeholder: 'Paste the link',
     words: 'Any recipe page, like BBC Good Food.' },
 ];
-const NOT_READ_YET = 'PanPan keeps the link, and you fill in the recipe. It can’t read it for you yet.';
+const WHAT_HAPPENS = 'With your account, PanPan reads the recipe for you, and you check it.';
 
 /**
  * AddRecipe({ onWrite, onLink }) → { el }
@@ -68,7 +68,7 @@ export function AddRecipe({ onWrite, onLink }) {
       h('div', { class: 'pp-add-recipe-send' },
         navigator.clipboard?.readText ? h('button', { type: 'button', class: 'pp-pill-button', onClick: paste }, 'Paste') : null,
         h('button', { type: 'button', class: 'pp-pill-button', onClick: send }, PanPan.Emoji({ name: 'done', size: 22, alt: '' }), 'Add')),
-      h('p', { class: 'caption pp-muted' }, NOT_READ_YET), shareTip(),
+      h('p', { class: 'caption pp-muted' }, WHAT_HAPPENS), shareTip(),
     ].filter(Boolean);
   }
 

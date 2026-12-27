@@ -1,6 +1,6 @@
 # Reel import (recipe source)
 
-**Purpose.** A recipe from a link: a video or post (TikTok, Instagram Reels, YouTube Shorts, Facebook ...) or a website (BBC Good Food ...), shared or pasted. PanPan keeps the link and the person fills in the recipe. Reading the link for them comes in Phase 7. The same screen is used to write a recipe from nothing and to change one of your own.
+**Purpose.** A recipe from a link: a video or post (TikTok, Instagram Reels, YouTube Shorts, Facebook ...) or a website (BBC Good Food ...), shared or pasted. PanPan keeps the link, reads the recipe behind it, and the person checks it before it is saved. The same screen is used to write a recipe from nothing and to change one of your own.
 
 ## Screens
 
@@ -23,17 +23,27 @@ ReelImport, VideoEvidence, TranscriptionService «M» · ReelImportController «
 |---|---|
 | `services/recipe-draft.js` | what the screen shows of the recipe, what its buttons change, and what it still needs |
 | `views/parts/RecipeEditor.js` | draws the screen |
-| `tests/check-recipe.test.js` | tests |
+| `tests/check-recipe.test.js`, `tests/read-link.test.js` | tests |
 
 ## How it works
 
 - **A link** is saved at once as a private, unfinished recipe under Mine (`sourceUrl`, and the app's name in `sourceType`), so it isn't lost. The same link again opens the same recipe.
+- **Reading it** (below) starts by itself. "Type it in myself" stops it. Nothing it finds is saved until the person taps Save or Keep.
 - **Saving** needs an ingredient and a step (the note on the diagram), and a name if it is public. An amount can stay unknown; the prototype made up 1 or 100 g.
 - **Back** asks "Keep your changes?" when there are any. Keep saves it as it is, private if it isn't finished.
 
-## Where reading the link goes (Phase 7)
+## Reading the link
 
-`ReelImportController.enter` has a ReelImport with `sourceUrl`, `platform` and `status: 'review'` after `startShareImport` or `startLinkImport`. Call `processVideo(reelImport)` there, put what it finds in the draft and pass it to `editDraft(draft)`. When it can't be read, `showImportFailure(reason)` and `showManualEntryOption()` are ready. `placeOf(link).isApp` tells a video or post from a website.
+`ReelImportController.processVideo(reelImport)`. The backend does the work (`backend/README.md`, Reading recipe links).
+
+1. `TranscriptionService.fetchAccessibleContent` gets the website's recipe, or the post's caption.
+2. `AIRecipeService.extractRecipeDraft([], caption)` turns those words into a recipe.
+3. Only when that has no ingredients or no steps, and there is a video: `transcribeAudio` and `extractOnScreenText` give what it says and shows, and step 2 runs again with both.
+
+- **Never guessed.** An amount the recipe doesn't give stays "?". `validateRecipe` lists what else it doesn't say, and the screen shows it.
+- **Foods** are matched to the catalogue. What isn't in it stays as words ("1 tsp vanilla"), as when typed in.
+- **When it can't be read** the reason is shown, and the person types it in or taps "Read it for me" to try again. That button also shows on a link kept another day, as long as nothing is filled in.
+- **In the demo,** or when the backend has no key, it isn't read: the person types it in.
 
 ## Plug-in object (`source.js`)
 
@@ -49,7 +59,7 @@ Emits the master's `recipes:saved`.
 
 ## Mocks
 
-None yet. TranscriptionService is MOCK when built ("Reading a video, post or website" in Settings' list).
+None.
 
 ## How to add a datapoint
 
@@ -57,4 +67,6 @@ Add one line to `schema/reel-import.schema.js` or `schema/video-evidence.schema.
 
 ## Status
 
-Links and the editor are built. Still to come (Phase 7): `processVideo`, `checkAvailability`, `retryImport`, `getEvidence`, `showProgress`, `showHaveAndNeed`, `showCookOptions`, TranscriptionService and VideoEvidence. `showLinkInput` isn't needed while Saved has the box.
+Links, reading them and the editor are built. Still to come (Phase 7): `checkAvailability`, `showHaveAndNeed`, `showCookOptions`. `showLinkInput` isn't needed while Saved has the box.
+
+Not on the diagram: `evidence` on ReelImport (its VideoEvidence, held in memory) and `isMine` and `isPublic` on Recipe. In the code, the operations that ask the backend are async.

@@ -186,5 +186,5 @@ export async function backAsksOnlyWhenSomethingChanged() {
 
 export async function whatPhase7Builds() {
   const controller = new ReelImportController({ repository: await kitchen() });
-  for (const name of ['processVideo', 'checkAvailability', 'retryImport']) throws(() => controller[name](), 'Phase 7');
+  throws(() => controller.checkAvailability(), 'Phase 7');
 }

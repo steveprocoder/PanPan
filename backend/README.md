@@ -1,6 +1,6 @@
 # Flask backend
 
-Serves the PanPan frontend, and keeps accounts and data in SQLite. It uses Flask and Python's own `sqlite3`, nothing else.
+Serves the PanPan frontend, and keeps accounts and data in SQLite. It uses Flask, Python's own `sqlite3`, and `yt-dlp` for reading posts.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ python -m flask --app backend.app run --host 0.0.0.0 --port 5000
 
 Open `http://127.0.0.1:5000`, or `http://<server-lan-ip>:5000` from a phone on the same Wi-Fi (the firewall must allow port 5000). This is for testing: `deploy/` runs the real site.
 
-Run the tests with `python -m unittest backend.tests.test_app`.
+Run the tests with `python -m unittest backend.tests.test_app backend.tests.test_recipe_import`.
 
 ## Demo or database
 
@@ -75,6 +75,10 @@ JSON in and out. Errors are `{ "error": "words to show" }`. A POST must be sent 
 | `GET /api/session` | `{ account: { email } }`, or `{ account: null }` | no |
 | `GET /api/recipes`, `GET /api/nutrition` | what everyone shares. Read only | no |
 | `GET /api/public-recipes` | the recipes other people made and set to public, newest first (200 at most), with their ingredients, steps and the maker's name | yes |
+| `GET /api/import` | `{ available }`: is there a key for reading links | yes |
+| `POST /api/import/content` `{ link }` | a website's recipe or a post's caption: `{ title, caption, hasVideo }` | yes |
+| `POST /api/import/evidence` `{ link }` | what a post's video says and shows, with times | yes |
+| `POST /api/import/recipe` `{ caption, evidence }` | the recipe in those words, matched to the food catalogue. 422 when there is none | yes |
 | `GET /api/data` | the account's collections and the food catalogue, at once | yes |
 | `PUT /api/data/<collection>/<id>` | save one record | yes |
 | `DELETE /api/data/<collection>/<id>` | remove one record | yes |
@@ -88,6 +92,29 @@ They have no table of their own. A recipe someone makes is a record in their acc
 - It needs a title, an ingredient and a step. A copy someone saved is never published again.
 - Private or deleted, it leaves the list at once. A copy someone else had saved stays with them.
 - Nobody checks what people publish. To take one down: `UPDATE account_records SET data = json_set(data, '$.isPublic', json('false')) WHERE collection = 'recipes' AND record_id = '<id>'`.
+
+## Reading recipe links
+
+Google's Gemini turns a page, a caption or a video into a recipe. It needs a key from [Google AI Studio](https://aistudio.google.com/apikey) in the environment variable `GEMINI_API_KEY`. Without one, people type recipes in. Never put the key in Git.
+
+- **On the Pi:** `sudo bash deploy/setup-ai.sh` asks for it.
+- **On your PC,** in the PowerShell window that runs Flask: `$env:GEMINI_API_KEY = "<key>"`. It is forgotten when the window closes.
+- `GEMINI_MODEL` changes the model (`gemini-3.5-flash-lite`).
+
+How it works:
+
+- **Websites:** most recipe sites describe the recipe for search engines (schema.org), which is short and exact. Otherwise the page's words are used.
+- **Posts:** `yt-dlp` reads the caption. A video is only watched when the caption isn't a whole recipe. It is downloaded to a temporary folder, sent to Gemini and deleted; YouTube videos are opened by Gemini itself. Gemini hears the speech and reads the words on screen, so there is no separate transcription or OCR.
+- **Gemini's answers are checked** (`recipe_draft.py`): only foods and cookware PanPan has, amounts that make sense, and none where the recipe gives none.
+- **Links are a stranger's.** `safe_fetch.py` only opens public web addresses, so a link can't reach the Pi or the home network, and the words of a page can't do more than fill in a recipe.
+- **Limits:** 40 questions a day for each account (a website takes 1, a video up to 3), 300 a day for everyone, and two links at once. They are in `recipe_import.py`, kept in memory, and count for each branch's site on its own.
+
+What can go wrong:
+
+- TikTok, Instagram and the others don't offer this and may block it or change. When posts stop working, raise the `yt-dlp` version in `requirements.txt`.
+- A video can have 10 minutes and 25 MB. Private posts, and posts that need a login, can't be read.
+- Some websites refuse to be read by a program.
+- Why a link failed is in the log: `panpan logs <name>` on the Pi.
 
 ## Email
 
@@ -106,6 +133,12 @@ On your own PC nothing is emailed: Forgot password prints its link in the termin
 | `records.py` | the data requests |
 | `mock_accounts.py` | the test account, and Mia's public recipes |
 | `public_recipes.py` | other people's public recipes |
+| `recipe_import.py` | reading a recipe link: the requests and their limits |
+| `safe_fetch.py` | opens a web page, public addresses only |
+| `recipe_page.py` | finds the recipe in a page |
+| `social_posts.py` | a post's caption and video |
+| `gemini.py` | asks Gemini |
+| `recipe_draft.py` | what Gemini is asked, and checking its answers |
 | `database.py` | the tables, the connection and the seeds |
 
 ## Limits

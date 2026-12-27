@@ -459,7 +459,7 @@
 /* Check recipe: its cards, with the source, the name, and a heading with something beside it */
 .pp-draft-card { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
 .pp-draft-card h2, .pp-draft-card p { margin: 0; }
-.pp-draft-card [hidden], .pp-draft-ask [hidden], .pp-draft-bin[hidden], .pp-draft-why[hidden] { display: none; }
+.pp-draft-card[hidden], .pp-draft-card [hidden], .pp-draft-ask [hidden], .pp-draft-save[hidden], .pp-draft-bin[hidden], .pp-draft-why[hidden] { display: none; }
 .pp-draft-source, .pp-draft-head { display: flex; align-items: center; gap: var(--space-8); }
 .pp-draft-source > .caption, .pp-draft-head > h2, .pp-draft-seen { flex: 1; min-width: 0; }
 .pp-draft-missing { background: var(--butter); border-color: var(--amber-ink); }

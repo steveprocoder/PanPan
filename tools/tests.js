@@ -59,6 +59,7 @@ export default [
   '../features/recipes/core/tests/own-recipes.test.js',
   '../features/recipes/sources/public/tests/PublicRecipes.test.js',
   '../features/recipes/sources/reel-import/tests/check-recipe.test.js',
+  '../features/recipes/sources/reel-import/tests/read-link.test.js',
   '../features/cooking/core/tests/mode-contract.test.js',
   '../features/cooking/core/tests/cooking-models.test.js',
   '../features/cooking/core/tests/CookingController.test.js',
