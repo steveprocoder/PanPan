@@ -1,5 +1,5 @@
 /* Helper, not on class diagram · the recipe on Check recipe: what the screen shows of it, what its buttons change, and what it still needs (dft in the prototype's renderVals) */
-import { fmtAmt, foodName, halves } from '../../../../inventory/index.js';
+import { fmtAmt, foodName, halves, nextAmount } from '../../../../inventory/index.js';
 import { RecipeIngredient } from '../../../core/models/RecipeIngredient.js';
 import { RecipeStep } from '../../../core/models/RecipeStep.js';
 import { newPartId } from '../../../core/services/own-recipes.js';
@@ -21,9 +21,13 @@ export function problemWith(draft, name) {
   return null;
 }
 
-/** How much one tap on + or − is: half of counted food, 50 of what comes in big packs, else 25. The first + gives one, or 100 */
-const stepOf = (item, measure) => (measure !== item.measure ? 5 : measure === 'unit' ? 0.5 : item.usualPackSize >= 500 ? 50 : 25);
-const firstOf = (item) => (item.measure === 'unit' ? 1 : 100);
+/** The first + on an amount that isn't known: one, 10 of what comes in small packs (spices, baking powder), else 100 */
+const SMALL_PACK = 200;
+const firstOf = (item) => (item.measure === 'unit' ? 1 : item.usualPackSize < SMALL_PACK ? 10 : 100);
+
+/** Its amount, 0 when the person took it down to nothing ("to taste"), or null when nobody has said */
+const amountOf = ({ quantityKnown, sourceQuantity }) => (quantityKnown || sourceQuantity === 0 ? sourceQuantity : null);
+export const hasNoAmount = (ingredient) => Boolean(ingredient.item) && amountOf(ingredient) === null;
 
 /** What its amount is in: the food's own measure, or g or ml for counted food a recipe weighs (14 g of oil) */
 const measureOf = ({ item, sourceUnit }) => (item?.measure === 'unit' && ['g', 'ml'].includes(sourceUnit) ? sourceUnit : item?.measure);
@@ -53,12 +57,13 @@ export function draftScene(draft, name) {
     serves: stepper(draft.baseServings, SERVES, String(draft.baseServings)),
     minutes: stepper(minutesOf(draft), MINUTES, `${minutesOf(draft)} min`),
     rows: draft.ingredients.map((ingredient) => {
-      const { item, family, quantityKnown, sourceQuantity } = ingredient;
+      const { item, family } = ingredient;
+      const amount = amountOf(ingredient);
       const measure = measureOf(ingredient);
       return {
         id: ingredient.ingredientId, icon: family?.iconName ?? 'cooking', label: item ? foodName(item, family) : ingredient.displayText,
-        counted: Boolean(item), missing: Boolean(item) && !quantityKnown, atLeast: !quantityKnown || sourceQuantity <= stepOf(item, measure),
-        amount: !quantityKnown ? '?' : measure === 'unit' ? `×${halves(sourceQuantity)}` : fmtAmt(measure, sourceQuantity),
+        counted: Boolean(item), missing: hasNoAmount(ingredient), atLeast: !amount,
+        amount: amount === null ? '?' : measure === 'unit' ? `×${halves(amount)}` : fmtAmt(measure, amount),
       };
     }),
     steps: draft.steps.map(({ stepId, instruction }) => ({ id: stepId, text: instruction ?? '' })),
@@ -99,10 +104,9 @@ export function draftActions({ draft, catalogue, setName, changed }) {
     addTyped: act((recipe, text) => add(recipe, { displayText: text.trim().slice(0, TYPED_MAX) })),
     changeAmount: act((recipe, id, by) => {
       const ingredient = recipe.ingredients.find((other) => other.ingredientId === id);
-      const { item, quantityKnown, sourceQuantity } = ingredient;
+      const amount = amountOf(ingredient);
       const measure = measureOf(ingredient);
-      const step = stepOf(item, measure);
-      ingredient.setQuantity(quantityKnown ? Math.max(step, sourceQuantity + by * step) : firstOf(item), measure);
+      ingredient.setQuantity(amount === null ? firstOf(ingredient.item) : nextAmount(amount, by, measure), measure);
     }),
     removeIngredient: act((recipe, id) => { recipe.ingredients = recipe.ingredients.filter((other) => other.ingredientId !== id); }),
     addStep: act((recipe) => recipe.steps.push(new RecipeStep({ stepId: newPartId(recipe), recipeId: recipe.recipeId, stepNumber: recipe.steps.length + 1, instruction: '' }))),

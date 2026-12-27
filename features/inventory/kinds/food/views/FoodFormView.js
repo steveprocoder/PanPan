@@ -24,6 +24,7 @@ export class FoodFormView extends View {
   #fields = null;
   #errors = null;
   #save = null;
+  #saving = false;
 
   render() {
     this.#body = h('div', { class: 'pp-screen-body' });
@@ -90,6 +91,7 @@ export class FoodFormView extends View {
   #start(form, batch) {
     this.#form = form;
     this.#batch = batch;
+    this.#saving = false;
     const { title, saveText, chosen } = form.state();
     this.el.querySelector('.pp-screen-title').replaceChildren(PanPan.TitlePill({ children: title }));
     this.#errors = h('div', { class: 'pp-food-form-errors', role: 'alert' });
@@ -132,7 +134,6 @@ export class FoodFormView extends View {
       canMove || canMacros ? h('div', { class: 'pp-food-form-more' },
         canMove ? h('button', { type: 'button', class: 'pp-pill-button', onClick: () => this.#move() }, 'Move') : null,
         canMacros ? h('button', { type: 'button', class: 'pp-pill-button', onClick: () => console.info('Not built yet: macroedit') }, PanPan.Emoji({ name: 'macros', size: 22, alt: '' }), 'Macros') : null) : null));
-    this.#save.disabled = false;
     this.#refresh();
   }
 
@@ -143,6 +144,8 @@ export class FoodFormView extends View {
     where.textContent = placeText(state.locationId, state.places);
     amount.value.textContent = state.amount;
     amount.down.disabled = !state.canLess;
+    this.#save.disabled = this.#saving || !state.canSave;
+    this.#save.querySelector('span:last-child').textContent = state.saveText;
     when.value.textContent = state.when;
     when.down.disabled = !state.canSooner;
     opened.setAttribute('aria-checked', String(state.opened));
@@ -156,14 +159,14 @@ export class FoodFormView extends View {
 
   async #saveFood() {
     const { itemId, amount, bestBefore, locationId, opened } = this.#form.values();
-    this.#save.disabled = true; // a second tap must not add it twice
+    this.#saving = this.#save.disabled = true; // a second tap must not add it twice
     let saved = false;
     try {
       saved = this.#batch
         ? await this.controller.editBatch(Object.assign(this.#batch, { amount, bestBeforeDate: bestBefore, opened }))
         : await this.controller.addItem(itemId, amount, bestBefore, locationId, opened);
     } finally {
-      this.#save.disabled = saved;
+      this.#saving = this.#save.disabled = saved;
     }
     if (saved) await router.back();
   }

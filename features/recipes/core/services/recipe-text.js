@@ -15,10 +15,11 @@ export const heroIcons = (recipe) => recipe.getIngredients().slice(0, HERO_ICONS
 
 /**
  * How much of an ingredient: '300 g', '200 ml', or counted food with its weight, '×1½ · 300 g' (up to the next half).
- * grams are the scaled ones (getScaledGrams). When they are not known, what the recipe says.
+ * grams are the scaled ones (getScaledGrams). When they are not known, what the recipe says; nothing for an amount taken down to 0.
  */
 export function ingredientAmount(ingredient, grams) {
   const { item } = ingredient;
+  if (ingredient.sourceQuantity === 0) return '';
   if (grams === null || !item) return [ingredient.sourceQuantity, ingredient.sourceUnit].filter(Boolean).join(' ');
   const amount = item.fromGrams(grams);
   if (item.measure !== 'unit') return fmtAmt(item.measure, amount);

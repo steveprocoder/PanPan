@@ -207,7 +207,7 @@ export function theFormDrawsWhatItHolds() {
   return inAPhone(async ({ open, calls }) => {
     const held = { chosen: false, opened: false };
     const form = {
-      state: () => ({ title: 'Add food', saveText: 'Add', icon: 'milk', name: 'Milk', locationId: 'loc-door', places: { 'loc-door': 'Fridge door' }, amount: '1 l', canLess: false, when: 'Tomorrow', canSooner: true, canMove: false, canMacros: false, tileId: null, ...held }),
+      state: () => ({ title: 'Add food', saveText: 'Add', icon: 'milk', name: 'Milk', locationId: 'loc-door', places: { 'loc-door': 'Fridge door' }, amount: '1 l', canLess: false, canSave: held.chosen, when: 'Tomorrow', canSooner: true, canMove: false, canMacros: false, tileId: null, ...held }),
       search: () => [{ itemId: 'item-milk', icon: 'milk', label: 'Milk' }],
       pick() { held.chosen = true; },
       toggleOpened() { held.opened = !held.opened; },

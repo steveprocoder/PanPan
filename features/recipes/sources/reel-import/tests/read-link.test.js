@@ -89,7 +89,7 @@ export async function aWebsiteIsReadAndCheckedBeforeItIsSaved() {
     const [recipe] = await mine();
     deepEqual([recipe.title, recipe.baseServings, recipe.preparationMinutes, recipe.cookingMinutes, recipe.cookwareIds, recipe.isPublic], ['Easy pancakes', 4, 10, 20, ['cw-hob', 'cw-frying-pan'], false]);
     deepEqual(recipe.ingredients.map((i) => [i.itemId, i.sourceQuantity, i.sourceUnit, i.baseGrams, i.quantityKnown]),
-      [['item-eggs', 2, 'unit', 120, true], ['item-oil', 19, 'g', 19, true], ['item-milk', null, null, null, false], [null, null, null, null, false]]);
+      [['item-eggs', 2, 'unit', 120, true], ['item-oil', 15, 'g', 15, true], ['item-milk', null, null, null, false], [null, null, null, null, false]]);
     assert([...recipe.ingredients.map((i) => i.ingredientId), ...recipe.steps.map((s) => s.stepId)].every((id) => id.startsWith(`${recipe.recipeId}-`)), 'the backend shows others only parts named after the recipe');
     deepEqual(recipe.getSteps().map((s) => [s.getIngredients().map((i) => i.displayText), s.timerSeconds]), [[['2 eggs', '1 tsp vanilla'], null], [['1 tbsp oil'], 120]]);
   });

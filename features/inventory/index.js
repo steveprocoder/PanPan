@@ -29,6 +29,7 @@ export { foodName, shortDay, fmtAmt } from './kinds/food/services/food-text.js';
 export { FoodTile, setPicked } from './kinds/food/views/parts/FoodTile.js';
 export { foodCardData } from './kinds/food/services/food-card-data.js';
 export { placeText } from './kinds/food/views/parts/kitchen-layout.js';
+export { nextAmount } from './kinds/food/services/amount-steps.js';
 export { amtText, halves, useByText } from './kinds/food/services/food-text.js';
 export { OFF_DAYS } from './kinds/food/services/food-tiles.js';
 

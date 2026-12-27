@@ -3,6 +3,7 @@ import { HardcodedDataSource } from '../../../../../core/data/sources/HardcodedD
 import { LocalRepository } from '../../../../../core/data/LocalRepository.js';
 import { h } from '../../../../../core/dom.js';
 import { collections } from '../../../../../core/feature-registry.js';
+import { ingredientAmount } from '../../../core/services/recipe-text.js';
 import { ReelImportController } from '../controllers/ReelImportController.js';
 import { ReelImportView } from '../views/ReelImportView.js';
 import { assert, deepEqual, equal, throws } from '../../../../../tools/assert.js';
@@ -71,6 +72,35 @@ export async function aRecipeTypedIn() {
     deepEqual([recipe.title, recipe.baseServings, recipe.cookingMinutes, recipe.isPublic, recipe.sourceType, recipe.saved], ['Egg thing', 3, 25, false, 'own', true]);
     deepEqual(recipe.ingredients.map((i) => [i.itemId, i.displayText, i.sourceQuantity, i.gramsKnown]), [['item-eggs', recipe.ingredients[0].displayText, 1.5, true], [null, '1 tsp vanilla', null, false]]);
     deepEqual(recipe.steps.map((s) => [s.stepNumber, s.instruction]), [[1, 'Fry them']], 'an empty step is left out');
+  });
+}
+
+export async function anAmountCanGoDownToNothing() {
+  const repository = await kitchen();
+  let recipeId;
+  await open(repository, {}, async ({ press, type, find, el, mine }) => {
+    const amount = () => el.querySelector('.pp-qty .pp-step-val').textContent;
+    type('Recipe name', 'Dust');
+    type('Add an ingredient', 'paprika');
+    await press('Add Paprika');
+    equal(amount(), '?');
+    await press('More Paprika');
+    equal(amount(), '10 g');
+    for (let i = 0; i < 10; i += 1) await press('Less Paprika');
+    equal(amount(), '0 g');
+    assert(find('Less Paprika').disabled);
+    assert(el.querySelector('.pp-draft-missing').hidden, '0 is an answer');
+    await press('+ Step');
+    type('Step 1', 'Dust');
+    await press('Save recipe');
+    const [recipe] = await mine();
+    recipeId = recipe.recipeId;
+    deepEqual([recipe.ingredients[0].sourceQuantity, recipe.ingredients[0].gramsKnown, ingredientAmount(recipe.ingredients[0], null)], [0, false, '']);
+  });
+  await open(repository, { recipeId }, async ({ press, el }) => {
+    equal(el.querySelector('.pp-qty .pp-step-val').textContent, '0 g', 'still there when it is opened again');
+    await press('More Paprika');
+    equal(el.querySelector('.pp-qty .pp-step-val').textContent, '1 g');
   });
 }
 

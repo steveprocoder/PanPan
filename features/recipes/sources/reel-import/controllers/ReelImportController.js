@@ -11,7 +11,7 @@ import { AIRecipeService } from '../../../core/services/AIRecipeService.js';
 import { isFinished, newRecipe } from '../../../core/services/own-recipes.js';
 import { findLink, placeOf } from '../../../core/services/recipe-link.js';
 import { ReelImport } from '../models/ReelImport.js';
-import { NAME_MAX, TITLE_MAX, draftActions, draftScene, fillDraft, isEmpty, problemWith } from '../services/recipe-draft.js';
+import { NAME_MAX, TITLE_MAX, draftActions, draftScene, fillDraft, hasNoAmount, isEmpty, problemWith } from '../services/recipe-draft.js';
 import { TranscriptionService } from '../services/TranscriptionService.js';
 
 /** The one user: every account's profile has this id (shared/user/README.md) */
@@ -301,7 +301,7 @@ export class ReelImportController extends Controller {
         read: () => this.#readAgain(), stopReading: () => this.#stopReading(),
       },
     });
-    this.view.showMissingQuantityPrompt(this.#draft.ingredients.filter((ingredient) => ingredient.item && !ingredient.quantityKnown));
+    this.view.showMissingQuantityPrompt(this.#draft.ingredients.filter(hasNoAmount));
   }
 
   /** Save recipe: on to its page, which is under this screen already when it was opened from there */

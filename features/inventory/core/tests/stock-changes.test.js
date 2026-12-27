@@ -225,3 +225,16 @@ export function anOpenedBatchRemembersItsEarlierDate() {
     deepEqual([again.opened, again.bestBeforeDate], [false, closed]);
   });
 }
+
+export function editingFoodDownToNothingUsesItUpAndCanBeUndone() {
+  return inTheKitchen(async ({ controller, batch, idOf, newest }) => {
+    const id = await idOf('item-rice-basmati');
+    const before = (await batch(id)).toJSON();
+    equal(await controller.editBatch(Object.assign(await batch(id), { amount: 0 })), true);
+    equal((await batch(id)).isUsedUp(), true);
+    const change = await newest();
+    deepEqual([change.transactionType, change.amount], ['used', before.amount]);
+    equal(await controller.undo(change.transactionId), true);
+    deepEqual((await batch(id)).toJSON(), before);
+  });
+}

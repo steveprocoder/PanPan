@@ -30,6 +30,7 @@ ReelImport, VideoEvidence, TranscriptionService «M» · ReelImportController «
 - **A link** is saved at once as a private, unfinished recipe under Mine (`sourceUrl`, and the app's name in `sourceType`), so it isn't lost. The same link again opens the same recipe.
 - **Reading it** (below) starts by itself. "Type it in myself" stops it. Nothing it finds is saved until the person taps Save or Keep.
 - **Saving** needs an ingredient and a step (the note on the diagram), and a name if it is public. An amount can stay unknown; the prototype made up 1 or 100 g.
+- **− and +** take small steps for small amounts (1 g up to 10 g, then 5, 10, 25 and 50; halves of counted food) and go down to 0. An amount of 0 is saved as "no amount": the recipe page shows the food without one, and cooking takes none of it.
 - **Back** asks "Keep your changes?" when there are any. Keep saves it as it is, private if it isn't finished.
 
 ## Reading the link
