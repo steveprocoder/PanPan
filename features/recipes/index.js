@@ -30,6 +30,9 @@ export const sharedSeeds = {
   recipes: async () => Object.fromEntries((await import('./sources/database/data/recipes-sample.js')).default.map((recipe) => [recipe.recipeId, recipe])),
 };
 
+/** The mock accounts' own recipes, also for tools/export-seeds.mjs */
+export const mockRecipes = () => import('./core/data/mock-recipes.js');
+
 /**
  * Collections with their model and seed file: the saved recipes, each a full copy, and the ones people make themselves (isMine). Matches, what is available and filters are worked out
  * each time, so recipeMatches, ingredientAvailabilities and recipeFilters are not among them.

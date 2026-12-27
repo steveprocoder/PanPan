@@ -9,6 +9,7 @@ from flask import Blueprint, jsonify, request
 
 from .accounts import current_account
 from .database import add_starter_records, get_database, shared_list, to_text
+from .mock_accounts import refresh_test_account
 
 records = Blueprint("records", __name__, url_prefix="/api")
 
@@ -38,6 +39,7 @@ def load_everything():
     account_id, refusal = _account()
     if refusal:
         return refusal
+    refresh_test_account(account_id)
     collections = {name: shared_list(name) for name in SHARED_COLLECTIONS}
     rows = get_database().execute(
         "SELECT collection, data FROM account_records WHERE account_id = ? ORDER BY seq", (account_id,)
@@ -91,10 +93,12 @@ def remove_record(collection, record_id):
 
 @records.post("/data/reset")
 def reset():
-    """Everything this account has goes, and it starts again with an empty kitchen."""
+    """Everything this account has goes, and it starts again with an empty kitchen. The test account gets its mock data back."""
     account_id, refusal = _account()
     if refusal:
         return refusal
+    if refresh_test_account(account_id, again=True):
+        return jsonify(reset=True)
     with get_database() as database:
         database.execute("DELETE FROM account_records WHERE account_id = ?", (account_id,))
         add_starter_records(database, account_id)

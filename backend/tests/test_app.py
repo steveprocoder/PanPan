@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from unittest import mock
 from contextlib import closing
+from datetime import date, timedelta
 from pathlib import Path
 
 from backend import mail
@@ -22,8 +23,8 @@ class BackendTests(unittest.TestCase):
         self.database_path = Path(self.temp_dir.name) / "test.sqlite3"
         self.app = self.make_app()
 
-    def make_app(self):
-        return create_app({"TESTING": True, "DATABASE": str(self.database_path), "PASSWORD_METHOD": "pbkdf2:sha256:1", "MAIL": MAIL})
+    def make_app(self, mock=False):
+        return create_app({"MOCK_ACCOUNTS": mock, "TESTING": True, "DATABASE": str(self.database_path), "PASSWORD_METHOD": "pbkdf2:sha256:1", "MAIL": MAIL})
 
     def visitor(self, email=None):
         """A browser of its own; with an email, one that has just signed up."""
@@ -76,7 +77,7 @@ class BackendTests(unittest.TestCase):
         self.assertNotIn(token, dump)
 
     def test_passwords_are_hashed_with_scrypt(self):
-        app = create_app({"DATABASE": str(self.database_path)})
+        app = create_app({"DATABASE": str(self.database_path), "MOCK_ACCOUNTS": False})
         app.test_client().post("/api/signup", json={"email": "a@example.com", "password": PASSWORD})
         self.assertTrue(self.rows("SELECT password_hash FROM accounts")[0][0].startswith("scrypt:"))
 
@@ -256,6 +257,65 @@ class BackendTests(unittest.TestCase):
         self.assertTrue(recipes[0]["ingredients"] and recipes[0]["steps"])
         self.assertGreater(len(client.get("/api/nutrition").get_json()), 100)
         self.assertEqual(client.post("/api/recipes", json=recipes[0]).status_code, 405)
+
+    # ---- the mock accounts ----
+
+    def log_in_as_test(self):
+        client = self.app.test_client()
+        self.assertEqual(client.post("/api/login", json={"email": "test", "password": "test"}).status_code, 200)
+        return client
+
+    def test_every_database_has_a_test_account_with_mock_data(self):
+        self.visitor("a@example.com")  # a database that was there before
+        for _ in range(2):  # and again on the next start
+            self.app = self.make_app(mock=True)
+            data = self.log_in_as_test().get("/api/data").get_json()
+            self.assertGreater(len(data["foodBatches"]), 40)
+            self.assertEqual([recipe["title"] for recipe in data["recipes"] if recipe["isMine"]], ["Garlic noodles", "Cheesy beans potato", "Garlic spinach pasta"])
+            self.assertEqual(data["foodBatches"][0]["bestBeforeDate"], str(date.today() + timedelta(days=3)))
+            self.assertNotIn("inDays", str(data))
+        self.assertEqual(self.rows("SELECT COUNT(*) FROM accounts"), [(3,)])
+
+    def test_everyone_sees_mias_recipes_and_nobody_is_mia(self):
+        self.app = self.make_app(mock=True)
+        client = self.visitor("a@example.com")
+        for reader in (client, self.log_in_as_test()):
+            self.assertEqual({(recipe["title"], recipe["creatorName"]) for recipe in self.public(reader)},
+                             {("Honey banana oats", "Mia"), ("Tomato soup", "Mia"), ("Spring onion eggs", "Mia")})
+        # A copy someone saved mustn't take the place of hers after a restart
+        [copied] = [recipe for recipe in self.public(client) if recipe["title"] == "Tomato soup"]
+        client.put(f"/api/data/recipes/{copied['recipeId']}", json=copied)
+        self.app = self.make_app(mock=True)
+        self.assertEqual(len(self.public(self.log_in_as_test())), 3)
+        for password in ("mia", "test", ""):
+            self.assertIn(self.visitor().post("/api/login", json={"email": "mia", "password": password}).status_code, (400, 401))
+
+    def test_the_test_account_is_put_right_each_day_and_by_starting_again(self):
+        self.app = self.make_app(mock=True)
+        client = self.log_in_as_test()
+        other = self.visitor("a@example.com")
+        for each in (client, other):
+            each.put("/api/data/foodBatches/mine", json={"batchId": "mine"})
+        ids = lambda who: [batch["batchId"] for batch in who.get("/api/data").get_json()["foodBatches"]]
+        self.assertIn("mine", ids(client), "it stays for the day")
+        with closing(sqlite3.connect(self.database_path)) as database, database:
+            database.execute("UPDATE accounts SET created_at = '2020-01-01' WHERE email = 'test'")
+        self.assertNotIn("mine", ids(client))
+        client.delete("/api/data/foodBatches/batch-001")
+        client.post("/api/data/reset", json={})
+        self.assertIn("batch-001", ids(client))
+        self.assertEqual(ids(other), ["mine"], "nobody else's is touched")
+
+    def test_the_test_accounts_password_cant_be_changed(self):
+        self.app = self.make_app(mock=True)
+        response, emails = self.forgot("test")
+        self.assertEqual((response.status_code, emails), (200, []))
+        self.assertEqual(self.rows("SELECT * FROM password_resets"), [])
+        self.assertEqual(self.visitor().post("/api/signup", json={"email": "test", "password": PASSWORD}).status_code, 400)
+        with closing(sqlite3.connect(self.database_path)) as database, database:
+            database.execute("UPDATE accounts SET password_hash = 'pbkdf2:sha256:1$a$b' WHERE email = 'test'")
+        self.app = self.make_app(mock=True)
+        self.log_in_as_test()
 
     # ---- the database the site already has ----
 

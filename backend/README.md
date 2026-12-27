@@ -39,11 +39,26 @@ Run the tests with `python -m unittest backend.tests.test_app`.
 - Records are JSON, not a column per field, so a new datapoint is still one line in the frontend's schema (CLAUDE.md rule 7). SQLite can look inside: `SELECT json_extract(data, '$.itemId') FROM account_records WHERE collection = 'foodBatches'`.
 - A database from before this version keeps its accounts; its old `recipes` table is left alone and no longer used.
 
+## Mock accounts
+
+Every database has two, on every branch and on the main site (`mock_accounts.py`), so there is always something to look at.
+
+| Log in as | Password | What is in it |
+|---|---|---|
+| `test` | `test` | the demo's whole kitchen, lists, receipts and two saved recipes, and three recipes under Mine (one is a link not filled in yet) |
+| `mia` | nobody can log in | three public recipes, which every account sees under Everyone |
+
+- **`test` is put back once a day,** the first time it is opened, and by Start again. Its food would be out of date otherwise. Use your own account for anything you want to keep.
+- Anyone can log in to it, so never put anything private there. Its password can't be changed.
+- To leave them out, set `MOCK_ACCOUNTS` to `False` in `app.py`. Accounts that are there already stay.
+
 ## Seed data
 
 `seed/shared.json` fills `shared_records` on every start. `seed/starter.json` is what a new account gets: an empty kitchen with its shelves, the usual cookware ticked, and the default settings.
 
-Both are written from the frontend's seed files. After changing a food, a recipe, a nutrition value, a place, the cookware or the default settings, run `node tools/export-seeds.mjs` and commit the result. A test fails if you forget. Something taken out of the files stays in the database, because someone's kitchen may still use it.
+`seed/mock-test.json` and `seed/mock-mia.json` are the mock accounts. A date in them is written as days from today: `inDays(3)`.
+
+All are written from the frontend's seed files. After changing any of the demo's data, run `node tools/export-seeds.mjs` and commit the result. A test fails if you forget. Something taken out of the files stays in the database, because someone's kitchen may still use it.
 
 ## API
 
@@ -89,6 +104,7 @@ On your own PC nothing is emailed: Forgot password prints its link in the termin
 | `passwords.py` | forgotten passwords |
 | `mail.py` | sends email |
 | `records.py` | the data requests |
+| `mock_accounts.py` | the test account, and Mia's public recipes |
 | `public_recipes.py` | other people's public recipes |
 | `database.py` | the tables, the connection and the seeds |
 

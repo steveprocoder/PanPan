@@ -10,6 +10,7 @@ from werkzeug.exceptions import HTTPException
 from .accounts import accounts, make_limits
 from .database import close_database, get_database, init_database
 from .mail import mail_settings
+from .mock_accounts import add_mock_accounts
 from .passwords import passwords
 from .public_recipes import public_recipes
 from .records import records
@@ -33,6 +34,7 @@ def create_app(test_config=None):
         MAIL=mail_settings(),
         SITE_DOMAIN="panpanapp.co.uk",  # reset links are emailed only for this domain and its previews
         MAX_CONTENT_LENGTH=64 * 1024,
+        MOCK_ACCOUNTS=True,  # mock_accounts.py; most tests go without
         PASSWORD_METHOD="scrypt",  # slow on purpose, so a stolen database is hard to crack; the tests use a quick one
     )
     if test_config:
@@ -44,6 +46,8 @@ def create_app(test_config=None):
     Path(app.config["DATABASE"]).parent.mkdir(parents=True, exist_ok=True)
     with app.app_context():
         init_database()
+        if app.config["MOCK_ACCOUNTS"]:
+            add_mock_accounts()
 
     app.register_blueprint(accounts)
     app.register_blueprint(passwords)

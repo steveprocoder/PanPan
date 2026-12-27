@@ -214,6 +214,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `backend/passwords.py` | Forgotten passwords: the emailed link and the new password | working |
 | `backend/mail.py` | Sends email through an SMTP service | working |
 | `backend/records.py` | Each account's records, and the shared recipes and nutrition values | working |
+| `backend/mock_accounts.py` | The mock accounts every database has: test, and Mia's public recipes | working |
 | `backend/public_recipes.py` | Other people's public recipes | working |
 | `backend/database.py` | The SQLite tables, connection and seeds | working |
 | `backend/tests/test_app.py` | Tests for the backend | working |
@@ -305,6 +306,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/recipes/core/services/recipe-session.js` | The one RecipeFilter every RecipeController shares for the session | working |
 | `features/recipes/core/services/recipe-text.js` | How recipes read: the whole time, the first foods' pictures, an ingredient's amount | working |
 | `features/recipes/core/services/recipe-scenes.js` | What the recipe screens draw, as plain text and numbers: `pickTiles`, `recipeCard`, `recipePage` | working |
+| `features/recipes/core/data/mock-recipes.js` | Mock recipes for the backend's test account and Mia | working |
 | `features/recipes/core/services/own-recipes.js` | Your own recipes: starting one, its ids, and when it is finished | working |
 | `features/recipes/core/services/recipe-link.js` | Finds the link in pasted or shared text, and says where it goes | working |
 | `features/recipes/core/services/recipe-rows.js` | A Recipe from a source's plain row | working |

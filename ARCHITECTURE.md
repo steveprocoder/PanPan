@@ -84,7 +84,7 @@ panpan/
 │
 ├─ backend/                    Flask: frontend hosting, accounts, JSON API, SQLite and tests
 │  ├─ app.py  accounts.py  records.py  database.py
-│  ├─ seed/                    shared.json, starter.json: written by tools/export-seeds.mjs
+│  ├─ seed/                    shared.json, starter.json, mock-test.json, mock-mia.json: written by tools/export-seeds.mjs
 │  ├─ README.md
 │  └─ tests/test_app.py
 ├─ requirements.txt            Python backend dependency

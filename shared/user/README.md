@@ -20,6 +20,7 @@ UserProfile «M». The account files below are helpers: V4 has no classes for ac
 - Only with the database (`core/data/config.js`). The demo (Live Server) has no accounts and no login screen.
 - **Explore without an account** opens the demo kitchen in this tab (`setExploring` in `core/data/config.js`, kept in `sessionStorage`). Nothing is sent to the database, changes go on a reload, and Settings offers Log in.
 - The login is a cookie that lasts 60 days and that the page can't read. Settings shows the email and Log out.
+- **The test account:** `test`, password `test`, in every database (`backend/README.md`). Logging in takes a name that isn't an email for that; signing up doesn't.
 - **Forgot password?** emails a link to `/#reset=<token>` (`backend/passwords.py`). It works once, for 30 minutes. `core/app.js` passes the token to `signIn`, which asks for the new password, logs in and logs out everywhere else.
 - Every account's profile has the id `user-1`, as in the demo. The backend keeps each account's records apart, so controllers need no user id of their own.
 - When a login runs out, the next save opens the app again at the login screen.

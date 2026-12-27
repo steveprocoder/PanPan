@@ -35,6 +35,20 @@ export async function eachTabHasItsOwnRecipes() {
   });
 }
 
+export async function withNothingKeptItOpensOnEveryone() {
+  const forget = async ({ repository }) => {
+    for (const recipe of await repository.loadSavedRecipes()) {
+      recipe.setSaved(false);
+      await repository.saveRecipe(recipe);
+    }
+  };
+  await onRecipeScreen({ params: { screen: 'saved' }, prepare: forget, makeView: (controller) => new RecipeSuggestionView(controller) }, async ({ el, press }) => {
+    equal(names(el).length, 9);
+    await press('Saved');
+    assert(el.querySelector('.pp-recipe-empty'));
+  });
+}
+
 export async function theLinkBoxSaysWhatIsWrong() {
   await onSaved(async ({ el, press }) => {
     const panel = el.querySelector('.pp-add-recipe');

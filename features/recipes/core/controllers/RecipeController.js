@@ -69,6 +69,7 @@ export class RecipeController extends Controller {
   /** The screen opens. A recipe nobody has (any more) goes back to where it was opened from */
   async enter({ screen = 'recipe', recipeId = null } = {}) {
     this.#screen = screen;
+    if (screen === 'saved' && !(await this.#repository.loadSavedRecipes()).length) this.#tab = 'everyone'; // nothing kept yet: show some to choose from
     if (screen === 'recipe' && !await this.selectRecipe(recipeId)) {
       router.backWhenIdle();
       return;
