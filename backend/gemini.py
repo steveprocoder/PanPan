@@ -34,14 +34,14 @@ def video_part(video, mime_type):
     return {"type": "video", "data": base64.b64encode(video).decode("ascii"), "mime_type": mime_type}
 
 
-def ask(settings, instructions, parts, schema):
+def ask(settings, instructions, parts, schema, thinking="low"):
     """The answer, in the shape of the JSON schema. The shape is all Google promises: check every value. Raises AiProblem."""
     body = json.dumps({
         "model": settings["model"],
         "system_instruction": instructions,
         "input": [{"type": "text", "text": part} if isinstance(part, str) else part for part in parts],
         "response_format": {"type": "text", "mime_type": "application/json", "schema": schema},
-        "generation_config": {"thinking_level": "low", "max_output_tokens": 12_000},
+        "generation_config": {"thinking_level": thinking, "max_output_tokens": 12_000},
         "store": False,  # Google keeps no copy for later calls
     }).encode()
     request = urllib.request.Request(ADDRESS, body, {"Content-Type": "application/json", "x-goog-api-key": settings["key"], "Api-Revision": VERSION})

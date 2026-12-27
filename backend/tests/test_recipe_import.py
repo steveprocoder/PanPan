@@ -16,6 +16,7 @@ from backend.app import create_app
 from backend.recipe_page import read_recipe_page
 
 SETTINGS = {"key": "secret-key", "model": "test-model"}
+WORDS = "Beat two eggs with a little milk and fry them in butter until they are set"
 TIKTOK = "https://www.tiktok.com/@cook/video/1"
 PAGE = """<html><head><title>Pancakes | Food</title><script type="application/ld+json">{"@graph": [{"@type": "WebPage"}, {"@type": ["Recipe"], "name": "Easy pancakes",
 "recipeYield": ["4", "Serves 4"], "totalTime": "PT20M", "recipeIngredient": ["100g plain flour", "2 eggs &amp; milk"],
@@ -36,7 +37,7 @@ def step(text, uses=(), timer=None, video=None):
 
 
 def answer(foods=(), steps=(), **others):
-    return {"isRecipe": True, "title": "Pancakes", "serves": 4, "prepMinutes": None, "cookMinutes": 20, "cookware": ["cw-hob"], "foods": list(foods), "steps": list(steps), **others}
+    return {"title": "Pancakes", "serves": 4, "prepMinutes": None, "cookMinutes": 20, "cookware": ["cw-hob"], "foods": list(foods), "steps": list(steps), **others}
 
 
 class PageTests(unittest.TestCase):
@@ -202,7 +203,7 @@ class DraftTests(unittest.TestCase):
         self.assertLessEqual(len(found["steps"][0]["instruction"]), 500)
 
     def test_an_answer_of_the_wrong_shape_never_breaks_it(self):
-        for broken in ({}, {"isRecipe": False}, {"isRecipe": True}, answer("ab", "cd"), answer([None, 3, {}], [None, {"text": 3}], cookware=7, title=[])):
+        for broken in ({}, answer("ab", "cd"), answer([None, 3, {}], [None, {"text": 3}], cookware=7, title=[])):
             self.assertIsNone(recipe_draft.checked_recipe(broken, ITEMS))
 
     def test_every_cookware_id_is_the_apps(self):
@@ -233,7 +234,7 @@ class ImportTests(unittest.TestCase):
         self.assertTrue(self.client.get("/api/import").get_json()["available"])
         client = self.visitor(None)
         self.assertFalse(client.get("/api/import").get_json()["available"])
-        self.assertEqual(client.post("/api/import/recipe", json={"caption": "2 eggs"}).status_code, 503)
+        self.assertEqual(client.post("/api/import/recipe", json={"caption": WORDS}).status_code, 503)
 
     def test_a_website(self):
         with mock.patch.object(safe_fetch, "fetch_page", return_value=PAGE):
@@ -258,6 +259,28 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(recipe["steps"][0]["videoTimestampSeconds"], 3)
         self.assertIn("[3] (said) Two eggs", ask.call_args.args[2][1])
 
+    def test_a_caption_that_only_names_the_dish_is_not_asked_about(self):
+        with mock.patch.object(gemini, "ask") as ask:
+            self.assertEqual(self.client.post("/api/import/recipe", json={"caption": "One pot creamy tuna pasta #dinner"}).status_code, 422)
+        ask.assert_not_called()
+
+    def test_half_an_answer_about_a_video_is_asked_for_again(self):
+        said = [{"evidenceType": "speech", "text": "Fry two eggs", "startSeconds": 0, "endSeconds": 1}]
+        eggs, fry = food("2 eggs", "item-eggs", 2, "unit"), step("Fry.", [0])
+
+        def read(*answers, body=None):
+            with mock.patch.object(gemini, "ask", side_effect=answers) as ask:
+                response = self.client.post("/api/import/recipe", json=body or {"caption": "", "evidence": said})
+            found = response.get_json()
+            return response.status_code, len(found.get("ingredients", [])), len(found.get("steps", [])), ask.call_count
+
+        self.assertEqual(read(answer(), answer([eggs], [fry])), (200, 1, 1, 2))
+        self.assertEqual(read(answer([eggs], [fry])), (200, 1, 1, 1))
+        self.assertEqual(read(answer([], [fry]), answer()), (200, 0, 1, 2))
+        self.assertEqual(read(answer([], [fry]), gemini.AiProblem("busy")), (200, 0, 1, 2))
+        self.assertEqual(read(answer(), answer()), (422, 0, 0, 2))
+        self.assertEqual(read(answer([eggs]), body={"caption": WORDS}), (200, 1, 0, 1))  # the app watches the video next
+
     def test_youtube_is_not_downloaded(self):
         post = {"title": "", "caption": "", "hasVideo": True, "seconds": 30, "link": "https://www.youtube.com/watch?v=x"}
         with mock.patch.object(social_posts, "read_post", return_value=post), mock.patch.object(gemini, "ask", return_value={"parts": []}) as ask:
@@ -277,15 +300,15 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(post("evidence", {"link": "https://food.example/"})[0], 400)
         for body in ({}, [], {"caption": "  ", "evidence": "x"}):
             self.assertEqual(post("recipe", body)[0], 400)
-        with mock.patch.object(gemini, "ask", return_value={"isRecipe": False}):
-            self.assertEqual(post("recipe", {"caption": "My holiday"}), (422, "PanPan found no recipe there"))
+        with mock.patch.object(gemini, "ask", return_value=answer()):
+            self.assertEqual(post("recipe", {"caption": WORDS}), (422, "PanPan found no recipe there"))
         for problem, status in ((gemini.AiProblem("x"), 502), (gemini.AiProblem("x", full=True), 429)):
             with mock.patch.object(gemini, "ask", side_effect=problem):
-                self.assertEqual(post("recipe", {"caption": "2 eggs"})[0], status)
+                self.assertEqual(post("recipe", {"caption": WORDS})[0], status)
 
     def test_an_account_can_not_ask_without_end(self):
-        with mock.patch.object(gemini, "ask", return_value={"isRecipe": False}) as ask:
-            codes = [self.client.post("/api/import/recipe", json={"caption": "2 eggs"}).status_code for _ in range(42)]
+        with mock.patch.object(gemini, "ask", return_value=answer()) as ask:
+            codes = [self.client.post("/api/import/recipe", json={"caption": WORDS}).status_code for _ in range(42)]
         self.assertEqual((codes[-3:], ask.call_count), ([422, 429, 429], 40))
 
 

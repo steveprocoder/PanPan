@@ -104,8 +104,8 @@ Google's Gemini turns a page, a caption or a video into a recipe. It needs a key
 How it works:
 
 - **Websites:** most recipe sites describe the recipe for search engines (schema.org), which is short and exact. Otherwise the page's words are used.
-- **Posts:** `yt-dlp` reads the caption. A video is only watched when the caption isn't a whole recipe. It is downloaded to a temporary folder, sent to Gemini and deleted; YouTube videos are opened by Gemini itself. Gemini hears the speech and reads the words on screen, so there is no separate transcription or OCR.
-- **Gemini's answers are checked** (`recipe_draft.py`): only foods and cookware PanPan has, amounts that make sense, and none where the recipe gives none.
+- **Posts:** `yt-dlp` reads the caption. A caption of a few words only names the dish, so Gemini isn't asked about it. A video is only watched when the caption isn't a whole recipe. It is downloaded to a temporary folder, sent to Gemini and deleted; YouTube videos are opened by Gemini itself. Gemini hears the speech and reads the words on screen, so there is no separate transcription or OCR.
+- **Gemini's answers are checked** (`recipe_draft.py`): only foods and cookware PanPan has, amounts that make sense, and none where the recipe gives none. When its answer about a video has no foods or no steps, it is asked once more.
 - **Links are a stranger's.** `safe_fetch.py` only opens public web addresses, so a link can't reach the Pi or the home network, and the words of a page can't do more than fill in a recipe.
 - **Limits:** 40 questions a day for each account (a website takes 1, a video up to 3), 300 a day for everyone, and two links at once. They are in `recipe_import.py`, kept in memory, and count for each branch's site on its own.
 

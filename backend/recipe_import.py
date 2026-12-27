@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import time
 from contextlib import contextmanager
 
 from flask import Blueprint, current_app, jsonify, request
@@ -16,6 +17,8 @@ recipe_import = Blueprint("recipe_import", __name__, url_prefix="/api/import")
 
 DAY = 24 * 60 * 60
 MAX_LINK = 2000
+MIN_WORDS = 12  # a caption with fewer only names the dish, so the AI isn't asked
+SECOND_TRY = 30  # seconds: when the first answer took longer there is no time for another
 AT_ONCE = 2  # reads at the same time, so they never take all of the site's threads
 
 
@@ -27,6 +30,9 @@ def make_import_limits():
         "links": Attempts(limit=60, seconds=60 * 60),  # pages and posts one account opens
         "room": threading.BoundedSemaphore(AT_ONCE),
     }
+
+
+NO_RECIPE = "PanPan found no recipe there"
 
 
 class ImportProblem(Exception):
@@ -101,15 +107,32 @@ def recipe():
     said = recipe_draft.checked_evidence(body.get("evidence") if isinstance(body, dict) else None, MAX_TEXT)
     if not caption and not said:
         raise ImportProblem("There’s nothing to read there", 400)
-    settings = _ai()
+    if not said and len(caption.split()) < MIN_WORDS:
+        raise ImportProblem(NO_RECIPE, 422)
+    settings, started = _ai(), time.monotonic()
     items = shared_list("foodItems")
     families = {family["familyId"]: family["familyName"] for family in shared_list("foodFamilies")}
     with _room():
-        answer = _ask(settings, recipe_draft.WRITE, recipe_draft.write_parts(caption, said, items, families), recipe_draft.WRITE_SCHEMA)
-    found = recipe_draft.checked_recipe(answer, items, from_video=bool(said))
+        def write(*more):
+            words = [*recipe_draft.write_parts(caption, said, items, families), *more]
+            return recipe_draft.checked_recipe(_ask(settings, recipe_draft.WRITE, words, recipe_draft.WRITE_SCHEMA, "medium"), items, from_video=bool(said))
+
+        found = write()
+        # Now and then the AI skips half of it. A caption may really be half a recipe: then the app goes on to the video
+        if said and not _whole(found) and time.monotonic() - started < SECOND_TRY:
+            try:
+                second = write(recipe_draft.AGAIN)
+            except ImportProblem:
+                second = None  # what the first answer had still counts
+            found = second if _whole(second) else found or second
     if not found:
-        raise ImportProblem("PanPan found no recipe there", 422)
+        current_app.logger.warning("No recipe found in %s words of caption and %s lines of video", len(caption.split()), len(said))
+        raise ImportProblem(NO_RECIPE, 422)
     return jsonify(found)
+
+
+def _whole(found):
+    return bool(found and found["ingredients"] and found["steps"])
 
 
 def _link():
@@ -135,9 +158,9 @@ def _ai():
     return settings
 
 
-def _ask(settings, instructions, parts, schema):
+def _ask(settings, instructions, parts, schema, thinking="low"):
     try:
-        return gemini.ask(settings, instructions, parts, schema)
+        return gemini.ask(settings, instructions, parts, schema, thinking)
     except gemini.AiProblem as problem:
         current_app.logger.warning("Gemini couldn't read a recipe: %s", problem)
         if problem.full:
