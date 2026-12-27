@@ -49,6 +49,12 @@ First-run setup, on the class diagram since V4. IntroView shows all five as step
 | 4 | Intro: your recipes | `recipes` | IntroView | intro | 7 |
 | 5 | Intro: all set | `done` | IntroView | intro | 7 |
 
+## Screens not in the prototype
+
+| Screen | File | When |
+|---|---|---|
+| Log in | `shared/user/views/sign-in-screen.js` | before Home, when the backend serves the app and nobody is logged in. **NO VIEW ON DIAGRAM** |
+
 ## Diagram views without a screen of their own
 
 | View | Where it appears |
