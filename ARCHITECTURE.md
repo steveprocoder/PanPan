@@ -13,7 +13,7 @@ Read this before creating, moving or renaming any file. It says where every clas
 |---|---|---|---|
 | `inventory` | kinds | `food`, `cookware` | copy `inventory/_template/`, fill `kind.js`, add a line to `core/kinds.js` |
 | `ocr` | scanners | `receipt`, `nutrition-label` | copy `ocr/_template/`, fill `scanner.js`, add a line to `core/scanners.js` |
-| `recipes` | sources | `database`, `ai-generated`, `reel-import` | copy `recipes/_template/`, fill `source.js`, add a line to `core/sources.js` |
+| `recipes` | sources | `database`, `ai-generated`, `reel-import`, `public` | copy `recipes/_template/`, fill `source.js`, add a line to `core/sources.js` |
 | `cooking` | modes | `phone`, `ar`, `headset` | copy `cooking/_template/`, fill `mode.js`, add a line to `core/modes.js` |
 
 - **Folders follow the team.** Each person's area is a folder, so most work stays inside one person's folders:
@@ -84,7 +84,7 @@ panpan/
 │
 ├─ backend/                    Flask: frontend hosting, accounts, JSON API, SQLite and tests
 │  ├─ app.py  accounts.py  records.py  database.py
-│  ├─ seed/                    shared.json, starter.json: written by tools/export-seeds.mjs
+│  ├─ seed/                    shared.json, starter.json, mock-test.json, mock-mia.json: written by tools/export-seeds.mjs
 │  ├─ README.md
 │  └─ tests/test_app.py
 ├─ requirements.txt            Python backend dependency
@@ -147,7 +147,7 @@ panpan/
 │  │  ├─ _template/
 │  │  ├─ core/   models: Recipe, RecipeIngredient, RecipeStep, RecipeMatch,
 │  │  │                  IngredientAvailability, RecipeFilter
-│  │  │          services: RecipeRankingService, AIRecipeService   (AIRecipeService is MOCK)
+│  │  │          services: RecipeRankingService, AIRecipeService   (AIRecipeService asks the backend)
 │  │  │          controllers: RecipeController
 │  │  │          views: RecipeSuggestionView, RecipeDetailView
 │  │  │          source-contract.js  sources.js
@@ -155,8 +155,9 @@ panpan/
 │  │     ├─ database/      services: RecipeDatabase   (recipe-config.js names its source)
 │  │     │                 source.js
 │  │     ├─ ai-generated/  source.js   (uses AIRecipeService)
+│  │     ├─ public/        services: PublicRecipes (other people's, from the backend)   source.js
 │  │     └─ reel-import/   models: ReelImport, VideoEvidence
-│  │                       services: TranscriptionService   (MOCK)
+│  │                       services: TranscriptionService   (asks the backend)
 │  │                       controllers: ReelImportController
 │  │                       views: ReelImportView
 │  │                       source.js
@@ -335,7 +336,7 @@ Recipes come through a seam like the nutrition one, inside `features/recipes/sou
 - A source follows `services/recipe-source-contract.js`: `sourceName`, and async `getAllRecipes()`, `getRecipe(recipeId)` and `isAvailable()`. It gives plain rows that use the app's own food and cookware ids.
 - A real source is a new file beside `SampleRecipeSource.js`, one line in `SOURCES` in `RecipeDatabase.js`, and its name in the config.
 - This is not the plug-in contract (`core/source-contract.js`), which is for where recipes come from: the database, AI or reels.
-- `LocalRepository` keeps saved recipes only, each a full copy (`loadSavedRecipes()`, `saveRecipe(recipe)`). When no source can be reached, Recipe ideas ranks those. `?recipes=offline` shows it.
+- `LocalRepository` keeps saved recipes, each a full copy, and the ones a person makes themselves (`isMine`), with `loadSavedRecipes()` and `saveRecipe(recipe)`. `isPublic` ones reach other people through the backend and the `public` source (`features/recipes/README.md`). When no source can be reached, Recipe ideas ranks those. `?recipes=offline` shows it.
 
 ### Recipe ranking
 

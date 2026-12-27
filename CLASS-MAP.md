@@ -66,23 +66,23 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| Recipe | «M» | `features/recipes/core/models/Recipe.js` | V4 | built | changed in V4 (a multiplicity). schema `recipe.schema.js`, collection `recipes`. Runtime fields `ingredients`, `steps`, `cookware`. Seed `core/data/recipes.seed.js` |
+| Recipe | «M» | `features/recipes/core/models/Recipe.js` | V4 | built | changed in V4 (a multiplicity). schema `recipe.schema.js`, collection `recipes`. Runtime fields `ingredients`, `steps`, `cookware`. Fields not on V4: `isMine`, `isPublic`. Seed `core/data/recipes.seed.js` |
 | RecipeIngredient | «M» | `features/recipes/core/models/RecipeIngredient.js` | V2 | built | schema `recipe-ingredient.schema.js`, collection `recipeIngredients`. Runtime fields `item`, `family`. Seed `core/data/recipeIngredients.seed.js` |
 | RecipeStep | «M» | `features/recipes/core/models/RecipeStep.js` | V2 | built | schema `recipe-step.schema.js`, collection `recipeSteps`. Runtime field `ingredients`. Seed `core/data/recipeSteps.seed.js` |
 | RecipeMatch | «M» | `features/recipes/core/models/RecipeMatch.js` | V2 | built | worked out each time, never stored; schema `recipe-match.schema.js`. Runtime fields `recipe`, `availabilities` |
 | IngredientAvailability | «M» | `features/recipes/core/models/IngredientAvailability.js` | V2 | built | worked out each time, never stored; schema `ingredient-availability.schema.js`. Runtime fields `ingredient`, `pool`, `substitute` |
 | RecipeFilter | «M» | `features/recipes/core/models/RecipeFilter.js` | V2 | built | one for the session (`core/services/recipe-session.js`), never stored; schema `recipe-filter.schema.js` |
 | RecipeRankingService | «M» | `features/recipes/core/services/RecipeRankingService.js` | V2 | built | made with the recipes to rank: `new RecipeRankingService({ recipes, units })` (not on V4). Remembers the kitchen, servings and filter of its last `rank()` or `matchRecipe()` |
-| AIRecipeService | «M» | `features/recipes/core/services/AIRecipeService.js` | V4 | stub | changed in V4. MOCK when built |
+| AIRecipeService | «M» | `features/recipes/core/services/AIRecipeService.js` | V4 | stub | changed in V4. Built: `extractRecipeDraft`, `validateRecipe`, `isAvailable` (Gemini, asked by `backend/recipe_import.py`). `generateRecipe` is Phase 7 |
 | RecipeController | «C» | `features/recipes/core/controllers/RecipeController.js` | V2 | stub | Built (Phase 5): everything but `generateAIRecipe` (Phase 7). `swapIngredient` has no button on any screen. Gives its views a `scene` (not on V4) |
 | RecipeSuggestionView | «V» | `features/recipes/core/views/RecipeSuggestionView.js` | V2 | stub | Built (Phase 5): `showFilters`, `showMatches`, `showClosestMatches`. `showAIUnavailableMessage` is Phase 7. One view, three routes: `cook`, `recipes`, `saved` |
 | RecipeDetailView | «V» | `features/recipes/core/views/RecipeDetailView.js` | V2 | stub | Built (Phase 5): everything but `showMacrosPerServing` (Phase 6). Makes its own ShoppingListController; opens `cookhow` for the CookingController |
 | RecipeDatabase | «M» | `features/recipes/sources/database/services/RecipeDatabase.js` | V2 | built | async; asks the source `recipe-config.js` names: the backend's database, or sample data |
-| ReelImport | «M» | `features/recipes/sources/reel-import/models/ReelImport.js` | V2 | stub | schema `reel-import.schema.js`, collection `reelImports` |
-| VideoEvidence | «M» | `features/recipes/sources/reel-import/models/VideoEvidence.js` | V2 | stub | schema `video-evidence.schema.js`, collection `videoEvidence` |
-| TranscriptionService | «M» | `features/recipes/sources/reel-import/services/TranscriptionService.js` | V2 | stub | MOCK when built |
-| ReelImportController | «C» | `features/recipes/sources/reel-import/controllers/ReelImportController.js` | V2 | stub |  |
-| ReelImportView | «V» | `features/recipes/sources/reel-import/views/ReelImportView.js` | V2 | stub |  |
+| ReelImport | «M» | `features/recipes/sources/reel-import/models/ReelImport.js` | V2 | built | schema `reel-import.schema.js`, collection `reelImports`. Not stored: the recipe keeps the link |
+| VideoEvidence | «M» | `features/recipes/sources/reel-import/models/VideoEvidence.js` | V2 | built | schema `video-evidence.schema.js`, collection `videoEvidence`. Not stored |
+| TranscriptionService | «M» | `features/recipes/sources/reel-import/services/TranscriptionService.js` | V2 | built | asks `backend/recipe_import.py`. No mock |
+| ReelImportController | «C» | `features/recipes/sources/reel-import/controllers/ReelImportController.js` | V2 | stub | Everything but `checkAvailability` (Phase 7) is built |
+| ReelImportView | «V» | `features/recipes/sources/reel-import/views/ReelImportView.js` | V2 | stub | Built: `showShareConfirmation`, `showProgress`, `showRecipeEditor`, `showMissingQuantityPrompt`, `showImportFailure`, `showManualEntryOption` |
 
 ### Cooking master (`features/cooking/`)
 
@@ -180,6 +180,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `shared/user/tests/sign-in.test.js` | Tests for logging in and making an account (need a page) | working |
 | `shared/user/tests/UserProfile.test.js` | Tests for UserProfile's operations and their limits | working |
 | `shared/phone/services/install.js` | Which phone this is, the browser's install offer, and remembering that the pop-up was closed | working |
+| `shared/phone/services/share.js` | What another app shared to PanPan, and the link of the iPhone shortcut | working |
 | `shared/phone/views/install-prompt.js` | The pop-up that suggests adding PanPan to the Home Screen | working |
 | `shared/phone/views/turn-upright.js` | "Turn your phone upright", while a phone is sideways | working |
 | `shared/phone/tests/phone.test.js` | Tests for both (need a page) | working |
@@ -189,8 +190,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `shared/notifications/views/banner.js` | `mountBanner(phone)`: the notification banner over any screen | working |
 | `shared/notifications/tests/notifications.test.js` | Tests for the engine contract, the switch, the mock and NotificationService | working |
 | `shared/notifications/tests/banner.test.js` | Tests for the banner (need a page) | working |
-| `shared/catalogue/data/foodFamilies.seed.js` | Seed: 82 food families, from the prototype's FAM, one-item families and icon families | working |
-| `shared/catalogue/data/foodItems.seed.js` | Seed: their 104 items | working |
+| `shared/catalogue/data/foodFamilies.seed.js` | Seed: 140 food families: 82 from the prototype, and 58 that recipes often ask for | working |
+| `shared/catalogue/data/foodItems.seed.js` | Seed: their 177 items | working |
 | `shared/catalogue/tests/catalogue.test.js` | Tests for the catalogue, conversions and search, and that every seeded food hangs together | working |
 | `core/router.js` | Screen stack: async `go(name, params)`, `back()` and `backTo(name)`, with the card shuffle; ignores taps during a change. `backWhenIdle()` goes back once the change has ended. A route may set `params` and `keepBelow`; after going back it calls the controller's `resume()` | working |
 | `core/tests/router.test.js` | Tests for the router | working |
@@ -204,6 +205,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `core/util/ids.js` | `newId(prefix)` | working |
 | `core/data/config.js` | Which DataSource to use: `'database'` when the backend serves the app, else `'hardcoded'`, also when exploring without an account | working |
 | `core/data/api.js` | One request to the backend, and `ApiError` | working |
+| `core/data/remove-recipe.js` | Deletes a recipe with its ingredients and steps (no operation for it on V4) | working |
 | `core/data/record-id.js` | A record's id, from its model's schema | working |
 | `core/data/sources/DatabaseDataSource.js` | The DataSource on the backend's SQLite: the logged-in account's records | working |
 | `core/data/tests/DatabaseDataSource.test.js` | Tests for DatabaseDataSource with a pretend backend | working |
@@ -212,9 +214,20 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `backend/passwords.py` | Forgotten passwords: the emailed link and the new password | working |
 | `backend/mail.py` | Sends email through an SMTP service | working |
 | `backend/records.py` | Each account's records, and the shared recipes and nutrition values | working |
+| `backend/mock_accounts.py` | The mock accounts every database has: test, and Mia's public recipes | working |
+| `backend/public_recipes.py` | Other people's public recipes | working |
+| `backend/recipe_import.py` | Reading a recipe link: the requests and their limits | working |
+| `backend/safe_fetch.py` | Opens a web page, public addresses only | working |
+| `backend/recipe_page.py` | Finds the recipe in a web page | working |
+| `backend/social_posts.py` | A post's caption and video, with yt-dlp | working |
+| `backend/gemini.py` | Asks Gemini | working |
+| `backend/recipe_draft.py` | What Gemini is asked, and checking its answers | working |
+| `backend/preview_commit.py`, `backend/commit.txt` | Which commit a branch's preview runs, in the corner of its page. Git fills in the text file (`.gitattributes`) | working |
 | `backend/database.py` | The SQLite tables, connection and seeds | working |
 | `backend/tests/test_app.py` | Tests for the backend | working |
+| `backend/tests/test_recipe_import.py` | Tests for reading recipe links | working |
 | `deploy/setup-email.sh` | Lets the sites on the Pi send email (asks for the Resend API key) | working |
+| `deploy/setup-ai.sh` | Lets the sites on the Pi read recipe links (asks for the Gemini API key) | working |
 | `deploy/panpan_deploy.py` | Publishes every GitHub branch that has the Flask backend on the Raspberry Pi (`deploy/README.md`) | working |
 | `deploy/backup/panpan_backup.py` | Backs up the main site's database on the Pi, and puts a backup back | working |
 | `deploy/backup/setup.sh` | Installs the nightly backup on the Pi | working |
@@ -240,6 +253,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/inventory/kinds/food/services/food-text.js` | How amounts and dates read: `halves`, `fmtAmt`, `amtText`, `useByText`, `shortDay`, `foodName`, `timeText` | working |
 | `features/inventory/kinds/food/services/food-tiles.js` | `tilesOf`: one tile per family per place, the most urgent batch first; `OFF_DAYS` | working |
 | `features/inventory/kinds/food/services/food-card-data.js` | `foodCardData`: what the food card says, as plain text and numbers | working |
+| `features/inventory/kinds/food/services/amount-steps.js` | `nextAmount`: how far one tap on + or − moves an amount of food | working |
 | `features/inventory/kinds/food/services/food-form.js` | `foodForm`: what Add or edit food holds before it is saved | working |
 | `features/inventory/kinds/food/services/food-changes.js` | `changeWords`: how a change reads in the history and the message after it | working |
 | `features/inventory/kinds/food/services/recipe-pool.js` | `poolFor`: the batches a recipe's ingredient draws on; used by the ranking, the recipe page and cooking | working |
@@ -292,9 +306,9 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/ocr/scanners/nutrition-label/data/mock-labels.js` | MOCK label samples: `LABEL_FOODS` (with assumed grams), the label printers, `labelSamples` | working (MOCK) |
 | `features/ocr/scanners/nutrition-label/tests/label.test.js` | Tests for the label parser, the mock label values and LabelScanController | working |
 | `features/ocr/scanners/nutrition-label/tests/label-screen.test.js` | Tests for Scan label on a page (need a page) | working |
-| `features/recipes/index.js` | Recipes public API: `routes` (`cook`, `recipes`, `saved`, `recipe`), `collections`, `sources`, and for cooking `heroIcons`, `iconOf`, `ingredientAmount`, `timeText` | working |
+| `features/recipes/index.js` | Recipes public API: `routes` (`cook`, `recipes`, `saved`, `recipe`, `draft`), `collections`, `sources`, and for cooking `heroIcons`, `iconOf`, `ingredientAmount`, `timeText` | working |
 | `features/recipes/core/source-contract.js` | The source contract and `check(source)` | working |
-| `features/recipes/core/sources.js` | Sources registry: database, AI generated, reel import | working |
+| `features/recipes/core/sources.js` | Sources registry: database, AI generated, reel import, public | working |
 | `features/recipes/core/tests/source-contract.test.js` | Tests for the source contract | working |
 | `features/recipes/core/data/recipes.seed.js` | Seed: the two saved recipes | working |
 | `features/recipes/core/data/recipeIngredients.seed.js` | Seed: their ingredients | working |
@@ -302,9 +316,14 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/recipes/core/services/recipe-session.js` | The one RecipeFilter every RecipeController shares for the session | working |
 | `features/recipes/core/services/recipe-text.js` | How recipes read: the whole time, the first foods' pictures, an ingredient's amount | working |
 | `features/recipes/core/services/recipe-scenes.js` | What the recipe screens draw, as plain text and numbers: `pickTiles`, `recipeCard`, `recipePage` | working |
+| `features/recipes/core/data/mock-recipes.js` | Mock recipes for the backend's test account and Mia | working |
+| `features/recipes/core/services/own-recipes.js` | Your own recipes: starting one, its ids, and when it is finished | working |
+| `features/recipes/core/services/recipe-link.js` | Finds the link in pasted or shared text, and says where it goes | working |
+| `features/recipes/core/services/recipe-rows.js` | A Recipe from a source's plain row | working |
 | `features/recipes/core/views/parts/WhatDoICook.js` | Draws What Do I Cook? | working |
 | `features/recipes/core/views/parts/RecipeIdeas.js` | Draws Recipe ideas | working |
-| `features/recipes/core/views/parts/SavedRecipes.js` | Draws Saved recipes | working |
+| `features/recipes/core/views/parts/SavedRecipes.js` | Draws Recipes (Browse recipes): its tabs and cards | working |
+| `features/recipes/core/views/parts/AddRecipe.js` | "Add a recipe" on Saved: the three ways, and the box for a link | working |
 | `features/recipes/core/views/parts/MatchCard.js` | A recipe card with its badge and missing cookware | working |
 | `features/recipes/core/views/parts/RecipeSummary.js` | The Recipe page's top card: pictures, time, servings, what is ready, cookware | working |
 | `features/recipes/core/views/parts/RecipeIngredients.js` | The Recipe page's ingredients, ticks and buttons | working |
@@ -313,6 +332,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/recipes/core/tests/RecipeController.test.js` | Tests for RecipeController, with a time limit on `suggestRecipes` | working |
 | `features/recipes/core/tests/suggestion-screens.test.js` | Tests for What Do I Cook?, Recipe ideas and Saved (need a page) | working |
 | `features/recipes/core/tests/recipe-page.test.js` | Tests for the Recipe page (need a page) | working |
+| `features/recipes/core/tests/recipe-link.test.js` | Tests for finding a link and where it goes | working |
+| `features/recipes/core/tests/own-recipes.test.js` | Tests for your own and other people's recipes on the recipe screens (need a page) | working |
 | `features/recipes/core/tests/recipe-screen-setup.js` | What the recipe screen tests share | working |
 | `features/recipes/sources/database/source.js` | The recipe database source (RecipeDatabase) | working |
 | `features/recipes/sources/database/services/recipe-config.js` | Which recipe source to use: `database` with the backend, else `sample` | working |
@@ -322,7 +343,14 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/recipes/sources/database/data/recipes-sample.js` | Sample data: the prototype's nine recipes, with grams, steps and timers | working |
 | `features/recipes/sources/database/tests/RecipeDatabase.test.js` | Tests for the recipe database seam and the sample data | working |
 | `features/recipes/sources/ai-generated/source.js` | The AI generated source: not available until Phase 7 | working |
-| `features/recipes/sources/reel-import/source.js` | The reel import source: not available until Phase 7 | working |
+| `features/recipes/sources/reel-import/source.js` | The reel import source: offers no recipes itself | working |
+| `features/recipes/sources/reel-import/services/recipe-draft.js` | What Check recipe shows and changes, and what the recipe still needs | working |
+| `features/recipes/sources/reel-import/views/parts/RecipeEditor.js` | Draws Check recipe | working |
+| `features/recipes/sources/reel-import/tests/check-recipe.test.js` | Tests for Check recipe (need a page) | working |
+| `features/recipes/sources/reel-import/tests/read-link.test.js` | Tests for reading the recipe behind a link (need a page) | working |
+| `features/recipes/sources/public/source.js` | The public source: other people's recipes | working |
+| `features/recipes/sources/public/services/PublicRecipes.js` | Other people's public recipes, from the backend | working |
+| `features/recipes/sources/public/tests/PublicRecipes.test.js` | Tests for the public recipes | working |
 | `features/cooking/index.js` | Cooking public API: `routes` (`cookhow`, `cook-phone`), `collections` (none), `modes` | working |
 | `features/cooking/core/mode-contract.js` | The mode contract and `check(mode)` | working |
 | `features/cooking/core/modes.js` | Modes registry: phone, AR, headset | working |

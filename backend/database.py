@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS account_records (
     data TEXT NOT NULL,
     UNIQUE (account_id, collection, record_id)
 );
+CREATE INDEX IF NOT EXISTS account_records_by_id ON account_records (collection, record_id);
 CREATE TABLE IF NOT EXISTS shared_records (
     collection TEXT NOT NULL,
     record_id TEXT NOT NULL,

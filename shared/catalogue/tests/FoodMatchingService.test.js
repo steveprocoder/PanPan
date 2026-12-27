@@ -65,6 +65,14 @@ export async function aFoodWithSeveralItemsIsLessSureUnlessTheLineNamesOne() {
   assert(mince.confidence < 0.75, 'two foods are called mince: unsure');
 }
 
+export async function likeNamesAreToldApart() {
+  const m = await matcher();
+  for (const [name, itemId] of [
+    ['CHICKEN STOCK', 'item-stock-chicken'], ['TMTS', 'item-tomato-salad'], ['TOMATO PUREE', 'item-tomato-puree'], ['CREME FRAICHE', 'item-creme-fraiche'], ['CRÈME FRAÎCHE', 'item-creme-fraiche'],
+    ['BLACK PEPPER', 'item-black-pepper'], ['RED PEPPER', 'item-pepper-red'], ['PEANUT BUTTER', 'item-peanut-butter'], ['DOUBLE CREAM', 'item-cream'],
+  ]) equal(m.matchLine(line(name))?.itemId, itemId, name);
+}
+
 export async function aLearnedCorrectionWinsFromThenOn() {
   const m = await matcher();
   const first = line('MLK');

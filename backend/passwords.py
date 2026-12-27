@@ -34,7 +34,7 @@ def forgot_password():
 
     database = get_database()
     account = database.execute("SELECT id, email FROM accounts WHERE email = ?", (email,)).fetchone()
-    if account:
+    if account and "@" in account["email"]:  # the mock accounts have no email
         token = secrets.token_urlsafe(32)
         with database:
             database.execute("DELETE FROM password_resets WHERE expires_at <= ?", (now().isoformat(),))

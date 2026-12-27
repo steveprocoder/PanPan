@@ -61,7 +61,7 @@ export function bestBeforeComesFromShelfLifeAndTheFreezer() {
 
 export function amountsReadAsInThePrototype() {
   deepEqual([halves(3), halves(1.5), halves(0.5), halves(0.1)], ['3', '1½', '½', '0']);
-  deepEqual([fmtAmt('g', 450), fmtAmt('g', 1200), fmtAmt('ml', 1000), fmtAmt('unit', 2.5)], ['450 g', '1.2 kg', '1 l', '×2½']);
+  deepEqual([fmtAmt('g', 2.55), fmtAmt('ml', 7.5), fmtAmt('g', 450), fmtAmt('g', 1200), fmtAmt('ml', 1000), fmtAmt('unit', 2.5)], ['2.6 g', '7.5 ml', '450 g', '1.2 kg', '1 l', '×2½']);
   deepEqual([amtText('unit', 1, true), amtText('unit', 1.5, true)], ['1 portion', '1½ portions']);
 }
 

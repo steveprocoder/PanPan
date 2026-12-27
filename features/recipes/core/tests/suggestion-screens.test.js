@@ -23,14 +23,14 @@ export async function pickingFoodTicksItAndTurnsTheButtonOn() {
   });
 }
 
-export async function tilesShowTheirDaysAndTheHeartItsCount() {
+export async function tilesShowTheirDaysAndTheScreenSaysWhatToDo() {
   await on('pick', async ({ el }) => {
     const first = el.querySelector('.pp-cook-food');
     assert(first.querySelector('.pp-food-tile').classList.contains('is-going-off'));
     assert(first.querySelector('.pp-cook-days').classList.contains('is-urgent'));
     equal(el.querySelectorAll('.pp-cook-soon').length, el.querySelectorAll('.pp-cook-days.is-soon').length, 'amber days, amber ring');
-    equal(el.querySelector('.pp-cook-saved').getAttribute('aria-label'), 'Saved recipes, 2 saved');
-    equal(el.querySelector('.pp-cook-count').textContent, '2');
+    equal(el.querySelector('h2').textContent, 'My ingredients');
+    assert([...el.querySelectorAll('button')].some((button) => button.textContent === 'Browse recipes'));
   });
 }
 
@@ -97,7 +97,8 @@ export async function noRecipesLeftOffersToClearTheFilters() {
 }
 
 export async function savedFollowsTheHeart() {
-  await on('saved', async ({ el, controller }) => {
+  await on('saved', async ({ el, controller, press }) => {
+    await press('Saved');
     deepEqual(names(el), ['Chicken tomato pasta', 'Banana pancakes']);
     await controller.saveRecipe('rec-banana-pancakes');
     await settle();

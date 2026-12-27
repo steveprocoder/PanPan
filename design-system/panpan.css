@@ -153,7 +153,7 @@
             .pp-step-row  .pp-step-label  .pp-step-btn  .pp-step-val  .pp-qty  .pp-row-tag
             .pp-suggest  .pp-confirm  .pp-confirm-btn  .pp-list-bubble  .pp-recipe-badge  .pp-toast  .pp-mock  .pp-banner  .pp-switch  .pp-install
             .pp-meter  .pp-r-row  .pp-r-fix  .pp-r-q  .pp-choice  .pp-warn
-            .pp-recipe-list  .pp-recipe-spot  .pp-recipe-empty  .pp-hero-icons  .pp-exp-tile
+            .pp-recipe-list  .pp-recipe-spot  .pp-recipe-notes  .pp-link-button  .pp-recipe-empty  .pp-hero-icons  .pp-exp-tile
    Type     .wordmark  .title  .section-heading  .button-label  .body  .caption
    JavaScript components in design-system/components/ (they use the classes below):
             PanPan.PrimaryButton  PanPan.TitlePill  PanPan.BackButton  PanPan.Panel
@@ -1007,6 +1007,9 @@
 .pp-recipe-list { display: flex; flex-direction: column; gap: var(--gap-stack); }
 .pp-recipe-spot { position: relative; display: flex; flex-direction: column; gap: var(--space-4); }
 .pp-recipe-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-8); padding: var(--space-16) 0; text-align: center; }
+.pp-recipe-notes { display: flex; flex-wrap: wrap; gap: var(--space-6); }
+/* A link that looks like a pill button (Recipe, Check recipe, Saved) */
+.pp-link-button { text-decoration: none; }
 /* 7.30 A row of big food pictures at the top of a recipe (Recipe, How to cook) */
 .pp-hero-icons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); }
 /* 7.31 A food tile in a row of text, 42px (Use soon, Recipe; moved here from screens.css when the second screen used it) */
@@ -1084,6 +1087,8 @@
 }
 /* Installed on a phone: the app stays clear of the status bar and the line at the bottom of an iPhone. These are 0 in a browser tab */
 @media (max-width: 520px) { .pp-shell { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); } }
+/* A branch's preview: which commit it runs, in the corner (backend/preview_commit.py; never on the main site). Taps go through it */
+.pp-preview-commit { position: fixed; left: var(--space-4); bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); z-index: 90; max-width: 60vw; padding: var(--space-2) var(--space-8); overflow: hidden; background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); color: var(--brownie); font: var(--text-card-small); text-overflow: ellipsis; white-space: nowrap; opacity: .85; pointer-events: none; }
 /* A phone held sideways (wide, short and touched): "Turn your phone upright" covers the app, which keeps its place and an upright phone's size underneath. A phone upright with its keyboard open is narrower than this */
 .pp-turn { display: none; }
 @media (min-width: 521px) and (max-height: 520px) and (pointer: coarse) {

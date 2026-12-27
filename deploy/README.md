@@ -13,6 +13,7 @@ Publishes every branch that has the Flask backend at its own address, and `main`
 - **Publish a branch:** push it to GitHub. It appears within a few minutes, and updates each time you push.
 - **A branch needs `backend/app.py`.** Branches without it are ignored: merge `main` into yours to get it.
 - **Address:** the branch name in lower case, with everything but letters and digits turned into hyphens. If two branches would share an address, one gets a short code added (`panpan status` shows it).
+- **Which commit is it on?** The bottom left corner of a preview shows its commit and message. When it shows your last one, your push is live (reload a page that was already open). The main site shows nothing.
 - **Python packages:** add them to `requirements.txt` and they are installed for you.
 - **If a commit doesn't start,** the last working version stays up. `panpan status` on the Pi says why.
 - **Each branch has its own database,** which stays when you push. The app must cope with the database the branch already has.
@@ -30,6 +31,7 @@ Merging to `main` changes the live site in the same way, with no further step.
 |---|---|
 | `setup-pi.sh` | Sets the Pi up. Run once with sudo, and again after changing anything in this folder |
 | `setup-email.sh` | Lets the sites send email: asks for the Resend API key and sends a test. Run once with sudo, and again to change the key |
+| `setup-ai.sh` | Lets the sites read recipe links: asks for the Gemini API key and tests it. Run once with sudo, and again to change the key |
 | `backup/` | Backs up the main site's database every night (below) |
 | `panpan_deploy.py` | One pass: publish, update, remove |
 | `Caddyfile` | Address to branch. Port 8000 is `main`, port 8080 is every preview; both only reachable from the Pi |
@@ -65,6 +67,16 @@ sudo bash PanPan/deploy/setup-email.sh
 
 Use a key with sending access only: it is kept in `/srv/panpan/email.env`, which every branch's code can read.
 
+## Reading recipe links
+
+Needs a Gemini API key (`backend/README.md`). On the Pi, after `setup-pi.sh`:
+
+```text
+sudo bash PanPan/deploy/setup-ai.sh
+```
+
+The key is kept in `/srv/panpan/ai.env`, which every branch's code can read.
+
 ## Backups
 
 Every night at 03:30 the main site's database is copied, checked and compressed into `/var/backups/panpan`. It keeps everything from the last 3 days, then one a day for 14 days and one a week for 8 weeks. Logins and password reset links are left out. Set it up once, after `setup-pi.sh`:
@@ -85,7 +97,7 @@ powershell -ExecutionPolicy Bypass -File deploy\backup\fetch-backups.ps1 -Daily
 
 That copies the new ones to `PanPan backups` in your user folder, now and every day. They hold people's emails and hashed passwords: never share them or put them in Git.
 
-If the Pi is lost: set up a new one with `setup-pi.sh`, `setup-email.sh` and `backup/setup.sh`, copy a backup into its `/var/backups/panpan`, and restore it.
+If the Pi is lost: set up a new one with `setup-pi.sh`, `setup-email.sh`, `setup-ai.sh` and `backup/setup.sh`, copy a backup into its `/var/backups/panpan`, and restore it.
 
 ## Commands on the Pi
 

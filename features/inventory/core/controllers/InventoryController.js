@@ -118,10 +118,11 @@ export class InventoryController extends Controller {
   }
 
   /**
-   * +editBatch(FoodBatch batch) bool · saves a changed batch
+   * +editBatch(FoodBatch batch) bool · saves a changed batch. With nothing left (amount 0) it was used up, and undo brings it back
    * Moving food to another place comes here too. A batch that only moved is not logged: the prototype's history leaves moves out.
    */
   editBatch(batch) {
+    if (batch.amount === 0) return this.markUsedUp(batch.batchId);
     return inTurn(async () => {
       const [store, locations] = await Promise.all([this.#repository.loadInventory(), this.#repository.loadStorageLocations()]);
       const saved = store.batches.find((b) => b.batchId === batch.batchId);

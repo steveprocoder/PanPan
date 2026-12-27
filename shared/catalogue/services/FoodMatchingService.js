@@ -24,6 +24,8 @@ const MOST_CANDIDATES = 4;
 /** Corrections learned this session, { normalised name: itemId }, shared by every FoodMatchingService (the prototype has no saving; see the README) */
 const SESSION_CORRECTIONS = new Map();
 
+/** Without accents: tills print CREME FRAICHE */
+const plain = (text) => String(text ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const skeleton = (word) => word.replace(/[aeiou]/g, '');
 /** A word and what it is without a plural: tomatoes → tomatoes, tomatoe, tomato */
 const forms = (word) => [word, word.replace(/s$/, ''), word.replace(/es$/, '')];
@@ -64,8 +66,7 @@ export class FoodMatchingService {
 
   /** +normaliseName(String printedName) String · plain lower-case words: no amounts, prices or pack words, shop abbreviations written out */
   normaliseName(printedName) {
-    return String(printedName ?? '')
-      .toLowerCase()
+    return plain(printedName)
       .replace(/£?\d+\.\d{2}\b/g, ' ')
       .replace(/\b\d+(?:\.\d+)?\s?(?:kg|g|ml|cl|l)\b/g, ' ')
       .replace(/(?:^|\s)[×x]\d+(?:\.\d+)?\b/g, ' ')
@@ -88,17 +89,23 @@ export class FoodMatchingService {
     if (!name) return null;
     const learned = this.#catalogue.findItem(this.#learned.get(name));
     if (learned) return { item: learned, confidence: SURE };
+    // "Chicken" is chicken, though chicken stock has the word in its own name
+    const family = this.#everyItem().map((item) => this.#catalogue.findFamily(item.familyId)).find(({ familyName }) => plain(familyName) === name);
+    if (family) return { item: family.getItems()[0], confidence: family.getItems().length > 1 ? AMBIGUOUS_FACTOR : SURE };
     const named = this.#catalogue.findByAlias(name);
     if (named.length) return { item: named[0], confidence: named.length === 1 ? SURE : SEVERAL_ALIASES };
 
     const words = name.split(' ');
     const searched = words.map((word) => new Set(this.#catalogue.search(word).map((item) => item.itemId)));
     let best = null;
-    this.#everyItem().forEach((item, order) => {
+    this.#everyItem().forEach((item) => {
       const { mean, score } = this.#score(words, searched, item);
-      const first = this.#catalogue.findFamily(item.familyId)?.getItems()[0]?.itemId === item.itemId;
-      const better = !best || score > best.score + 1e-9 || (Math.abs(score - best.score) <= 1e-9 && first && !best.first);
-      if (mean >= MIN_SCORE && better) best = { item, score, first, order };
+      const itsFamily = this.#catalogue.findFamily(item.familyId);
+      const first = itsFamily?.getItems()[0]?.itemId === item.itemId;
+      const length = itsFamily?.familyName.length ?? 0;
+      // As good as another: a family's first food, then the shorter name (MLK is milk before it is coconut milk)
+      const nicer = best && Math.abs(score - best.score) <= 1e-9 && (first === best.first ? first && length < best.length : first);
+      if (mean >= MIN_SCORE && (!best || score > best.score + 1e-9 || nicer)) best = { item, score, first, length };
     });
     return best ? { item: best.item, confidence: best.score } : null;
   }
@@ -106,24 +113,30 @@ export class FoodMatchingService {
   /** The average score of the words of a line for one food: { mean, score }, score being mean less the ambiguity */
   #score(words, searched, item) {
     const family = this.#catalogue.findFamily(item.familyId);
-    const split = (text) => String(text ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+    const split = (text) => plain(text).split(/\s+/).filter(Boolean);
     const own = new Set([...split(item.itemName), ...(item.aliases ?? []).flatMap(split)]);
     const tokens = new Set([...split(family?.familyName), ...own]);
+    // What tells it from the rest of its family: "tomato passata" says passata
+    const says = new Set([...own].filter((word) => !split(family?.familyName).some((part) => forms(word).includes(part))));
+    // Garbled words are guesses, so they are only held against the main names: with every alias they would fit almost anything
+    const main = new Set([...split(family?.familyName), ...split(item.itemName)]);
     const hit = (word, set, garbled) => forms(word).some((w) => (garbled
-      ? [...set].some((t) => skeleton(t).length >= 2 && skeleton(t).startsWith(w))
+      ? [...set].filter((t) => main.has(t)).some((t) => skeleton(t).length >= 2 && skeleton(t).startsWith(w))
       : set.has(w)));
     let named = false;
     const total = words.reduce((sum, word, i) => {
       // A word with no vowels is garbled OCR text: it is unsure even where the catalogue search finds it (GGS is inside eggs)
       const garbled = word.length >= 2 && skeleton(word) === word;
       const score = hit(word, tokens, garbled) ? (garbled ? SKELETON_SCORE : SURE)
-        : searched[i].has(item.itemId) ? (garbled ? SKELETON_SCORE : SEARCH_SCORE) : 0;
-      if (score && hit(word, own, garbled)) named = true;
+        : searched[i].has(item.itemId) && !(garbled && ![...main].some((t) => t.includes(word)) && [...own].some((t) => t.includes(word))) ? (garbled ? SKELETON_SCORE : SEARCH_SCORE) : 0;
+      if (score && hit(word, says, garbled)) named = true;
       return sum + score;
     }, 0);
     const mean = total / words.length;
     const several = (family?.getItems().length ?? 1) > 1;
-    return { mean, score: several && !named ? mean * AMBIGUOUS_FACTOR : mean };
+    // Part of a longer name is less sure too: TMTS is tomatoes before it is tomato purée
+    const partOnly = !split(family?.familyName).every((part) => words.some((word) => forms(word).some((w) => part === w || part.startsWith(w) || skeleton(part).startsWith(w))));
+    return { mean, score: (several && !named) || (!several && partOnly) ? mean * AMBIGUOUS_FACTOR : mean };
   }
 
   /**

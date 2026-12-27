@@ -76,6 +76,11 @@ export function searchGivesAFamilysFirstItemAndItsOwnItemsByName() {
   equal(new Set(found).size, found.length, 'no item twice');
 }
 
+export function searchFindsOtherNames() {
+  const catalogue = seeded();
+  for (const [text, itemId] of [['double cream', 'item-cream'], ['olive oil', 'item-oil'], ['shallots', 'item-shallot'], ['parsley', 'item-parsley'], ['vegetable stock', 'item-stock-vegetable']]) equal(catalogue.search(text)[0]?.itemId, itemId, text);
+}
+
 export function mealPrepIsNeverFound() {
   deepEqual(ids(seeded().search('chicken stir-fry')).filter((id) => id.startsWith('item-prep')), []);
 }

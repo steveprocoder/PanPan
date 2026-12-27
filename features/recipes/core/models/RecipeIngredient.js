@@ -3,8 +3,9 @@ import { Model } from '../../../../core/base/Model.js';
 import { UnitConversionService } from '../../../../shared/catalogue/services/UnitConversionService.js';
 import { RecipeIngredientSchema } from '../schema/recipe-ingredient.schema.js';
 
-/** Amounts are shown, and taken, in steps of 5 g, and never less than that (the prototype's need) */
-const STEP_G = 5;
+/** Scaled amounts from here up are whole grams; smaller ones keep a decimal (the prototype had steps of 5 g, which made 3 g of a spice 5 g) */
+const WHOLE_FROM_G = 10;
+const tenths = (grams) => Math.max(0.1, Math.round(grams * 10) / 10);
 
 const units = new UnitConversionService();
 
@@ -23,10 +24,11 @@ export class RecipeIngredient extends Model {
   family = null;
   item = null;
 
-  /** +getScaledGrams(int baseServings, int servings) float · the grams for that many people, to the nearest 5 g, at least 5 g; null when its grams are not known */
+  /** +getScaledGrams(int baseServings, int servings) float · what the recipe says at its own servings, worked out for any other number; null when its grams are not known */
   getScaledGrams(baseServings, servings) {
     if (!this.gramsKnown) return null;
-    return Math.max(STEP_G, Math.round(this.baseGrams * servings / baseServings / STEP_G) * STEP_G);
+    const grams = this.baseGrams * servings / baseServings;
+    return servings === baseServings || grams < WHOLE_FROM_G ? tenths(grams) : Math.round(grams);
   }
 
   /** +setQuantity(float quantity, String unit) void · what the recipe says, for its baseServings. Its grams are known when the unit can be turned into grams */

@@ -18,7 +18,7 @@ const MODES = {
  */
 export function SignInScreen({ mode: first = 'login', problem = null, onSubmit, onExplore }) {
   let mode = first;
-  const email = PanPan.TextInput({ type: 'email', name: 'email', placeholder: 'Email', 'aria-label': 'Email', autocomplete: 'username', autocapitalize: 'none', required: true, maxlength: 254 });
+  const email = PanPan.TextInput({ type: 'email', inputmode: 'email', name: 'email', placeholder: 'Email', 'aria-label': 'Email', autocomplete: 'username', autocapitalize: 'none', required: true, maxlength: 254 });
   const password = PanPan.TextInput({ type: 'password', name: 'password', required: true, maxlength: 200 });
   const hint = h('div', { class: 'caption pp-muted pp-login-hint' }, 'At least 8 characters');
   const secret = h('div', {}, password, hint);
@@ -48,6 +48,7 @@ export function SignInScreen({ mode: first = 'login', problem = null, onSubmit, 
     go.firstChild.textContent = label;
     swap.textContent = other;
     use(email, email, Boolean(fields.email));
+    email.type = mode === 'login' ? 'text' : 'email'; // the test account's name isn't an email
     use(password, secret, Boolean(fields.password));
     const name = mode === 'reset' ? 'New password' : 'Password';
     password.placeholder = name;

@@ -5,7 +5,7 @@ Every screen in the prototype (`_reference/prototype/`), the view on the class d
 - **Screen** is the prototype's `data-screen-label`; **key** is its screen name in `prototype-logic.js` (`SCREENS`).
 - A screen with no view on the class diagram is flagged **NO VIEW ON DIAGRAM**. It is not built until the team adds a view to the diagram (CLAUDE.md rule 15).
 - **Key** is also the route name: `router.go('kitchen')` opens My Kitchen once it is built (Home's buttons use these keys).
-- Status today: built are Home (its macros and video chips wait), the kitchen screens, My Inventory and Add or edit food (Phase 2), the scan and receipt screens (Phase 3), Shopping Day, My List, Settings and Use soon (Phase 4), and the recipe screens, How to cook and Cook with phone (Phase 5). Every other view is a stub.
+- Status today: built are Home (its macros and video chips wait), the kitchen screens, My Inventory and Add or edit food (Phase 2), the scan and receipt screens (Phase 3), Shopping Day, My List, Settings and Use soon (Phase 4), and the recipe screens, How to cook and Cook with phone (Phase 5). Check recipe is built for typing a recipe in; reading a link waits. Every other view is a stub.
 
 ## App screens (`PanPan Prototype.dc.html`, 25)
 
@@ -18,7 +18,7 @@ Every screen in the prototype (`_reference/prototype/`), the view on the class d
 | 5 | Shopping Day | `shopping` | ShoppingListView | shopping | 4 | **built**: picking what to buy: `showSuggestions`, the search and its chips. Opens My List, Scan Receipt and Old receipts |
 | 6 | My List | `list` | ShoppingListView | shopping | 4 | **built**: the list itself: `showList`, `showGroupedEntries`, `showBasketProgress`. Grouped by kind of food, as on the diagram; the prototype's list is flat |
 | 7 | Scan Receipt | `scan-receipt` | ReceiptScanView | ocr/receipt | 3 | **built**. Opened from Shopping Day and My List; the mock prints the shopping list. The same screen in label or food mode ("Scan label", "Scan food") is LabelScanView (ocr/nutrition-label, route `scan-label`), extends ScanView; built (Part B), with no way in until Phase 6 (`?start=scan-label`, `&mode=food` for Scan food) |
-| 8 | What Do I Cook? | `cook` | RecipeSuggestionView | recipes | 5 | **built**: picking key ingredients: `showFilters` (RecipeFilter `prioritisedFamilyIds`), food going off first. Shares its picks with the kitchen and Use soon |
+| 8 | What Do I Cook? | `cook` | RecipeSuggestionView | recipes | 5 | **built**: "My ingredients", tapped to pick: `showFilters` (RecipeFilter `prioritisedFamilyIds`), food going off first. Shares its picks with the kitchen and Use soon. "Browse recipes" opens `saved` |
 | 9 | Old receipts | `receipts` | ReceiptHistoryView | ocr/receipt | 3 | **built**: `showReceipts`, `showEmptyMessage`; opens one in ReceiptReviewView. Opened from Shopping Day; no time of day, `purchaseDate` is a date |
 | 10 | Receipt summary | `receipt` | ReceiptReviewView | ocr/receipt | 3 | built (Part B): rows with ~kcal tag, proposed date and amount steppers, amber lines to fix, search for missed food, Confirm shop, Receipt photo. Opened by a scan and by a row of Old receipts; `?start=receipt&receiptId=rcpt-3` opens an old one |
 | 11 | Recipe ideas | `recipes` | RecipeSuggestionView | recipes | 5 | **built**: the best three, by `showMatches`, or `showClosestMatches` when none has everything; ≤ 15 and ≤ 30 min. No meal or diet chips (no fields on V4). "Make something up" uses the `ai-generated` source (Phase 7) |
@@ -28,12 +28,12 @@ Every screen in the prototype (`_reference/prototype/`), the view on the class d
 | 15 | How to cook | `cookhow` | CookModeView | cooking | 5 | **built**: picks the mode (AR or phone): `showModes`, `showModeUnavailable`. AR is faded until Phase 7. Opened with `{ recipe, servings }` |
 | 16 | Cook with phone | `steps` | CookingView | cooking/phone | 5 | **built**: the route is `cook-phone`, the phone mode's, not the prototype's key. Steps, timers, then "Enjoy!" (`showCompletion`) |
 | 17 | Cook with AR | `ar` | ARCookingView | cooking/ar | 7 | measuring is ARMeasureView; "Send to headset" is HeadsetPanelView (cooking/headset) |
-| 18 | Saved recipes | `saved` | RecipeSuggestionView | recipes | 5 | **built**: `showMatches`. Its "Upload from TikTok / Instagram" card is ReelImportView (recipes/reel-import, Phase 7) |
+| 18 | Recipes (was Saved) | `saved` | RecipeSuggestionView | recipes | 5 | **built**: `showMatches`, for three tabs: Everyone (it opens on this), Saved, Mine. "Add a recipe" drops down: write my own, video or post, website. They open Check recipe (`draft`) |
 | 19 | My Macros | `macros` | MacroDashboardView | macros | 6 | adding food (search, type, scan) is MealLogView |
 | 20 | Food macros | `macroedit` | MealLogView | macros | 6 | values read from a label are LabelReviewView (ocr/nutrition-label) |
 | 21 | Meal done | `meal` | CookingView | cooking/phone | 6 | `showLogMealPrompt`; logs through MacroController. Until then "Enjoy!" on Cook with phone (`showCompletion`) goes Home |
 | 22 | Use soon | `expiring` | ExpiryAlertView | expiry | 4 | **built**: opened by Home's chip. Cook with it picks the food and opens What Do I Cook? |
-| 23 | Check recipe | `draft` | ReelImportView | recipes/reel-import | 7 | `showRecipeEditor`, `showMissingQuantityPrompt` |
+| 23 | Check recipe | `draft` | ReelImportView | recipes/reel-import | 7 | **partly built**: `showRecipeEditor`, `showMissingQuantityPrompt`, `showShareConfirmation`, `showProgress`, `showImportFailure`, `showManualEntryOption`. Makes and changes your own recipes, public or private. Opened with nothing, `{ link }` or `{ recipeId }`, also from the phone's Share menu. The link is kept, then read (page, caption or video) and the recipe filled in to be checked |
 | 24 | Add or edit food | `foodedit` | FoodFormView | inventory/food | 2 | **built**: `showAddItemForm`, `showEditForm`. The Macros button waits for Phase 6 |
 | 25 | Coming soon | `soon` | **NO VIEW ON DIAGRAM** | none | none | a placeholder screen |
 

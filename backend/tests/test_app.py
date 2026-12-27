@@ -5,10 +5,12 @@ import tempfile
 import unittest
 from unittest import mock
 from contextlib import closing
+from datetime import date, timedelta
 from pathlib import Path
 
 from backend import mail
 from backend.app import create_app
+from backend.preview_commit import preview_commit
 
 PASSWORD = "school-demo-pass"
 MAIL = {"SMTP_HOST": "smtp.test", "SMTP_PORT": "465", "SMTP_USER": "resend", "SMTP_PASSWORD": "re_test", "MAIL_FROM": "PanPan <noreply@panpanapp.co.uk>"}
@@ -22,8 +24,8 @@ class BackendTests(unittest.TestCase):
         self.database_path = Path(self.temp_dir.name) / "test.sqlite3"
         self.app = self.make_app()
 
-    def make_app(self):
-        return create_app({"TESTING": True, "DATABASE": str(self.database_path), "PASSWORD_METHOD": "pbkdf2:sha256:1", "MAIL": MAIL})
+    def make_app(self, mock=False):
+        return create_app({"MOCK_ACCOUNTS": mock, "TESTING": True, "DATABASE": str(self.database_path), "PASSWORD_METHOD": "pbkdf2:sha256:1", "MAIL": MAIL})
 
     def visitor(self, email=None):
         """A browser of its own; with an email, one that has just signed up."""
@@ -44,6 +46,25 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('<meta name="panpan-data" content="database">', response.text)
         self.assertEqual(self.visitor().get("/api/health").get_json(), {"status": "ok", "database": "sqlite"})
+
+    def test_a_preview_says_which_commit_it_runs(self):
+        self.assertNotIn("pp-preview-commit", self.visitor().get("/").text)
+        self.app.config["PREVIEW_COMMIT"] = "e5cba04 · Use <b> & more"
+        self.assertIn('<div class="pp-preview-commit">e5cba04 · Use &lt;b&gt; &amp; more</div>', self.visitor().get("/").text)
+
+    def test_only_a_branch_on_the_pi_has_a_commit_to_show(self):
+        def commit(folder, text):
+            release = Path(self.temp_dir.name) / folder
+            (release / "backend").mkdir(parents=True)
+            if text:
+                (release / "backend/commit.txt").write_text(text, encoding="utf-8")
+            return preview_commit(release)
+
+        self.assertEqual(commit("branches/feature-x/releases/e5cba04aaaaa", "e5cba04 · Café\n"), "e5cba04 · Café")
+        self.assertEqual(commit("branches/feature-y/releases/e5cba04aaaaa", None), "e5cba04")
+        self.assertEqual(commit("branches/feature-z/releases/e5cba04aaaaa", "$Format:%h$"), "e5cba04")
+        self.assertIsNone(commit("branches/main/releases/e5cba04aaaaa", "e5cba04 · Café"))
+        self.assertIsNone(commit("PanPan", "$Format:%h$"))
 
     def test_only_the_frontend_is_served(self):
         for path in ("/backend/app.py", "/backend/seed/starter.json", "/instance/panpan.sqlite3", "/CLAUDE.md"):
@@ -76,7 +97,7 @@ class BackendTests(unittest.TestCase):
         self.assertNotIn(token, dump)
 
     def test_passwords_are_hashed_with_scrypt(self):
-        app = create_app({"DATABASE": str(self.database_path)})
+        app = create_app({"DATABASE": str(self.database_path), "MOCK_ACCOUNTS": False})
         app.test_client().post("/api/signup", json={"email": "a@example.com", "password": PASSWORD})
         self.assertTrue(self.rows("SELECT password_hash FROM accounts")[0][0].startswith("scrypt:"))
 
@@ -257,7 +278,128 @@ class BackendTests(unittest.TestCase):
         self.assertGreater(len(client.get("/api/nutrition").get_json()), 100)
         self.assertEqual(client.post("/api/recipes", json=recipes[0]).status_code, 405)
 
+    # ---- the mock accounts ----
+
+    def log_in_as_test(self):
+        client = self.app.test_client()
+        self.assertEqual(client.post("/api/login", json={"email": "test", "password": "test"}).status_code, 200)
+        return client
+
+    def test_every_database_has_a_test_account_with_mock_data(self):
+        self.visitor("a@example.com")  # a database that was there before
+        for _ in range(2):  # and again on the next start
+            self.app = self.make_app(mock=True)
+            data = self.log_in_as_test().get("/api/data").get_json()
+            self.assertGreater(len(data["foodBatches"]), 40)
+            self.assertEqual([recipe["title"] for recipe in data["recipes"] if recipe["isMine"]], ["Garlic noodles", "Cheesy beans potato", "Garlic spinach pasta"])
+            self.assertEqual(data["foodBatches"][0]["bestBeforeDate"], str(date.today() + timedelta(days=3)))
+            self.assertNotIn("inDays", str(data))
+        self.assertEqual(self.rows("SELECT COUNT(*) FROM accounts"), [(3,)])
+
+    def test_everyone_sees_mias_recipes_and_nobody_is_mia(self):
+        self.app = self.make_app(mock=True)
+        client = self.visitor("a@example.com")
+        for reader in (client, self.log_in_as_test()):
+            self.assertEqual({(recipe["title"], recipe["creatorName"]) for recipe in self.public(reader)},
+                             {("Honey banana oats", "Mia"), ("Tomato soup", "Mia"), ("Spring onion eggs", "Mia")})
+        # A copy someone saved mustn't take the place of hers after a restart
+        [copied] = [recipe for recipe in self.public(client) if recipe["title"] == "Tomato soup"]
+        client.put(f"/api/data/recipes/{copied['recipeId']}", json=copied)
+        self.app = self.make_app(mock=True)
+        self.assertEqual(len(self.public(self.log_in_as_test())), 3)
+        for password in ("mia", "test", ""):
+            self.assertIn(self.visitor().post("/api/login", json={"email": "mia", "password": password}).status_code, (400, 401))
+
+    def test_the_test_account_is_put_right_each_day_and_by_starting_again(self):
+        self.app = self.make_app(mock=True)
+        client = self.log_in_as_test()
+        other = self.visitor("a@example.com")
+        for each in (client, other):
+            each.put("/api/data/foodBatches/mine", json={"batchId": "mine"})
+        ids = lambda who: [batch["batchId"] for batch in who.get("/api/data").get_json()["foodBatches"]]
+        self.assertIn("mine", ids(client), "it stays for the day")
+        with closing(sqlite3.connect(self.database_path)) as database, database:
+            database.execute("UPDATE accounts SET created_at = '2020-01-01' WHERE email = 'test'")
+        self.assertNotIn("mine", ids(client))
+        client.delete("/api/data/foodBatches/batch-001")
+        client.post("/api/data/reset", json={})
+        self.assertIn("batch-001", ids(client))
+        self.assertEqual(ids(other), ["mine"], "nobody else's is touched")
+
+    def test_the_test_accounts_password_cant_be_changed(self):
+        self.app = self.make_app(mock=True)
+        response, emails = self.forgot("test")
+        self.assertEqual((response.status_code, emails), (200, []))
+        self.assertEqual(self.rows("SELECT * FROM password_resets"), [])
+        self.assertEqual(self.visitor().post("/api/signup", json={"email": "test", "password": PASSWORD}).status_code, 400)
+        with closing(sqlite3.connect(self.database_path)) as database, database:
+            database.execute("UPDATE accounts SET password_hash = 'pbkdf2:sha256:1$a$b' WHERE email = 'test'")
+        self.app = self.make_app(mock=True)
+        self.log_in_as_test()
+
     # ---- the database the site already has ----
+
+    # ---- people's own recipes ----
+
+    def write_recipe(self, client, recipe_id="own-soup1", name="Sam", parts=True, **fields):
+        """What the app saves for a recipe someone made themselves. Its parts can be left out."""
+        if name is not None:
+            client.put("/api/data/userProfiles/user-1", json={"userId": "user-1", "displayName": name})
+        recipe = {"recipeId": recipe_id, "title": "Soup", "creatorName": "someone else", "isMine": True, "isPublic": True, "saved": True, **fields}
+        self.assertEqual(client.put(f"/api/data/recipes/{recipe_id}", json=recipe).status_code, 200)
+        if parts:
+            for collection, key, part in (("recipeIngredients", "ingredientId", "i1"), ("recipeSteps", "stepId", "s1")):
+                record = {key: f"{recipe_id}-{part}", "recipeId": recipe_id}
+                client.put(f"/api/data/{collection}/{recipe_id}-{part}", json=record)
+
+    def public(self, client):
+        return client.get("/api/public-recipes").get_json()
+
+    def test_a_public_recipe_is_seen_by_other_accounts_until_it_is_private_again(self):
+        writer, reader = self.visitor("writer@example.com"), self.visitor("reader@example.com")
+        self.write_recipe(writer, sourceUrl="https://www.tiktok.com/@a/video/1")
+        [recipe] = self.public(reader)
+        self.assertEqual((recipe["title"], recipe["creatorName"]), ("Soup", "Sam"), "the name comes from the writer's own profile")
+        self.assertEqual((recipe["isMine"], recipe["saved"]), (False, False))
+        self.assertEqual(recipe["sourceUrl"], "https://www.tiktok.com/@a/video/1")
+        self.assertEqual([part["ingredientId"] for part in recipe["ingredients"]], ["own-soup1-i1"])
+        self.assertEqual([part["stepId"] for part in recipe["steps"]], ["own-soup1-s1"])
+        self.assertNotIn("writer@example.com", reader.get("/api/public-recipes").text)
+        self.assertEqual(self.public(writer), [], "your own are not in the list: they are in your data")
+        self.assertEqual(self.visitor().get("/api/public-recipes").status_code, 401)
+        self.write_recipe(writer, isPublic=False)
+        self.assertEqual(self.public(reader), [])
+
+    def test_a_recipe_that_isnt_ready_or_isnt_yours_is_never_public(self):
+        reader = self.visitor("reader@example.com")
+        for number, options in enumerate((
+            {"isPublic": False}, {"isMine": False}, {"parts": False}, {"name": None}, {"name": "  "}, {"name": "me@example.com"},
+            {"title": ""}, {"title": 5}, {"recipe_id": "rec-veggie-omelette"}, {"title": "x" * 50_000},
+        )):
+            self.write_recipe(self.visitor(f"writer{number}@example.com"), **{"recipe_id": f"own-r{number}", **options})
+            self.assertEqual(self.public(reader), [], options)
+
+    def test_nobody_can_pass_off_a_copy_or_slip_in_a_script(self):
+        writer, thief, reader = (self.visitor(f"{name}@example.com") for name in ("writer", "thief", "reader"))
+        self.write_recipe(writer, sourceUrl="javascript:alert(1)")
+        self.write_recipe(thief, name="Thief", title="Fake")
+        [recipe] = self.public(reader)
+        self.assertEqual((recipe["title"], recipe["sourceUrl"]), ("Soup", None))
+        # A part named after someone else's recipe could overwrite theirs when it is saved
+        thief.put("/api/data/recipeSteps/own-other-s1", json={"stepId": "own-other-s1", "recipeId": "own-fake"})
+        self.write_recipe(thief, recipe_id="own-fake", name="Thief")
+        fake = next(recipe for recipe in self.public(reader) if recipe["recipeId"] == "own-fake")
+        self.assertEqual([part["stepId"] for part in fake["steps"]], ["own-fake-s1"])
+
+    def test_deleting_or_starting_again_takes_public_recipes_away(self):
+        writer, reader = self.visitor("writer@example.com"), self.visitor("reader@example.com")
+        self.write_recipe(writer)
+        writer.delete("/api/data/recipes/own-soup1")
+        self.assertEqual(self.public(reader), [])
+        self.write_recipe(writer, recipe_id="own-soup2")
+        self.assertEqual(len(self.public(reader)), 1)
+        writer.post("/api/data/reset", json={})
+        self.assertEqual(self.public(reader), [])
 
     def test_data_survives_a_restart(self):
         self.visitor("a@example.com").put("/api/data/foodBatches/x", json={"batchId": "x"})

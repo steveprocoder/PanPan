@@ -1,0 +1,2 @@
+# Git writes the commit in this file when the Raspberry Pi unpacks a release (backend/preview_commit.py)
+backend/commit.txt export-subst

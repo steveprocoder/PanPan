@@ -5,6 +5,7 @@ import { router } from './router.js';
 import { DATA_SOURCE, EXPLORING, setExploring } from './data/config.js';
 import { repository } from './data/LocalRepository.js';
 import { signIn } from '../shared/user/controllers/sign-in.js';
+import { SHARE_PARAMS, sharedFrom } from '../shared/phone/services/share.js';
 import { mountInstallPrompt } from '../shared/phone/views/install-prompt.js';
 import { mountTurnUpright } from '../shared/phone/views/turn-upright.js';
 import { mountBanner } from '../shared/notifications/views/banner.js';
@@ -29,6 +30,13 @@ if (EXPLORING && resetToken) {
 }
 if (resetToken) history.replaceState(null, '', location.pathname + location.search);
 addEventListener('hashchange', () => { if (location.hash.startsWith('#reset=')) location.reload(); }); // opened while PanPan is already in this tab
+
+// Shared to PanPan from another app (shared/phone/README.md). It waits for the login, and leaves the address now, so a reload doesn't add it again
+const shared = sharedFrom(query);
+if (shared) {
+  for (const name of SHARE_PARAMS) query.delete(name);
+  history.replaceState(null, '', location.pathname + (query.size ? `?${query}` : ''));
+}
 
 if (DATA_SOURCE === 'database') {
   on('data:logged-out', () => location.reload()); // the login screen comes back
@@ -61,6 +69,7 @@ const start = query.get('start');
 if (start && router.has(start)) {
   await router.go(start, Object.fromEntries([...query].filter(([name]) => !['start', 'device', 'camera', 'scan', 'notify', 'recipes', 'install'].includes(name))));
 }
+if (shared) await router.go('draft', { link: shared.text, title: shared.title, method: 'share' });
 
 // On a phone's browser: suggest adding PanPan to the Home Screen, until that is closed once. ?install=ios or ?install=android shows it anywhere
 mountInstallPrompt(phone, { preview: query.get('install') });
