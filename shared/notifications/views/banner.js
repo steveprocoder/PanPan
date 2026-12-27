@@ -9,7 +9,7 @@ const BANNER_MS = 4000;
 
 /**
  * mountBanner(phone, { ms }) listens for 'notification:shown' and draws each one in the phone, above every screen. core/app.js calls it once.
- * A watch's alert is for the watch, so it has no banner. A new banner replaces the last one. Returns a function that stops and clears.
+ * A watch's alert is for the watch, so it has no banner. kind 'app' is the app's own message (core/app.js), not a mocked phone notification: no Mock badge. A new banner replaces the last one. Returns a function that stops and clears.
  */
 export function mountBanner(phone, { ms = BANNER_MS } = {}) {
   let banner = null;
@@ -25,7 +25,7 @@ export function mountBanner(phone, { ms = BANNER_MS } = {}) {
     banner = h('div', { class: 'pp-banner is-new', role: 'status' },
       PanPan.Emoji({ name: icon, size: 30, alt: '' }),
       h('div', { class: 'pp-toast-text' }, h('div', { class: 'pp-banner-title' }, title), h('div', {}, text)),
-      NOTIFIER === 'mock' ? h('span', { class: 'pp-mock' }, 'Mock') : null);
+      NOTIFIER === 'mock' && kind !== 'app' ? h('span', { class: 'pp-mock' }, 'Mock') : null);
     phone.append(banner);
     timer = setTimeout(hide, ms);
   });

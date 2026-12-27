@@ -1,11 +1,13 @@
 /* SettingsController «C» · diagram V3 · feature: settings · status: stub */
 import { Controller } from '../../../core/base/Controller.js';
+import { DATA_SOURCE } from '../../../core/data/config.js';
 import { repository } from '../../../core/data/LocalRepository.js';
 import { emit } from '../../../core/event-bus.js';
 import { makeNotifier } from '../../../shared/notifications/services/notifier-config.js';
+import { account as appAccount } from '../../../shared/user/services/account.js';
 import { foodName, useByText } from '../../inventory/index.js';
 
-/** The one user until there are accounts (shared/user/data/userProfiles.seed.js) */
+/** Every account's own profile has this id: the database keeps each account's records apart (shared/user/README.md) */
 const USER_ID = 'user-1';
 
 /** Changes load, alter and save the profile one after another, so two quick taps can't overwrite each other */
@@ -28,20 +30,23 @@ function inTurn(change) {
  * Built: everything but pairHeadset, so the status stays stub until Phase 7.
  *
  * The second argument of the view's showSettings and the third of showPairingStatus are not on V4 (a change for the team to agree):
- *   showSettings(profile, { mock })               mock: the notification engine is the mock (the Mock badge)
+ *   showSettings(profile, { mock, account })      mock: the notification engine is the mock (the Mock badge)
+ *                                                 account: { email, logOut }, who is logged in; null in the demo, which has no accounts
  *   showPairingStatus('watch', paired, face)      face: { icon, name, when }, what the paired watch shows
  *
  * new SettingsController()                          the app's repository and notification engine
- * new SettingsController({ repository, engine })    others (tests)
+ * new SettingsController({ repository, engine, account })    others (tests)
  */
 export class SettingsController extends Controller {
   #repository;
   #engine;
+  #account;
 
-  constructor({ repository: repo = repository, engine = makeNotifier() } = {}) {
+  constructor({ repository: repo = repository, engine = makeNotifier(), account = DATA_SOURCE === 'database' ? appAccount : null } = {}) {
     super();
     this.#repository = repo;
     this.#engine = engine;
+    this.#account = account;
   }
 
   async enter() {
@@ -55,7 +60,10 @@ export class SettingsController extends Controller {
   /** +loadProfile() UserProfile · the user's settings, shown when a screen is attached */
   async loadProfile() {
     const profile = await this.#repository.loadUserProfile(USER_ID);
-    this.view?.showSettings?.(profile, { mock: this.#engine.name === 'mock' });
+    this.view?.showSettings?.(profile, {
+      mock: this.#engine.name === 'mock',
+      account: this.#account && { email: this.#account.email, logOut: () => this.#account.logOut() },
+    });
     this.view?.showAlertDaysPicker?.(profile.expiryAlertDays);
     await this.#showWatch(profile);
     return profile;
@@ -96,11 +104,12 @@ export class SettingsController extends Controller {
   }
 
   /**
-   * +resetData() void · Reset demo: every collection goes back to its seed file. Emits 'settings:reset'; the view then opens the app again, so what is only
+   * +resetData() void · Reset demo: every collection goes back to its seed file. With an account it is Start again: everything in the account goes for good. Emits 'settings:reset'; the view then opens the app again, so what is only
    * kept for the session starts again too. It calls the data source itself, as core/app.js does at the start: V4's LocalRepository has no method for it.
    */
   async resetData() {
-    await inTurn(() => this.#repository.source.loadSeeds?.());
+    const { source } = this.#repository;
+    await inTurn(() => (source.clear ? source.clear() : source.loadSeeds?.()));
     emit('settings:reset', {});
   }
 

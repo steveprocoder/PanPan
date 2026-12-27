@@ -1,8 +1,10 @@
-/* Helper, not on class diagram · boots the app: loads the features (their plug-ins are checked as they load), registers their routes, fills the data source from the seed files, then opens Home (index.html?start=<screen> puts that screen on top of it) */
+/* Helper, not on class diagram · boots the app: loads the features (their plug-ins are checked as they load), registers their routes, logs in and loads the account's data (or fills the demo from the seed files), then opens Home (index.html?start=<screen> puts that screen on top of it) */
 import { features } from './feature-registry.js';
-import { on } from './event-bus.js';
+import { emit, on } from './event-bus.js';
 import { router } from './router.js';
+import { DATA_SOURCE } from './data/config.js';
 import { repository } from './data/LocalRepository.js';
+import { signIn } from '../shared/user/controllers/sign-in.js';
 import { mountBanner } from '../shared/notifications/views/banner.js';
 
 const phone = document.querySelector('.pp-phone');
@@ -15,10 +17,15 @@ router.mount(phone);
 mountBanner(phone); // notifications slide down over whichever screen is open
 for (const feature of Object.values(features)) router.register(feature.routes);
 
-// The data source starts from the seed files (HardcodedDataSource; a database source would have none to load)
-await repository.source.loadSeeds?.();
+if (DATA_SOURCE === 'database') {
+  on('data:logged-out', () => location.reload()); // the login screen comes back
+  on('data:not-saved', () => emit('notification:shown', { kind: 'app', icon: 'kitchen', title: 'Not saved', text: 'Check your connection and try again' }));
+  await signIn(phone, { load: () => repository.source.load() });
+} else {
+  await repository.source.loadSeeds?.(); // the demo starts from the seed files
+}
 // A feature that follows other features' events starts listening now that there is data
-for (const feature of Object.values(features)) feature.start?.();
+for (const feature of Object.values(features)) await feature.start?.();
 // Settings > Animations: the router and every motion rule follow data-motion on the phone
 async function setMotion() {
   const profile = await repository.loadUserProfile('user-1');

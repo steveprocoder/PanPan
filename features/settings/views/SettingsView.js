@@ -16,7 +16,7 @@ const MAX_DAYS = 7;
  *   ───> SettingsController (association) changes settings
  *
  * Settings, in the prototype's order: animations, food cards and the undo pop-up; macro tracking; use-soon alerts with their period and the
- * watch; what's mocked; Reset demo. The screen is built once, and the show methods only change what it says, so a switch slides and keeps
+ * watch; what's mocked; Reset demo. With an account: who is logged in and Log out come first, and Reset demo is Start again. The screen is built once, and the show methods only change what it says, so a switch slides and keeps
  * its focus. The extra arguments of showSettings and showPairingStatus are not on V4 (see SettingsController).
  *
  * new SettingsView(controller)                 Reset demo opens the app again, without the address's parameters
@@ -38,6 +38,9 @@ export class SettingsView extends View {
   #resetCard = null;
   #resetButton = null;
   #confirm = null;
+  #account = null;
+  #accountCard = null;
+  #email = null;
 
   constructor(controller, { restart = () => location.assign(location.pathname) } = {}) {
     super(controller);
@@ -57,10 +60,17 @@ export class SettingsView extends View {
     this.#resetButton = h('button', { type: 'button', class: 'pp-icon-button', 'aria-label': 'Reset demo', onClick: () => this.confirmReset() }, h('span', { 'aria-hidden': true }, '↺'));
     this.#resetCard = this.#card(this.#row('Reset demo', 'Put the kitchen, lists and receipts back to the start', this.#resetButton));
 
+    this.#email = h('div', { class: 'caption pp-muted pp-ellipsis' });
+    this.#accountCard = this.#card(h('div', { class: 'pp-set-row' },
+      h('div', { class: 'pp-set-text' }, h('div', { class: 'body pp-set-name' }, 'My account'), this.#email),
+      h('button', { type: 'button', class: 'pp-pill-button', onClick: () => this.#logOut() }, 'Log out')));
+    this.#accountCard.hidden = true;
+
     this.el = h('div', { class: 'pp-screen', 'data-screen-label': 'Settings' },
       h('div', { class: 'pp-screen-head' }, PanPan.BackButton({ onClick: () => router.back() }),
         h('div', { class: 'pp-screen-title' }, PanPan.TitlePill({ children: 'Settings' }))),
       h('div', { class: 'pp-screen-body' },
+        this.#accountCard,
         this.#card(
           this.#switch('reducedMotion', 'Animations', 'Screen and button movement', prefer('reducedMotion', (on) => !on)),
           this.#switch('foodCardsEnabled', 'Food cards', "Show a food's details when you hover or tap it", prefer('foodCardsEnabled')),
@@ -81,11 +91,12 @@ export class SettingsView extends View {
   }
 
   /** +showSettings(UserProfile profile) void · every switch as it is saved. Animations shows the opposite of reducedMotion */
-  showSettings(profile, { mock = false } = {}) {
+  showSettings(profile, { mock = false, account = null } = {}) {
     if (!this.el) return; // closed while the profile was loading
     for (const [key, button] of Object.entries(this.#switches)) button.setAttribute('aria-checked', String(key === 'reducedMotion' ? !profile[key] : profile[key]));
     this.#alertsOn.hidden = !profile.notificationsEnabled;
     this.#pairMock.hidden = !mock;
+    this.#showAccount(account);
   }
 
   /** +showAlertDaysPicker(int days) void · "Alert me 3 days", from 1 to 7 */
@@ -110,7 +121,7 @@ export class SettingsView extends View {
   confirmReset() {
     if (this.#confirm) return;
     this.#confirm = h('div', { class: 'pp-set-confirm' },
-      h('div', { class: 'pp-confirm is-new', role: 'dialog', 'aria-label': 'Reset the demo?', 'data-pp-popup': true, onKeydown: (e) => { if (e.key === 'Escape') this.#closeConfirm(); } },
+      h('div', { class: 'pp-confirm is-new', role: 'dialog', 'aria-label': this.#account ? 'Empty everything for good?' : 'Reset the demo?', 'data-pp-popup': true, onKeydown: (e) => { if (e.key === 'Escape') this.#closeConfirm(); } },
         h('span', { class: 'pp-set-reset-sign', 'aria-hidden': true }, '↺'),
         h('button', { type: 'button', class: 'pp-confirm-btn', 'aria-label': 'Yes, reset', onClick: () => this.#reset() }, PanPan.Emoji({ name: 'done', size: 22, alt: '' })),
         h('button', { type: 'button', class: 'pp-confirm-btn', 'aria-label': 'Cancel', 'data-pp-dismiss': true, onClick: () => this.#closeConfirm() }, '✕')));
@@ -127,6 +138,27 @@ export class SettingsView extends View {
   async #reset() {
     this.#closeConfirm();
     await this.controller?.resetData();
+    this.#restart();
+  }
+
+  #showAccount(account) {
+    this.#account = account;
+    this.#accountCard.hidden = !account;
+    if (!account) return;
+    this.#email.textContent = account.email;
+    const [name, caption] = this.#resetCard.querySelector('.pp-set-text').children;
+    name.textContent = 'Start again';
+    caption.textContent = 'Empty your kitchen, lists and receipts for good';
+    this.#resetButton.setAttribute('aria-label', 'Start again');
+  }
+
+  async #logOut() {
+    try {
+      await this.#account.logOut();
+    } catch (error) {
+      this.#email.textContent = error.message; // still logged in
+      return;
+    }
     this.#restart();
   }
 

@@ -3,10 +3,13 @@
 export default [
   '../core/base/tests/Model.test.js',
   './design-check.test.js',
+  './seed-files.test.js',
   '../core/tests/router.test.js',
   '../core/data/tests/HardcodedDataSource.test.js',
+  '../core/data/tests/DatabaseDataSource.test.js',
   '../core/data/tests/LocalRepository.test.js',
   '../shared/user/tests/UserProfile.test.js',
+  '../shared/user/tests/sign-in.test.js',
   '../design-system/components/tests/components.test.js',
   '../shared/catalogue/tests/catalogue.test.js',
   '../shared/catalogue/tests/FoodMatchingService.test.js',

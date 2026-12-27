@@ -30,12 +30,13 @@ It listens for nothing.
 
 ## How it works
 
+- **My account** and Log out are there when someone is logged in (`shared/user/README.md`). Reset demo is then **Start again**: it empties the account in the database for good (`source.clear()`).
 - Each change loads the profile, changes it through UserProfile, saves it and emits. Changes wait for each other, so quick taps can't overwrite one another.
 - Screens below Settings show a change when they are back on top (`resume()`).
 - **Animations** shows the opposite of `reducedMotion`.
 - **Alert me** goes from 1 to 7 days; `UserProfile.setExpiryAlertDays` refuses anything else.
 - **Pairing** calls the notification engine's `pair('watch', id)`, then `UserProfile.pairSmartwatch(id)`. Unpairing is `pairSmartwatch(null)`. The watch face shows the food to use soonest; it doesn't know which food you kept in Use soon.
-- **Reset demo** asks first, then calls `repository.source.loadSeeds?.()`, as `core/app.js` does at the start. The app opens again with no query in its address, so what is only kept for the session (picks, kept food, alerts, learned corrections) starts again too. `LocalStorageDataSource` will need `clear()` there.
+- **Reset demo** asks first, then calls `repository.source.clear()` if the source has it, else `loadSeeds?.()`, as `core/app.js` does at the start. The app opens again with no query in its address, so what is only kept for the session (picks, kept food, alerts, learned corrections) starts again too.
 
 ## Mocks
 

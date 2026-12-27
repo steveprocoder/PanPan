@@ -9,7 +9,7 @@ import { assert, deepEqual, equal } from '../../../tools/assert.js';
 
 const settle = (ms = 60) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
-async function onSettings(test, { name = 'mock' } = {}) {
+async function onSettings(test, { name = 'mock', account = null } = {}) {
   const phone = h('div', { class: 'pp-phone', 'data-motion': 'reduced' });
   document.body.append(phone);
   const source = new HardcodedDataSource({ collections });
@@ -17,7 +17,7 @@ async function onSettings(test, { name = 'mock' } = {}) {
   const repository = new LocalRepository({ source, collections });
   let found;
   const engine = { name, notify: async () => true, pair: () => new Promise((resolve) => { found = resolve; }) };
-  const controller = new SettingsController({ repository, engine });
+  const controller = new SettingsController({ repository, engine, account });
   let restarts = 0;
   const view = new SettingsView(controller, { restart: () => { restarts += 1; } });
   controller.attach(view);
@@ -85,6 +85,24 @@ export async function pairingHidesWithNotificationsOffAndTheBadgeIsForTheMock() 
     assert(el.querySelector('[aria-label="Alert period"]'), 'the period stays');
   });
   await onSettings(async ({ el }) => equal(el.querySelector('.pp-set-pairing .pp-mock').hidden, true), { name: 'browser' });
+}
+
+export async function theAccountCardIsThereWithAnAccountOnly() {
+  await onSettings(async ({ el }) => equal([...el.querySelectorAll('.pp-set-card')].filter((card) => !card.hidden && card.textContent.includes('Log out')).length, 0));
+  let fails = true;
+  const account = { email: 'a@b.co', logOut: async () => { if (fails) throw new Error('No connection'); } };
+  await onSettings(async ({ el, byLabel, restarts }) => {
+    const card = [...el.querySelectorAll('.pp-set-card')].find((other) => other.textContent.includes('Log out'));
+    deepEqual([card.hidden, card.textContent.includes('a@b.co')], [false, true]);
+    assert(byLabel('Start again') && !byLabel('Reset demo'), 'real data is not a demo');
+    card.querySelector('button').click();
+    await settle();
+    deepEqual([restarts(), card.textContent.includes('No connection')], [0, true], 'still logged in, and it says why');
+    fails = false;
+    card.querySelector('button').click();
+    await settle();
+    equal(restarts(), 1);
+  }, { account });
 }
 
 export async function resetAsksFirst() {

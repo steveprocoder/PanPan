@@ -12,7 +12,7 @@
        font sizes, shadows, borders, radii and spacing.
    M2. Put each style under a one-line comment naming its screen and what it
        does, for example "Receipt summary: the paper receipt flies in and out".
-       Keep blocks in the app's screen order: Kitchen, Cupboard, Fridge,
+       Keep blocks in the app's screen order: Log in, Home, Kitchen, Cupboard, Fridge,
        Shopping, Receipts, Cook, Recipe, Cooking, Macros, Saved, Settings,
        then the design system specimen page last.
    M3. Move a style into design-system/panpan.css (and delete it here, in the same edit)
@@ -36,6 +36,14 @@
    FORMATTING: the same as design-system/panpan.css (two-space indent, short rules on one
    line, one comment above every block).
    ############################################################################# */
+
+/* Log in: the logo above the email and password, in the middle of the screen */
+.pp-login { justify-content: safe center; padding: var(--space-24); }
+.pp-login > * { flex: none; }
+.pp-login-logo { width: 140px; }
+.pp-login-name { margin: 0; }
+.pp-login-hint { padding: var(--space-4) var(--space-24) 0; }
+.pp-login [hidden] { display: none; }
 
 /* Home: the small strip above the buttons (use-soon alert, shared recipe, today's calories) */
 .pp-home-strip { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-8); padding-bottom: var(--space-12); }
@@ -561,6 +569,7 @@
 
 /* Settings: cards of settings, each with its name, what it does and its switch; a rule between them, and above what belongs to the one before */
 .pp-set-card { flex: none; padding: var(--space-4) var(--space-16) var(--space-6); }
+.pp-set-card[hidden] { display: none; }
 .pp-set-row { display: flex; align-items: center; gap: var(--space-12); padding: var(--space-12) 0; }
 .pp-set-row + .pp-set-row, .pp-set-row + .pp-set-more { border-top: var(--border-divider) solid var(--beige-pressed); }
 .pp-set-row > .pp-icon-button { flex: none; }
