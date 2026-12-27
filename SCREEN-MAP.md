@@ -54,6 +54,8 @@ First-run setup, on the class diagram since V4. IntroView shows all five as step
 | Screen | File | When |
 |---|---|---|
 | Log in | `shared/user/views/sign-in-screen.js` | before Home, when the backend serves the app and nobody is logged in; Explore without an account opens the demo; Forgot password? emails a link that opens it asking for a new password. **NO VIEW ON DIAGRAM** |
+| Install pop-up | `shared/phone/views/install-prompt.js` | over Home in a phone's browser, until it is closed once (`?install=ios` or `?install=android` shows it anywhere). **NO VIEW ON DIAGRAM** |
+| Turn your phone upright | `shared/phone/views/turn-upright.js` | while a phone is held sideways. **NO VIEW ON DIAGRAM** |
 
 ## Diagram views without a screen of their own
 

@@ -169,8 +169,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 
 | File | What it does | Status |
 |---|---|---|
-| `index.html` | The app page: loads the two CSS files and `core/app.js`; holds the `.pp-phone` frame on the `.pp-shell` desk; `?device=se` for the iPhone SE size; `<meta name="panpan-data">` says demo or database | working |
-| `core/app.js` | Boots the app: marks `?device=se`, mounts the router, mounts the notification banner, registers every feature's routes, logs in and loads the account's data (or loads the demo's seeds), calls each feature's `start()`, sets `data-motion` from Settings, opens Home | working |
+| `index.html` | The app page: loads the two CSS files and `core/app.js`; holds the `.pp-phone` frame on the `.pp-shell` desk; `?device=se` for the iPhone SE size; `<meta name="panpan-data">` says demo or database; links the favicon and app icons | working |
+| `core/app.js` | Boots the app: marks `?device=se`, mounts the router, mounts the notification banner and the cover for a sideways phone, registers every feature's routes, logs in and loads the account's data (or loads the demo's seeds), calls each feature's `start()`, sets `data-motion` from Settings, opens Home, suggests installing on a phone | working |
 | `core/feature-registry.js` | Every feature, one import line each; `collections`: shared/'s and every feature's, merged | working |
 | `shared/collections.js` | The collections shared/ owns (`userProfiles`, `foodFamilies`, `foodItems`), as `{ model, seed }` | working |
 | `shared/user/data/userProfiles.seed.js` | Seed: the demo user with the prototype's default settings, except the alert period (3 days, as the diagram says) | working |
@@ -179,6 +179,10 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `shared/user/views/sign-in-screen.js` | The login screen | working |
 | `shared/user/tests/sign-in.test.js` | Tests for logging in and making an account (need a page) | working |
 | `shared/user/tests/UserProfile.test.js` | Tests for UserProfile's operations and their limits | working |
+| `shared/phone/services/install.js` | Which phone this is, the browser's install offer, and remembering that the pop-up was closed | working |
+| `shared/phone/views/install-prompt.js` | The pop-up that suggests adding PanPan to the Home Screen | working |
+| `shared/phone/views/turn-upright.js` | "Turn your phone upright", while a phone is sideways | working |
+| `shared/phone/tests/phone.test.js` | Tests for both (need a page) | working |
 | `shared/notifications/services/notifier-contract.js` | The notification engine contract and `check(engine)` | working |
 | `shared/notifications/services/notifier-config.js` | `NOTIFIER`, the `ENGINES` map and `makeNotifier()`: the engine switch | working |
 | `shared/notifications/services/MockNotifier.js` | MOCK notification engine: emits `notification:shown`, pairs any device (`?notify=fail`) | working (MOCK) |

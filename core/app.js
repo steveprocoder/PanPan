@@ -5,6 +5,8 @@ import { router } from './router.js';
 import { DATA_SOURCE, EXPLORING, setExploring } from './data/config.js';
 import { repository } from './data/LocalRepository.js';
 import { signIn } from '../shared/user/controllers/sign-in.js';
+import { mountInstallPrompt } from '../shared/phone/views/install-prompt.js';
+import { mountTurnUpright } from '../shared/phone/views/turn-upright.js';
 import { mountBanner } from '../shared/notifications/views/banner.js';
 
 const phone = document.querySelector('.pp-phone');
@@ -13,6 +15,7 @@ const query = new URLSearchParams(location.search);
 // index.html?device=se shows the iPhone SE size (panpan.css section 9)
 if (query.get('device') === 'se') phone.dataset.device = 'se';
 
+const whenUpright = mountTurnUpright(phone.parentElement); // covers everything while a phone is sideways
 router.mount(phone);
 mountBanner(phone); // notifications slide down over whichever screen is open
 for (const feature of Object.values(features)) router.register(feature.routes);
@@ -49,11 +52,15 @@ async function setMotion() {
 on('settings:changed', ({ key }) => { if (key === 'reducedMotion') setMotion(); });
 await setMotion();
 
+await whenUpright();
 await router.go('home');
 
 // index.html?start=scan-receipt opens that screen on top of Home (the prototype's startScreen), for screens nothing opens yet.
 // The other parameters go to the screen: ?start=scan-label&mode=food
 const start = query.get('start');
 if (start && router.has(start)) {
-  await router.go(start, Object.fromEntries([...query].filter(([name]) => !['start', 'device', 'camera', 'scan', 'notify', 'recipes'].includes(name))));
+  await router.go(start, Object.fromEntries([...query].filter(([name]) => !['start', 'device', 'camera', 'scan', 'notify', 'recipes', 'install'].includes(name))));
 }
+
+// On a phone's browser: suggest adding PanPan to the Home Screen, until that is closed once. ?install=ios or ?install=android shows it anywhere
+mountInstallPrompt(phone, { preview: query.get('install') });

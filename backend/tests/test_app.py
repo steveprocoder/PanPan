@@ -51,6 +51,13 @@ class BackendTests(unittest.TestCase):
         with self.visitor().get("/core/app.js") as response:
             self.assertEqual(response.status_code, 200)
 
+    def test_the_page_can_be_installed(self):
+        page = self.visitor().get("/").text
+        for path, kind in (("app.webmanifest", "application/manifest+json"), ("favicon.png", "image/png"), ("app-icon-180.png", "image/png")):
+            self.assertIn(f'href="design-system/assets/{path}"', page)
+            with self.visitor().get(f"/design-system/assets/{path}") as response:
+                self.assertEqual((response.status_code, response.mimetype), (200, kind))
+
     def test_http_visitors_are_sent_to_https(self):
         response = self.visitor().get("/?start=kitchen", headers={"CF-Visitor": '{"scheme":"http"}'})
         self.assertEqual((response.status_code, response.location), (308, "https://localhost/?start=kitchen"))

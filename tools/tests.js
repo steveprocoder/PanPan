@@ -15,6 +15,7 @@ export default [
   '../shared/catalogue/tests/FoodMatchingService.test.js',
   '../shared/notifications/tests/notifications.test.js',
   '../shared/notifications/tests/banner.test.js',
+  '../shared/phone/tests/phone.test.js',
   '../features/inventory/core/tests/kind-contract.test.js',
   '../features/inventory/core/tests/inventory-models.test.js',
   '../features/inventory/core/tests/InventoryController.test.js',

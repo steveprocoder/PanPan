@@ -53,7 +53,7 @@ panpan/
 │  ├─ CLAUDE.md                design rules for JavaScript
 │  ├─ panpan.css               tokens, shared styles, components (its header is the CSS contract)
 │  ├─ screens.css              styles one screen alone uses
-│  ├─ assets/panpan-logo.png
+│  ├─ assets/                  panpan-logo.png, the favicon and app icons, app.webmanifest (shared/phone/README.md)
 │  ├─ components/
 │  │  ├─ index.js              exports the PanPan namespace: the only import path for components
 │  │  ├─ PrimaryButton.js  TitlePill.js  BackButton.js  Panel.js  EmojiTile.js
@@ -101,6 +101,7 @@ panpan/
 │  │                 data: foodFamilies.seed.js, foodItems.seed.js
 │  ├─ user/          models: UserProfile   data: userProfiles.seed.js
 │  │                 helpers for logging in: services/account.js, controllers/sign-in.js, views/sign-in-screen.js
+│  ├─ phone/         helpers for a real phone: services/install.js, views/install-prompt.js, views/turn-upright.js
 │  └─ notifications/ services: NotificationService
 │                    (+ notifier-contract.js, notifier-config.js, MockNotifier.js; MockNotifier is MOCK)
 │                    views: banner.js

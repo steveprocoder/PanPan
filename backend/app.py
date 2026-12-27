@@ -15,7 +15,7 @@ from .records import records
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 FRONTEND_DIRECTORIES = {"core", "design-system", "features", "shared"}
-FRONTEND_EXTENSIONS = {".css", ".html", ".ico", ".jpg", ".js", ".png", ".svg", ".webp"}
+FRONTEND_EXTENSIONS = {".css", ".html", ".ico", ".jpg", ".js", ".png", ".svg", ".webmanifest", ".webp"}
 # index.html says which data the app uses (core/data/config.js). Served from here, that is the database
 DEMO_MARK = '<meta name="panpan-data" content="hardcoded">'
 DATABASE_MARK = '<meta name="panpan-data" content="database">'
