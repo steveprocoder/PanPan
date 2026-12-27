@@ -13,6 +13,7 @@ Publishes every branch that has the Flask backend at its own address, and `main`
 - **Publish a branch:** push it to GitHub. It appears within a few minutes, and updates each time you push.
 - **A branch needs `backend/app.py`.** Branches without it are ignored: merge `main` into yours to get it.
 - **Address:** the branch name in lower case, with everything but letters and digits turned into hyphens. If two branches would share an address, one gets a short code added (`panpan status` shows it).
+- **Which commit is it on?** The bottom left corner of a preview shows its commit and message. When it shows your last one, your push is live (reload a page that was already open). The main site shows nothing.
 - **Python packages:** add them to `requirements.txt` and they are installed for you.
 - **If a commit doesn't start,** the last working version stays up. `panpan status` on the Pi says why.
 - **Each branch has its own database,** which stays when you push. The app must cope with the database the branch already has.

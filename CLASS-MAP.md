@@ -222,6 +222,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `backend/social_posts.py` | A post's caption and video, with yt-dlp | working |
 | `backend/gemini.py` | Asks Gemini | working |
 | `backend/recipe_draft.py` | What Gemini is asked, and checking its answers | working |
+| `backend/preview_commit.py`, `backend/commit.txt` | Which commit a branch's preview runs, in the corner of its page. Git fills in the text file (`.gitattributes`) | working |
 | `backend/database.py` | The SQLite tables, connection and seeds | working |
 | `backend/tests/test_app.py` | Tests for the backend | working |
 | `backend/tests/test_recipe_import.py` | Tests for reading recipe links | working |

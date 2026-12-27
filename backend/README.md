@@ -141,6 +141,7 @@ On your own PC nothing is emailed: Forgot password prints its link in the termin
 | `recipe_page.py` | finds the recipe in a page |
 | `social_posts.py` | a post's caption and video |
 | `gemini.py` | asks Gemini |
+| `preview_commit.py`, `commit.txt` | which commit a branch's preview runs, for the corner of its page |
 | `recipe_draft.py` | what Gemini is asked, and checking its answers |
 | `database.py` | the tables, the connection and the seeds |
 

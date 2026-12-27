@@ -10,6 +10,7 @@ from pathlib import Path
 
 from backend import mail
 from backend.app import create_app
+from backend.preview_commit import preview_commit
 
 PASSWORD = "school-demo-pass"
 MAIL = {"SMTP_HOST": "smtp.test", "SMTP_PORT": "465", "SMTP_USER": "resend", "SMTP_PASSWORD": "re_test", "MAIL_FROM": "PanPan <noreply@panpanapp.co.uk>"}
@@ -45,6 +46,25 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn('<meta name="panpan-data" content="database">', response.text)
         self.assertEqual(self.visitor().get("/api/health").get_json(), {"status": "ok", "database": "sqlite"})
+
+    def test_a_preview_says_which_commit_it_runs(self):
+        self.assertNotIn("pp-preview-commit", self.visitor().get("/").text)
+        self.app.config["PREVIEW_COMMIT"] = "e5cba04 · Use <b> & more"
+        self.assertIn('<div class="pp-preview-commit">e5cba04 · Use &lt;b&gt; &amp; more</div>', self.visitor().get("/").text)
+
+    def test_only_a_branch_on_the_pi_has_a_commit_to_show(self):
+        def commit(folder, text):
+            release = Path(self.temp_dir.name) / folder
+            (release / "backend").mkdir(parents=True)
+            if text:
+                (release / "backend/commit.txt").write_text(text, encoding="utf-8")
+            return preview_commit(release)
+
+        self.assertEqual(commit("branches/feature-x/releases/e5cba04aaaaa", "e5cba04 · Café\n"), "e5cba04 · Café")
+        self.assertEqual(commit("branches/feature-y/releases/e5cba04aaaaa", None), "e5cba04")
+        self.assertEqual(commit("branches/feature-z/releases/e5cba04aaaaa", "$Format:%h$"), "e5cba04")
+        self.assertIsNone(commit("branches/main/releases/e5cba04aaaaa", "e5cba04 · Café"))
+        self.assertIsNone(commit("PanPan", "$Format:%h$"))
 
     def test_only_the_frontend_is_served(self):
         for path in ("/backend/app.py", "/backend/seed/starter.json", "/instance/panpan.sqlite3", "/CLAUDE.md"):
