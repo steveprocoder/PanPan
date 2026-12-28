@@ -153,7 +153,7 @@
             .pp-step-row  .pp-step-label  .pp-step-btn  .pp-step-val  .pp-qty  .pp-row-tag
             .pp-suggest  .pp-confirm  .pp-confirm-btn  .pp-list-bubble  .pp-recipe-badge  .pp-toast  .pp-mock  .pp-banner  .pp-switch  .pp-install
             .pp-meter  .pp-r-row  .pp-r-fix  .pp-r-q  .pp-choice  .pp-warn
-            .pp-recipe-list  .pp-recipe-spot  .pp-recipe-notes  .pp-link-button  .pp-recipe-empty  .pp-hero-icons  .pp-exp-tile
+            .pp-recipe-list  .pp-recipe-spot  .pp-recipe-notes  .pp-link-button  .pp-recipe-empty  .pp-saved-hint  .pp-ing-amount  .pp-hero-icons  .pp-exp-tile
    Type     .wordmark  .title  .section-heading  .button-label  .body  .caption
    JavaScript components in design-system/components/ (they use the classes below):
             PanPan.PrimaryButton  PanPan.TitlePill  PanPan.BackButton  PanPan.Panel
@@ -1007,6 +1007,11 @@
 .pp-recipe-list { display: flex; flex-direction: column; gap: var(--gap-stack); }
 .pp-recipe-spot { position: relative; display: flex; flex-direction: column; gap: var(--space-4); }
 .pp-recipe-empty { display: flex; flex-direction: column; align-items: center; gap: var(--space-8); padding: var(--space-16) 0; text-align: center; }
+.pp-recipe-empty[hidden] { display: none; }
+/* What to do while there is nothing to show (What Do I Cook?, Recipes) */
+.pp-saved-hint { max-width: 240px; text-wrap: pretty; }
+/* How much of an ingredient (Recipe, Cook with phone) */
+.pp-ing-amount { color: var(--brownie); font-weight: 600; }
 .pp-recipe-notes { display: flex; flex-wrap: wrap; gap: var(--space-6); }
 /* A link that looks like a pill button (Recipe, Check recipe, Saved) */
 .pp-link-button { text-decoration: none; }

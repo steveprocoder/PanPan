@@ -2,9 +2,10 @@
 import { Controller } from '../../../../core/base/Controller.js';
 import { router } from '../../../../core/router.js';
 import { newId } from '../../../../core/util/ids.js';
+import { ready as readySound, ring } from '../../../../shared/phone/services/timer-sound.js';
 import { NotificationService } from '../../../../shared/notifications/services/NotificationService.js';
 import { InventoryController } from '../../../inventory/index.js';
-import { heroIcons, iconOf, ingredientAmount, timeText } from '../../../recipes/index.js';
+import { heroIcons, iconOf, ingredientAmount, ingredientName, timeText } from '../../../recipes/index.js';
 import { CookingSession } from '../models/CookingSession.js';
 import { CookingTimer } from '../models/CookingTimer.js';
 import { modes as allModes } from '../modes.js';
@@ -27,7 +28,7 @@ import { cookingSession } from '../services/cooking-session.js';
  * The views' second argument, `scene`, is not on V4 (a change for the team to agree, as KitchenView's is):
  *   How to cook        { title, hero, meta, recipe, servings }
  *   Cook with phone    { title, amounts, timers, actions }
- *     amounts    { ingredientId: { icon, text } } for this number of people
+ *     amounts    { ingredientId: { icon, name, text } } for this number of people
  *     timers     the recipe's timers on its other steps, in step order: [{ timerId, stepNumber, status, remainingSeconds }]
  *     actions    { goToStep(stepNumber), pauseTimer(), resumeTimer(), cancelTimer() }: V4 has no operations for these; they call
  *                nextStep and previousStep of the session, and the CookingTimer's own pause, resume and cancel
@@ -75,7 +76,10 @@ export class CookingController extends Controller {
     const session = open ?? new CookingSession({ sessionId: newId('cook'), recipeId: recipe.recipeId, guidanceMode: 'phone' });
     Object.assign(session, { servings, currentStepIndex: 0, status: 'active', recipe });
     // Called when a timer runs out, also after this controller's screen has closed
-    cookingSession.begin(session, (timer) => new NotificationService({ engine: this.#engine }).sendTimerAlert(timer));
+    cookingSession.begin(session, (timer) => {
+      ring();
+      return new NotificationService({ engine: this.#engine }).sendTimerAlert(timer);
+    });
     await this.#modes.find((mode) => mode.id === 'phone').start(session);
     return session;
   }
@@ -99,6 +103,7 @@ export class CookingController extends Controller {
     if (going && going.status !== 'done') return going;
     if (going) this.#drop(session, going);
     const timer = this.#newTimer(session, step);
+    readySound(); // now, while the tap lets it
     session.timers.push(timer);
     timer.start();
     cookingSession.changed(timer);
@@ -154,7 +159,7 @@ export class CookingController extends Controller {
     return {
       title: recipe.title,
       amounts: Object.fromEntries(step.getIngredients().map((ingredient) =>
-        [ingredient.ingredientId, { icon: iconOf(ingredient), text: ingredientAmount(ingredient, ingredient.getScaledGrams(recipe.baseServings, servings)) }])),
+        [ingredient.ingredientId, { icon: iconOf(ingredient), name: ingredientName(ingredient), text: ingredientAmount(ingredient, ingredient.getScaledGrams(recipe.baseServings, servings)) }])),
       timers: session.timers.filter((timer) => timer.stepId !== step.stepId).sort((a, b) => a.step.stepNumber - b.step.stepNumber)
         .map(({ timerId, step: { stepNumber }, status, remainingSeconds }) => ({ timerId, stepNumber, status, remainingSeconds })),
       actions: {

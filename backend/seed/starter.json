@@ -3,7 +3,7 @@
     "user-1": {"userId":"user-1","displayName":null,"notificationsEnabled":true,"expiryAlertDays":3,"smartwatchPaired":false,"headsetPaired":false,"reducedMotion":false,"foodCardsEnabled":true,"undoPromptEnabled":true,"macroTrackingEnabled":true,"introSeen":false}
   },
   "inventoryStores": {
-    "inv-1": {"inventoryId":"inv-1","lastUpdated":null,"cookwareIds":["cw-oven","cw-hob","cw-microwave","cw-air-fryer","cw-toaster","cw-kettle","cw-blender","cw-slow-cooker","cw-rice-cooker","cw-frying-pan","cw-saucepan","cw-baking-tray"]}
+    "inv-1": {"inventoryId":"inv-1","lastUpdated":null,"cookwareIds":["cw-oven","cw-hob","cw-microwave","cw-air-fryer","cw-toaster","cw-kettle","cw-blender","cw-slow-cooker","cw-rice-cooker","cw-frying-pan","cw-saucepan","cw-baking-tray","cw-pressure-cooker","cw-wok","cw-griddle-pan","cw-stockpot","cw-casserole-dish","cw-steamer","cw-roasting-tin","cw-oven-dish","cw-cake-tin","cw-loaf-tin","cw-muffin-tin","cw-pie-dish","cw-food-processor","cw-hand-blender","cw-electric-whisk","cw-stand-mixer","cw-waffle-maker","cw-bread-maker","cw-ice-cream-maker","cw-barbecue"]}
   },
   "storageLocations": {
     "loc-shelf1": {"locationId":"loc-shelf1","locationName":"Dry food","locationType":"cupboard","displayOrder":1},
@@ -35,6 +35,26 @@
     "cw-rice-cooker": {"cookwareId":"cw-rice-cooker","cookwareName":"rice cooker","owned":false,"custom":false},
     "cw-frying-pan": {"cookwareId":"cw-frying-pan","cookwareName":"frying pan","owned":true,"custom":false},
     "cw-saucepan": {"cookwareId":"cw-saucepan","cookwareName":"saucepan","owned":true,"custom":false},
-    "cw-baking-tray": {"cookwareId":"cw-baking-tray","cookwareName":"baking tray","owned":true,"custom":false}
+    "cw-baking-tray": {"cookwareId":"cw-baking-tray","cookwareName":"baking tray","owned":true,"custom":false},
+    "cw-pressure-cooker": {"cookwareId":"cw-pressure-cooker","cookwareName":"pressure cooker","owned":false,"custom":false},
+    "cw-wok": {"cookwareId":"cw-wok","cookwareName":"wok","owned":false,"custom":false},
+    "cw-griddle-pan": {"cookwareId":"cw-griddle-pan","cookwareName":"griddle pan","owned":false,"custom":false},
+    "cw-stockpot": {"cookwareId":"cw-stockpot","cookwareName":"stockpot","owned":false,"custom":false},
+    "cw-casserole-dish": {"cookwareId":"cw-casserole-dish","cookwareName":"casserole dish","owned":false,"custom":false},
+    "cw-steamer": {"cookwareId":"cw-steamer","cookwareName":"steamer","owned":false,"custom":false},
+    "cw-roasting-tin": {"cookwareId":"cw-roasting-tin","cookwareName":"roasting tin","owned":false,"custom":false},
+    "cw-oven-dish": {"cookwareId":"cw-oven-dish","cookwareName":"oven dish","owned":false,"custom":false},
+    "cw-cake-tin": {"cookwareId":"cw-cake-tin","cookwareName":"cake tin","owned":false,"custom":false},
+    "cw-loaf-tin": {"cookwareId":"cw-loaf-tin","cookwareName":"loaf tin","owned":false,"custom":false},
+    "cw-muffin-tin": {"cookwareId":"cw-muffin-tin","cookwareName":"muffin tin","owned":false,"custom":false},
+    "cw-pie-dish": {"cookwareId":"cw-pie-dish","cookwareName":"pie dish","owned":false,"custom":false},
+    "cw-food-processor": {"cookwareId":"cw-food-processor","cookwareName":"food processor","owned":false,"custom":false},
+    "cw-hand-blender": {"cookwareId":"cw-hand-blender","cookwareName":"hand blender","owned":false,"custom":false},
+    "cw-electric-whisk": {"cookwareId":"cw-electric-whisk","cookwareName":"electric whisk","owned":false,"custom":false},
+    "cw-stand-mixer": {"cookwareId":"cw-stand-mixer","cookwareName":"stand mixer","owned":false,"custom":false},
+    "cw-waffle-maker": {"cookwareId":"cw-waffle-maker","cookwareName":"waffle maker","owned":false,"custom":false},
+    "cw-bread-maker": {"cookwareId":"cw-bread-maker","cookwareName":"bread maker","owned":false,"custom":false},
+    "cw-ice-cream-maker": {"cookwareId":"cw-ice-cream-maker","cookwareName":"ice cream maker","owned":false,"custom":false},
+    "cw-barbecue": {"cookwareId":"cw-barbecue","cookwareName":"barbecue","owned":false,"custom":false}
   }
 }

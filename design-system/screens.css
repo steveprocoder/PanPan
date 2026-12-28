@@ -346,8 +346,10 @@
 .pp-cook-card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .pp-cook-head { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-16) var(--space-16) var(--space-8); border-bottom: var(--border-divider) solid var(--beige-pressed); }
 .pp-cook-head > h2 { margin: 0; }
-.pp-cook-tiles { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-10) var(--space-8) var(--space-16); }
-.pp-cook-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: var(--space-10); justify-items: center; }
+.pp-cook-tiles { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-10) var(--space-8) var(--space-16); }
+/* What Do I Cook?: with nothing to cook with, what to do instead, in the middle of the card */
+.pp-cook-tiles > .pp-recipe-empty { margin: auto; }
+.pp-cook-grid { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: var(--space-10); justify-items: center; }
 /* What Do I Cook?: a food, the ring when it goes off soon, and its days left: tomato up to 2, amber up to 5 */
 .pp-cook-food { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); }
 .pp-cook-soon { box-shadow: var(--ring-soon); }
@@ -394,7 +396,6 @@
 .pp-ing-text { flex: 1; min-width: 0; }
 .pp-ing-name { display: flex; align-items: center; gap: var(--space-6); min-width: 0; }
 .pp-ing-soon { flex: none; padding: 0 var(--space-6); background: var(--tomato); border-radius: var(--radius-pill); color: var(--milk); }
-.pp-ing-amount { color: var(--brownie); font-weight: 600; }
 .pp-ing-where { color: var(--coffee); }
 .pp-ing-where.is-missing { color: var(--tomato); }
 .pp-ing-where.is-short { color: var(--amber-ink); }
@@ -428,8 +429,9 @@
 .pp-steps-number { flex: none; display: grid; place-items: center; width: 48px; height: 48px; background: var(--caramel); border: var(--outline); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--brownie); font: var(--text-step-number); }
 .pp-steps-text { color: var(--brownie); font: var(--text-step); text-wrap: pretty; }
 .pp-steps-food { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.pp-steps-timer { display: flex; flex-direction: column; gap: var(--space-8); }
 .pp-steps-food:empty, .pp-steps-timer:empty, .pp-steps-others:empty { display: none; }
-.pp-steps-chip { padding-left: var(--space-4); }
+.pp-steps-chip { max-width: 100%; padding-left: var(--space-4); white-space: normal; }
 /* Cook with phone: the recipe's timers on other steps, each a chip that goes there (its tap area is bigger than it looks) */
 .pp-steps-others { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-16) var(--space-8); }
 .pp-steps-other { position: relative; cursor: pointer; font-variant-numeric: tabular-nums; }
@@ -443,8 +445,6 @@
 @media (prefers-reduced-motion: reduce) { .pp-steps-card.is-new, .pp-steps-finished { animation: none; } }
 [data-motion="reduced"] .pp-steps-card.is-new, [data-motion="reduced"] .pp-steps-finished { animation: none; }
 
-/* Saved recipes: what to do while a tab has none */
-.pp-saved-hint { max-width: 240px; }
 /* Saved recipes: the tabs, Saved, Mine and Everyone, as wide as each other */
 .pp-saved-tab { flex: 1; justify-content: center; min-height: var(--tap-min); }
 /* Saved recipes: "Add a recipe" drops down the ways to add one, and a link's way drops down its box */
@@ -534,7 +534,7 @@
 .pp-meal-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-8); padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .pp-meal-open:focus-visible { outline: var(--outline); outline-offset: var(--border-small); border-radius: var(--radius-tile); }
 
-/* My Inventory: the cookware to tick (faded until you own it), your own under it, and the field to add more */
+/* My Cookware: the cookware to tick (faded until you own it), your own under it, and the field there was to add more */
 .pp-cookware { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .pp-cookware-head { display: flex; align-items: baseline; justify-content: space-between; padding: var(--space-16) var(--space-16) var(--space-6); }
 .pp-cookware-head > h2 { margin: 0; }

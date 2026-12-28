@@ -5,9 +5,6 @@ import { on } from '../../../../../core/event-bus.js';
 import { router } from '../../../../../core/router.js';
 import { PanPan } from '../../../../../design-system/components/index.js';
 
-/** The longest name the field takes (InventoryController.addCustomCookware keeps to it too) */
-const MAX_NAME = 30;
-
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /**
@@ -15,7 +12,8 @@ const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
  * Links on the diagram:
  *   ───> InventoryController (association) ticks owned cookware
  *
- * My Inventory: the 12 pieces of cookware to tick, then your own under them, and a field to add more.
+ * My Cookware: every piece of cookware PanPan knows, to tick. Recipes can only ask for these, so there is no field to type another.
+ * Ones typed in while there was a field are still under them, to be removed.
  */
 export class CookwareView extends View {
   #count = null;
@@ -30,14 +28,13 @@ export class CookwareView extends View {
     this.#own = h('div', { class: 'pp-cookware-own' });
     this.#card = h('section', { class: 'pp-card pp-cookware' },
       h('div', { class: 'pp-shine-line' }),
-      h('div', { class: 'pp-cookware-head' }, h('h2', { class: 'section-heading' }, 'Your cookware'), this.#count),
+      h('div', { class: 'pp-cookware-head' }, h('span', { class: 'body' }, 'Tap what you have'), this.#count),
       h('div', { class: 'pp-cookware-list' }, this.#tiles, this.#own));
-    this.el = h('div', { class: 'pp-screen', 'data-screen-label': 'My Inventory' },
+    this.el = h('div', { class: 'pp-screen', 'data-screen-label': 'My Cookware' },
       h('div', { class: 'pp-screen-head' },
         PanPan.BackButton({ onClick: () => router.back() }),
-        h('div', { class: 'pp-screen-title' }, PanPan.TitlePill({ children: 'My Inventory' }))),
+        h('div', { class: 'pp-screen-title' }, PanPan.TitlePill({ children: 'My Cookware' }))),
       h('div', { class: 'pp-screen-body' }, this.#card));
-    this.showAddCustomItem();
     this.#stop = on('inventory:changed', () => this.controller?.loadInventory());
     return this.el;
   }
@@ -59,23 +56,9 @@ export class CookwareView extends View {
     if (focused) [...this.#card.querySelectorAll('[data-cookware]')].find((el) => el.dataset.cookware === focused)?.querySelector('button').focus();
   }
 
-  /** +showAddCustomItem() void · the field for cookware that isn't in the list */
+  /** +showAddCustomItem() void · on V4, but the screen has no such field any more */
   showAddCustomItem() {
-    const add = async () => {
-      const name = input.value;
-      input.value = '';
-      await this.controller?.addCustomCookware(name);
-    };
-    const input = PanPan.TextInput({
-      placeholder: 'Add something else', 'aria-label': 'Add other cookware', autocomplete: 'off', enterkeyhint: 'done', maxlength: MAX_NAME,
-      onKeydown: (e) => {
-        if (e.key === 'Enter') add();
-        else if (e.key === 'Escape') input.value = '';
-      },
-    });
-    this.#card.querySelector('.pp-cookware-add-row')?.remove();
-    this.#card.append(h('div', { class: 'pp-cookware-add-row' }, input,
-      h('button', { type: 'button', class: 'pp-cookware-add', 'aria-label': 'Add to your cookware', onClick: add }, '+')));
+    throw new Error('Not used: CookwareView.showAddCustomItem');
   }
 
   #tile({ cookwareId, cookwareName, owned }) {

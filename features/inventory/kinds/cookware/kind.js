@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · the cookware kind: plugs CookwareItem and the My Inventory screen into the inventory master */
+/* Helper, not on class diagram · the cookware kind: plugs CookwareItem and the My Cookware screen into the inventory master */
 import { CookwareItem } from './models/CookwareItem.js';
 import { CookwareItemSchema } from './schema/cookware-item.schema.js';
 import { CookwareView } from './views/CookwareView.js';

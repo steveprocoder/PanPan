@@ -28,6 +28,8 @@ export async function theBannerShowsTheAlertWithTheMockBadgeThenGoes() {
     equal(banner.querySelector('.pp-toast-text').textContent, 'PanPanMilk goes off today');
     equal(banner.querySelector('.pp-mock').textContent, 'Mock');
     equal(getComputedStyle(banner).animationName, 'none', 'no slide when motion is reduced');
+    show({ kind: 'timer' });
+    equal(banners()[0].querySelector('.pp-mock'), null, 'a cooking timer is real');
     await wait(100);
     equal(banners().length, 0);
   });

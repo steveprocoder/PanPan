@@ -122,12 +122,12 @@ export class RecipeRankingService {
     return availability;
   }
 
-  /** One ingredient against the kitchen: the food it would use, what is needed, what there is, and what that comes to */
+  /** One ingredient against the kitchen: the food it would use, what is needed, what there is, and what that comes to. Food with none in the kitchen is missing, also when the recipe doesn't say how much */
   #check(ingredient, recipe) {
     const pool = this.#pool(ingredient);
     const available = this.#grams(pool);
     const required = ingredient.getScaledGrams(recipe.baseServings, this.#servingsOf(recipe));
-    const status = required === null ? 'UNVERIFIED' : available >= required * ENOUGH ? 'HAVE' : available > 0 ? 'PARTIAL' : 'MISSING';
+    const status = required === null ? (ingredient.familyId && !pool.length ? 'MISSING' : 'UNVERIFIED') : available >= required * ENOUGH ? 'HAVE' : available > 0 ? 'PARTIAL' : 'MISSING';
     return { pool, required, available, status };
   }
 

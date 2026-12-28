@@ -1,9 +1,9 @@
 /* Helper, not on class diagram · works out what the recipe screens draw, as plain text, numbers and icon names (c, r, sv and rp in the prototype's renderVals). RecipeController hands them to its view */
 import { EMOJI } from '../../../../design-system/icons/icons.js';
-import { OFF_DAYS, foodCardData, foodName, placeText, poolFor } from '../../../inventory/index.js';
+import { OFF_DAYS, foodCardData, placeText, poolFor } from '../../../inventory/index.js';
 import { isFinished } from './own-recipes.js';
 import { findLink, placeOf } from './recipe-link.js';
-import { heroIcons, iconOf, ingredientAmount, timeText } from './recipe-text.js';
+import { heroIcons, iconOf, ingredientAmount, ingredientName, timeText } from './recipe-text.js';
 
 /** Food with up to this many days left is "soon": amber */
 const SOON_DAYS = 5;
@@ -31,18 +31,21 @@ export function pickTiles(store, places, today) {
     .sort((a, b) => a.days - b.days);
 }
 
+/** There is enough of it, or there is some and the recipe doesn't say how much */
+const isHere = ({ status, pool }) => status === 'HAVE' || (status === 'UNVERIFIED' && pool.length > 0);
+
 /** A recipe's card on Recipe ideas and Saved: its pictures, how many ingredients are short, and the cookware you don't own */
 export function recipeCard(match) {
   const { recipe } = match;
   const name = recipe.title || 'No name yet';
   const unfinished = !isFinished(recipe);
-  const short = match.getShortfalls().length;
+  const short = match.availabilities.filter((availability) => !isHere(availability)).length;
   const missing = recipe.getCookware().filter((item) => !item.owned).map(({ cookwareName }) => ({ icon: kitIcon(cookwareName), name: cookwareName.toLowerCase() }));
   const names = missing.map(({ name }) => name).join(', ');
   return {
-    recipeId: recipe.recipeId, name, icons: recipe.getIngredients().map(iconOf), short, ready: match.isFullyAvailable(), missing, unfinished,
+    recipeId: recipe.recipeId, name, icons: recipe.getIngredients().map(iconOf), short, ready: !short, missing, unfinished,
     notes: cardNotes(recipe, unfinished),
-    label: name + (unfinished ? ', not finished' : short ? `, ${short} missing` : match.isFullyAvailable() ? ', you have everything' : '') + (missing.length ? `, needs ${names}` : ''),
+    label: name + (unfinished ? ', not finished' : short ? `, ${short} missing` : ', you have everything') + (missing.length ? `, needs ${names}` : ''),
     missingLabel: missing.length ? `You don’t have: ${names}` : '',
   };
 }
@@ -67,18 +70,19 @@ function originOf(recipe) {
 export function recipePage(match, { store, list, places, today }) {
   const { recipe } = match;
   const active = list?.status === 'active' && list.entries.length ? list : null;
-  const listed = (familyId) => Boolean(active?.entries.some((entry) => entry.item?.familyId === familyId));
-  const shortfalls = match.getShortfalls();
+  const listed = ({ familyId, displayText }) => Boolean(active?.entries.some((entry) =>
+    (familyId ? entry.item?.familyId === familyId : !entry.item && entry.displayName.toLowerCase() === displayText.trim().toLowerCase())));
+  const missing = match.availabilities.filter((availability) => !isHere(availability));
   return {
     time: timeText(recipe),
     hero: heroIcons(recipe),
     origin: originOf(recipe),
-    ready: match.getAvailableIngredients().length,
+    ready: match.availabilities.length - missing.length,
     total: match.availabilities.length,
-    allListed: shortfalls.length > 0 && shortfalls.every(({ ingredient }) => listed(ingredient.familyId)),
+    allListed: missing.length > 0 && missing.every(({ ingredient }) => listed(ingredient)),
     leftToBuy: active ? active.entries.length - active.getBoughtEntries().length : null,
     rows: Object.fromEntries(match.availabilities.map((availability) =>
-      [availability.ingredientId, ingredientRow(availability, { catalogue: store.catalogue, places, today, onList: listed(availability.ingredient.familyId) })])),
+      [availability.ingredientId, ingredientRow(availability, { catalogue: store.catalogue, places, today, onList: listed(availability.ingredient) })])),
     cookware: Object.fromEntries(recipe.getCookware().map(({ cookwareId, cookwareName }) =>
       [cookwareId, { icon: kitIcon(cookwareName), label: cookwareName.charAt(0).toUpperCase() + cookwareName.slice(1) }])),
   };
@@ -86,14 +90,14 @@ export function recipePage(match, { store, list, places, today }) {
 
 /** One ingredient: how much, where it is in the kitchen, and the food card of what it would use */
 function ingredientRow({ ingredient, pool, substitute, status, requiredGrams, availableGrams }, { catalogue, places, today, onList }) {
-  const { family, item } = ingredient;
-  const missing = Boolean(family) && !pool.length; // what isn't in the catalogue (typed in) can't be looked up: you check it yourself
+  const { family } = ingredient;
+  const missing = Boolean(family) && !pool.length; // what isn't in the catalogue can't be in the kitchen either: you check it yourself
   const using = substitute ? `using ${substitute.itemName} · ` : '';
   const only = status === 'PARTIAL' ? `only ${Math.round(availableGrams)} g · ` : '';
   return {
-    label: item ? foodName(item, family) : ingredient.displayText,
+    label: ingredientName(ingredient),
     amount: ingredientAmount(ingredient, requiredGrams),
-    where: !family ? 'check you have it' : missing ? 'none in the kitchen' : using + only + placeText(pool[0].locationId, places),
+    where: !family ? (onList ? 'on your shopping list' : 'PanPan can’t check this one') : missing ? 'none in the kitchen' : using + only + placeText(pool[0].locationId, places),
     tone: missing ? 'is-missing' : status === 'PARTIAL' ? 'is-short' : '',
     soon: pool.some((batch) => (batch.daysUntilExpiry(today) ?? Infinity) <= OFF_DAYS),
     missing, onList,

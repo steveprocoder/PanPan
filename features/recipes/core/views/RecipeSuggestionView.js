@@ -63,6 +63,7 @@ export class RecipeSuggestionView extends View {
         onBack: () => router.back(),
         onCook: () => router.go('recipes'),
         onBrowse: () => router.go('saved'),
+        onKitchen: () => router.go('kitchen'),
         onOpen: (recipeId) => router.go('recipe', { recipeId }),
       });
       this.el.replaceChildren(this.#part.el);

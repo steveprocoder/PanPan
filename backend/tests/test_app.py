@@ -224,9 +224,25 @@ class BackendTests(unittest.TestCase):
 
     def test_a_new_account_starts_with_an_empty_kitchen(self):
         data = self.visitor("a@example.com").get("/api/data").get_json()
-        self.assertEqual([len(data[name]) for name in ("userProfiles", "inventoryStores", "storageLocations", "cookwareItems")], [1, 1, 16, 12])
+        self.assertEqual([len(data[name]) for name in ("userProfiles", "inventoryStores", "storageLocations", "cookwareItems")], [1, 1, 16, 32])
         self.assertGreater(len(data["foodItems"]), 100)
         self.assertNotIn("foodBatches", data)
+
+    def test_an_older_account_gets_the_new_cookware(self):
+        client = self.visitor("a@example.com")
+        data = client.get("/api/data").get_json()
+        for item in data["cookwareItems"][12:]:
+            client.delete(f"/api/data/cookwareItems/{item['cookwareId']}")
+        for item in ({"cookwareId": "cw-x1", "cookwareName": "Wok", "owned": True, "custom": True}, {"cookwareId": "cw-x2", "cookwareName": "Tagine", "owned": True, "custom": True}):
+            client.put(f"/api/data/cookwareItems/{item['cookwareId']}", json=item)
+        client.put("/api/data/cookwareItems/cw-blender", json={"cookwareId": "cw-blender", "cookwareName": "blender", "owned": True, "custom": False})
+        store = data["inventoryStores"][0]
+        client.put(f"/api/data/inventoryStores/{store['inventoryId']}", json={**store, "cookwareIds": [*store["cookwareIds"][:12], "cw-x1", "cw-x2"]})
+        for _ in range(2):  # opening the app again changes nothing more
+            data = client.get("/api/data").get_json()
+            owned = {item["cookwareId"]: item["owned"] for item in data["cookwareItems"]}
+            self.assertEqual((len(owned), owned["cw-wok"], owned["cw-x2"], owned["cw-blender"], owned["cw-pressure-cooker"]), (33, True, True, True, False))
+            self.assertEqual(sorted(data["inventoryStores"][0]["cookwareIds"]), sorted(owned))
 
     def test_each_account_sees_and_changes_only_its_own_data(self):
         a, b = self.visitor("a@example.com"), self.visitor("b@example.com")

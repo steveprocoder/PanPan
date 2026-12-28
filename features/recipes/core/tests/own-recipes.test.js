@@ -80,7 +80,7 @@ export async function anUnfinishedRecipeIsNeverSuggested() {
 export async function yourOwnPageHasEditInsteadOfAHeart() {
   await onRecipeScreen({ params: { recipeId: mine.recipeId }, prepare, makeView: (controller) => new RecipeDetailView(controller) }, async ({ el, controller, repository }) => {
     assert(el.querySelector('[aria-label="Edit this recipe"]') && !el.querySelector('.pp-recipe-heart'));
-    assert(/Public/.test(el.textContent) && /check you have it/.test(el.textContent));
+    assert(/Public/.test(el.textContent) && /can’t check this one/.test(el.textContent));
     const link = el.querySelector('a');
     deepEqual([link.textContent, link.getAttribute('href'), link.rel], ['Open TikTok', mine.sourceUrl, 'noopener noreferrer']);
     await controller.saveRecipe(mine.recipeId);

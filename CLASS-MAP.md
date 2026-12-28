@@ -180,6 +180,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `shared/user/tests/sign-in.test.js` | Tests for logging in and making an account (need a page) | working |
 | `shared/user/tests/UserProfile.test.js` | Tests for UserProfile's operations and their limits | working |
 | `shared/phone/services/install.js` | Which phone this is, the browser's install offer, and remembering that the pop-up was closed | working |
+| `shared/phone/services/timer-sound.js` | The sound of a cooking timer that is up | working |
+| `shared/phone/services/keep-awake.js` | Keeps the screen on while a cooking timer runs | working |
 | `shared/phone/services/share.js` | What another app shared to PanPan, and the link of the iPhone shortcut | working |
 | `shared/phone/views/install-prompt.js` | The pop-up that suggests adding PanPan to the Home Screen | working |
 | `shared/phone/views/turn-upright.js` | "Turn your phone upright", while a phone is sideways | working |
@@ -274,9 +276,9 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/inventory/kinds/food/tests/KitchenView.test.js` | Tests for KitchenView, the shared picks and the layout | working |
 | `features/inventory/kinds/food/tests/food-changes-screens.test.js` | Tests for dragging, undo, Edit mode and the food form on screen | working |
 | `features/inventory/kinds/food/tests/food-form.test.js` | Tests for `foodForm` | working |
-| `features/inventory/kinds/cookware/tests/cookware.test.js` | Tests for My Inventory | working |
+| `features/inventory/kinds/cookware/tests/cookware.test.js` | Tests for My Cookware | working |
 | `features/inventory/kinds/cookware/kind.js` | The cookware kind: route `inventory`; collection `cookwareItems` | working |
-| `features/inventory/kinds/cookware/data/cookwareItems.seed.js` | Seed: the 12 cookware icons, 8 owned | working |
+| `features/inventory/kinds/cookware/data/cookwareItems.seed.js` | Seed: the 32 cookware icons, 8 owned | working |
 | `features/ocr/index.js` | OCR public API: `routes`, `collections`, `scanners` (from the scanners) | working |
 | `features/ocr/core/scanner-contract.js` | The scanner contract and `check(scanner)` | working |
 | `features/ocr/core/scanners.js` | Scanners registry: receipt, nutrition label | working |
@@ -314,7 +316,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/recipes/core/data/recipeIngredients.seed.js` | Seed: their ingredients | working |
 | `features/recipes/core/data/recipeSteps.seed.js` | Seed: their steps | working |
 | `features/recipes/core/services/recipe-session.js` | The one RecipeFilter every RecipeController shares for the session | working |
-| `features/recipes/core/services/recipe-text.js` | How recipes read: the whole time, the first foods' pictures, an ingredient's amount | working |
+| `features/recipes/core/services/recipe-text.js` | How recipes read: the whole time, the first foods' pictures, an ingredient's name and amount | working |
 | `features/recipes/core/services/recipe-scenes.js` | What the recipe screens draw, as plain text and numbers: `pickTiles`, `recipeCard`, `recipePage` | working |
 | `features/recipes/core/data/mock-recipes.js` | Mock recipes for the backend's test account and Mia | working |
 | `features/recipes/core/services/own-recipes.js` | Your own recipes: starting one, its ids, and when it is finished | working |

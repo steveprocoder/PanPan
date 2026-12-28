@@ -1,6 +1,8 @@
 /* Helper, not on class diagram · tests for the install pop-up and turning the phone (they need a page): who sees it, closing it for good, Android's own offer, and nothing in the way on a computer */
+import { keepAwake } from '../services/keep-awake.js';
 import { phoneKind } from '../services/install.js';
 import { SHARE_PARAMS, sharedFrom } from '../services/share.js';
+import { ready, ring } from '../services/timer-sound.js';
 import { mountInstallPrompt } from '../views/install-prompt.js';
 import { mountTurnUpright } from '../views/turn-upright.js';
 import { h } from '../../../core/dom.js';
@@ -73,4 +75,41 @@ export async function whatAnotherAppSharesIsReadFromTheAddress() {
   deepEqual(from('share-title=Pie&share-text=Look+https%3A%2F%2Fa.com%2Fpie'), { text: 'Look https://a.com/pie Pie', title: 'Pie' });
   const manifest = await (await fetch(new URL('../../../design-system/assets/app.webmanifest', import.meta.url))).json();
   deepEqual(Object.values(manifest.share_target.params).sort(), [...SHARE_PARAMS].sort(), 'the manifest and the app use the same names');
+}
+
+export function aTimerRingsOnceATapGotItReady() {
+  const real = globalThis.AudioContext;
+  const rung = [];
+  const node = () => ({ frequency: {}, gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: (next) => next, start: (at) => rung.push(at), stop() {} });
+  globalThis.AudioContext = class { currentTime = 5; resume = async () => {}; createOscillator = node; createGain = node; };
+  try {
+    ring();
+    const before = rung.length;
+    ready();
+    ring();
+    deepEqual([before, rung.length, rung[0]], [0, 8, 5]);
+  } finally {
+    globalThis.AudioContext = real;
+  }
+}
+
+export async function theScreenStaysOnOnlyWhileItIsAsked() {
+  const locks = [];
+  const mine = Object.getOwnPropertyDescriptor(navigator, 'wakeLock');
+  Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => {
+    const lock = Object.assign(new EventTarget(), { held: true, release: async () => { lock.held = false; } });
+    locks.push(lock);
+    return lock;
+  } } });
+  try {
+    await keepAwake(true);
+    equal(locks.filter((lock) => lock.held).length, 1);
+    await keepAwake(false);
+    const asked = keepAwake(true);
+    await Promise.all([asked, keepAwake(false)]);
+    equal(locks.filter((lock) => lock.held).length, 0, 'also when it is turned off before the phone answers');
+  } finally {
+    if (mine) Object.defineProperty(navigator, 'wakeLock', mine);
+    else delete navigator.wakeLock;
+  }
 }

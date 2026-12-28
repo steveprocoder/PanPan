@@ -53,7 +53,7 @@ export async function aRecipeFromStepOneToEnjoy() {
     const buttons = () => [...el.querySelectorAll('.pp-receipt-actions button')].map((button) => [button.textContent, button.disabled]);
     deepEqual([text('.pp-steps-number'), text('.pp-steps-text')], ['1', 'Boil the pasta for 10 minutes.']);
     deepEqual(buttons(), [['Back', true], ['Next', false]]);
-    deepEqual([...el.querySelectorAll('.pp-steps-chip')].map((chip) => chip.textContent), ['200 g']);
+    deepEqual([...el.querySelectorAll('.pp-steps-chip')].map((chip) => chip.textContent), ['Pasta (penne)200 g']);
     const dots = () => [...el.querySelectorAll('.pp-steps-dot')].map((dot) => dot.className.split(' ')[1] ?? '');
     deepEqual(dots(), ['is-now', '', '', '']);
     press('Next');
@@ -77,11 +77,10 @@ export async function aTimersButtonsStayWhileItTicks() {
     const time = () => el.querySelector('.pp-timer-time').textContent;
     equal(time(), '10:00');
     equal(el.querySelector('.pp-timer').getAttribute('aria-label'), 'Timer for step 1');
-    equal(el.querySelector('.pp-timer .pp-mock'), null, 'nothing is faked until it runs');
     press('Start the timer');
     const pause = el.querySelector('[aria-label="Pause the timer"]');
     equal(document.activeElement, pause, 'the focus moves to the button that takes its place');
-    assert(el.querySelector('.pp-timer .pp-mock'));
+    assert(/Keep PanPan open/.test(el.querySelector('.pp-steps-timer').textContent));
     clock.ms += 60000;
     await aTick();
     deepEqual([time(), el.querySelector('.pp-timer-bar > span').style.width, el.querySelector('[aria-label="Pause the timer"]') === pause], ['9:00', '90%', true]);

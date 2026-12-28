@@ -14,6 +14,7 @@ async function setup() {
   const controller = new ShoppingListController({ repository });
   const catalogue = await repository.loadCatalogue();
   const matchOf = (...shortfalls) => ({
+    getUnverifiedIngredients: () => [],
     getShortfalls: () => shortfalls.map(([itemId, requiredGrams, shortfallGrams, standIn]) => ({
       ingredient: { item: catalogue.findItem(itemId) }, requiredGrams, shortfallGrams, substitute: standIn ? catalogue.findItem(standIn) : null,
     })),

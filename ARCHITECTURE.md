@@ -430,7 +430,7 @@ Do only the phase you are asked for. Each phase ends with design-check at 0 prob
 |---|---|
 | 0 | Scaffold: folders, 87 class stubs, schemas, core framework, contracts, registries, docs, tools. No feature logic. |
 | 1 | Core and design system: router and transitions, data layer, Model base; port the 15 components and the icons to plain JS; `specimen.html` matching the prototype; Home screen and navigation. |
-| 2 | Catalogue and inventory: food kind (kitchen, cupboard, fridge, food card, bin and plate, history and undo, add or edit food) and cookware kind (My Inventory). |
+| 2 | Catalogue and inventory: food kind (kitchen, cupboard, fridge, food card, bin and plate, history and undo, add or edit food) and cookware kind (My Cookware). |
 | 3 | OCR: OCRService with MockEngine, ScanView; receipt scanner (scan, review, confirm into inventory, old receipts); nutrition label scanner. |
 | 4 | Shopping (Shopping Day, My List), expiry (Use soon, alerts with mock notifications), settings, HomeController and Home's first summary. |
 | 5 | Recipes (ideas, recipe page with scaling and cookware, saved) and cooking in phone mode, with the How to cook screen. |

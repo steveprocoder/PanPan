@@ -35,7 +35,7 @@ export function RecipeIdeas({ onBack, onOpen }) {
   }
 
   function cards(matches, scene, { closest = false } = {}) {
-    const lines = [scene.onlySaved && 'Showing your saved recipes', closest && 'Nothing you have everything for. These are closest.'].filter(Boolean);
+    const lines = [scene.onlySaved && 'Showing your saved recipes', closest && 'You’re missing something for each of these. The closest is first.'].filter(Boolean);
     note.replaceChildren(...lines.map((line) => h('div', {}, line)));
     list.replaceChildren(...matches.map((match) => MatchCard({ card: scene.cards[match.matchId], onOpen })));
     if (matches.length) return;

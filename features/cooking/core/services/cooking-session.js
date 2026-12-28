@@ -1,5 +1,6 @@
 /* Helper, not on class diagram · the one cooking session every CookingController shares, and the tick that keeps its timers going while other screens are open; never saved */
 import { emit } from '../../../../core/event-bus.js';
+import { keepAwake } from '../../../../shared/phone/services/keep-awake.js';
 
 /** The prototype's tick */
 const TICK_MS = 500;
@@ -27,7 +28,10 @@ export const cookingSession = {
   changed(timer) {
     tell(timer);
     const running = session?.timers.some((other) => other.status === 'running');
-    if (running && ticking === null) ticking = setInterval(tick, TICK_MS);
+    if (running && ticking === null) {
+      ticking = setInterval(tick, TICK_MS);
+      keepAwake(true); // a sleeping phone can't ring
+    }
     if (!running) stopTicking();
   },
   stopTimers() {
@@ -56,6 +60,7 @@ function tick() {
 }
 
 function stopTicking() {
+  if (ticking !== null) keepAwake(false);
   clearInterval(ticking);
   ticking = null;
 }

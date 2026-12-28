@@ -4,7 +4,7 @@ import { PanPan } from '../../../../../design-system/components/index.js';
 
 /**
  * RecipeSummary({ onServings }) → { el, setServings(servings), recipe(scene), availability(match, servings), cookware(items) }
- *   onServings(servings)   −, + or "Make it N"
+ *   onServings(servings)   −, + or "Make it for N"
  * The scene is RecipeController's (recipePage in core/services/recipe-scenes.js). The stepper stays the same buttons, so it keeps its focus.
  */
 export function RecipeSummary({ onServings }) {
@@ -55,8 +55,8 @@ export function RecipeSummary({ onServings }) {
       showOrigin(scene.origin);
     },
     availability(match) {
-      const all = match.isFullyAvailable();
-      ready.textContent = all ? 'Got everything' : `${scene.ready} of ${scene.total} ready`;
+      const all = scene.ready === scene.total;
+      ready.textContent = all ? 'You have everything' : `You have ${scene.ready} of ${scene.total} ingredients`;
       ready.classList.toggle('is-all', all);
       most = match.maxServings;
       if (!(most >= 1 && match.requestedServings > most)) {
@@ -64,7 +64,7 @@ export function RecipeSummary({ onServings }) {
         return;
       }
       warning.textContent = `Only enough for ${most} ${most === 1 ? 'person' : 'people'}`;
-      fit.textContent = `Make it ${most}`;
+      fit.textContent = `Make it for ${most}`;
       if (!warn.childElementCount) warn.append(warning, fit); // already there: it doesn't pop in again
     },
     cookware(items) {

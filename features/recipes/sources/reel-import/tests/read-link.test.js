@@ -79,7 +79,7 @@ export async function aWebsiteIsReadAndCheckedBeforeItIsSaved() {
     deepEqual([...el.querySelectorAll('textarea')].map((box) => box.value), ['Beat the eggs.', 'Fry.']);
     deepEqual([...el.querySelectorAll('.pp-draft-row')].map((row) => [row.querySelector('.pp-draft-label').textContent, row.querySelector('.pp-step-val')?.textContent ?? null]),
       [['Eggs', '×2'], ['Oil', '14 g'], ['Milk', '?'], ['1 tsp vanilla', null]]);
-    equal(el.querySelector('.pp-draft-missing').textContent, '? 1');
+    equal(el.querySelector('.pp-draft-missing').textContent, '1 with no amount');
     equal(note(), 'PanPan read this for you. Check it before you save it.');
     assert(!find('Read it for me'));
     equal((await mine())[0].ingredients.length, 0, 'only the link is kept so far');

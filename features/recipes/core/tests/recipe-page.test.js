@@ -1,20 +1,14 @@
 /* Helper, not on class diagram · tests for the Recipe page on a page (they need one): its rows, servings and warning, cookware, the heart, the ticks, Add missing, the list bubble and what each button does */
 import { ShoppingListController } from '../../../shopping/index.js';
+import { RecipeController } from '../controllers/RecipeController.js';
 import { RecipeDetailView } from '../views/RecipeDetailView.js';
 import { onRecipeScreen, settle } from './recipe-screen-setup.js';
 import { assert, deepEqual, equal, throws } from '../../../../tools/assert.js';
 
 const PASTA = 'rec-chicken-tomato-pasta';
 const PANCAKES = 'rec-banana-pancakes';
-let scans = 0;
-/** Scan receipt is only counted: the app's router isn't running here */
-class TestShopping extends ShoppingListController {
-  async offerInventoryUpdate() {
-    scans += 1;
-  }
-}
 const on = (recipeId, test, prepare) => onRecipeScreen({
-  params: { recipeId }, prepare, makeView: (controller, repository) => new RecipeDetailView(controller, { shopping: new TestShopping({ repository }) }),
+  params: { recipeId }, prepare, makeView: (controller, repository) => new RecipeDetailView(controller, { shopping: new ShoppingListController({ repository }) }),
 }, test);
 const buttons = (el) => [...el.querySelectorAll('.pp-ing-actions button')].map((button) => button.textContent);
 const rowOf = (el, label) => [...el.querySelectorAll('.pp-ing-row')].find((row) => row.querySelector('.body').textContent === label);
@@ -23,8 +17,8 @@ export async function aRecipeYouCanMake() {
   await on(PASTA, async ({ el }) => {
     equal(el.querySelector('h1').textContent, 'Chicken tomato pasta');
     equal(el.querySelectorAll('.pp-hero-icons .pp-emoji').length, 4);
-    equal(el.querySelector('.pp-recipe-ready.is-all').textContent, 'Got everything');
-    deepEqual(buttons(el), ['Got it all']);
+    equal(el.querySelector('.pp-recipe-ready.is-all').textContent, 'You have everything');
+    deepEqual(buttons(el), ['Cook this']);
     equal(el.querySelectorAll('.pp-ing-row').length, 6);
     equal(el.querySelector('.pp-recipe-warn').childElementCount, 0);
     equal(el.querySelector('.pp-list-bubble'), null, 'no list yet');
@@ -47,11 +41,11 @@ export async function moreThanThereIsWarnsAndMakeItPutsItRight() {
     const chicken = rowOf(el, 'Chicken (breast)');
     assert(/×4 · 600 g · only 300 g/.test(chicken.textContent), chicken.textContent);
     assert(chicken.querySelector('.pp-ing-where.is-short') && chicken.querySelector('[role="checkbox"]'), 'short, but there is some to prepare');
-    deepEqual(buttons(el), ['Add missing', 'Cook anyway', 'Scan receipt']);
-    await press('Make it 2');
+    deepEqual(buttons(el), ['Add missing to list', 'Cook anyway']);
+    await press('Make it for 2');
     equal(view.selectedServings, 2);
     equal(el.querySelector('.pp-recipe-warn').childElementCount, 0);
-    deepEqual(buttons(el), ['Got it all']);
+    deepEqual(buttons(el), ['Cook this']);
   });
 }
 
@@ -67,7 +61,7 @@ export async function servingsStopAtOneAndTwelve() {
 
 export async function missingFoodAndCookwareShow() {
   await on(PANCAKES, async ({ el }) => {
-    equal(el.querySelector('.pp-recipe-ready').textContent, '3 of 4 ready');
+    equal(el.querySelector('.pp-recipe-ready').textContent, 'You have 3 of 4 ingredients');
     const honey = rowOf(el, 'Honey');
     assert(/none in the kitchen/.test(honey.textContent));
     deepEqual([honey.querySelector('.pp-ing-need').textContent, honey.querySelector('[role="checkbox"]')], ['Need', null]);
@@ -78,24 +72,34 @@ export async function missingFoodAndCookwareShow() {
 
 export async function addMissingPutsItOnTheList() {
   await on(PANCAKES, async ({ el, press, repository }) => {
-    await press('Add missing');
+    await press('Add missing to list');
     const list = await repository.loadShoppingList();
     deepEqual([list.status, list.entries.some((entry) => entry.itemId === 'item-honey')], ['active', true]);
     equal(rowOf(el, 'Honey').querySelector('.pp-ing-need').textContent, 'On list');
     const add = el.querySelector('.pp-ing-actions .pp-button');
-    deepEqual([add.textContent, add.disabled], ['On the list', true]);
+    deepEqual([add.textContent, add.disabled], ['On your shopping list', true]);
     equal(el.querySelector('.pp-list-bubble').getAttribute('aria-label'), 'Shopping list in progress, 2 left to buy');
   });
 }
 
-export async function scanReceiptPutsItOnTheListFirst() {
-  await on(PASTA, async ({ press, repository }) => {
-    scans = 0;
-    await press('Scan a receipt for the missing food');
-    equal(scans, 1);
-    const chicken = (await repository.loadShoppingList()).entries.find((entry) => entry.itemId === 'item-chicken-breast');
-    deepEqual([chicken.packCount, chicken.entrySource], [1, 'recipe']);
-  }, ({ binAll }) => binAll('fam-chicken'));
+export async function foodPanPanDoesNotKnowGoesOnTheListAsTyped() {
+  await on(PANCAKES, async ({ el, press, repository }) => {
+    assert(rowOf(el, '250 ml milk').querySelector('.pp-food-tile') && !/can’t check|none in/.test(rowOf(el, '250 ml milk').textContent), 'words that name a food are looked up');
+    assert(/PanPan can’t check this one/.test(rowOf(el, 'Unicorn dust').textContent));
+    equal(el.querySelector('.pp-recipe-ready').textContent, 'You have 2 of 4 ingredients');
+    await press('Add missing to list');
+    assert((await repository.loadShoppingList()).entries.some((entry) => entry.displayName === 'Unicorn dust' && !entry.itemId));
+    assert(/on your shopping list/.test(rowOf(el, 'Unicorn dust').textContent));
+    equal(el.querySelector('.pp-ing-actions .pp-button').disabled, true);
+  }, async ({ repository }) => {
+    const recipe = await new RecipeController({ repository }).selectRecipe(PANCAKES);
+    for (const [i, displayText] of [[0, 'unicorn dust'], [2, '250 ml milk']]) {
+      Object.assign(recipe.ingredients[i], { displayText, familyId: null, itemId: null });
+      recipe.ingredients[i].setQuantity(null, null);
+    }
+    recipe.setSaved(true);
+    await repository.saveRecipe(recipe);
+  });
 }
 
 export async function thePageFollowsTheKitchen() {
@@ -103,7 +107,7 @@ export async function thePageFollowsTheKitchen() {
     await binAll('fam-garlic');
     await settle();
     assert(rowOf(el, 'Garlic').querySelector('.pp-ing-need'));
-    deepEqual(buttons(el), ['Add missing', 'Cook anyway', 'Scan receipt']);
+    deepEqual(buttons(el), ['Add missing to list', 'Cook anyway']);
   });
 }
 

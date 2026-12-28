@@ -83,7 +83,7 @@ export async function aStepsFoodIsScaled() {
   while (!shown.showStepIngredients[0].some((ingredient) => ingredient.itemId === 'item-pasta-penne') && controller.nextStep());
   const [items] = shown.showStepIngredients;
   const pasta = items.find((ingredient) => ingredient.itemId === 'item-pasta-penne');
-  deepEqual(shown.showStep[1].amounts[pasta.ingredientId], { icon: 'pasta', text: '400 g' });
+  deepEqual(shown.showStep[1].amounts[pasta.ingredientId], { icon: 'pasta', name: 'Pasta (penne)', text: '400 g' });
   equal(session.servings, 4);
   kit.done();
 }

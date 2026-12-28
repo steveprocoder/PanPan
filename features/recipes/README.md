@@ -53,7 +53,7 @@ Open recipe screens load again on `inventory:changed` and `recipes:saved`. What 
 
 - **What an ingredient can use** is `poolFor` (inventory): its own item's batches that haven't expired, soonest first. With none of those, the rest of its family stands in.
 - **Enough** is 98% of what is needed, because weights per piece are rough.
-- **An ingredient with no known weight** is `UNVERIFIED`: it never counts as there, and never goes on the shopping list by itself.
+- **An ingredient with no known weight** is `UNVERIFIED` while there is some of it: the screens count it as there. With none in the kitchen it is `MISSING`. Words PanPan has no food for are always `UNVERIFIED` and never count as there.
 - **Order of calls:** `scoreAvailability`, `scoreExpiryPriority`, `maxServings` and `findSubstitutes` use the kitchen of the last `rank()` or `matchRecipe()`, and throw before the first one.
 - **Recipe ideas** shows the best three that fit the time chips, which count the whole time (preparing and cooking). When none of them has everything it calls `showClosestMatches`.
 
@@ -61,7 +61,7 @@ Open recipe screens load again on `inventory:changed` and `recipes:saved`. What 
 
 - **Picks** are inventory's `cookPicks`, shared by the kitchen, What Do I Cook? and Use soon. Clear filters keeps them.
 - **The Recipe page** works everything out again when the servings, the kitchen or the list change. Its words come from `core/services/recipe-scenes.js`.
-- **Add missing** calls `ShoppingListController.addMissingIngredients(match)`. Scan receipt does that first, then opens the scan, so the receipt holds the missing food.
+- **Add missing** calls `ShoppingListController.addMissingIngredients(match)`. What isn't a PanPan food goes on the list as typed.
 - **Cooking** opens `cookhow` with `{ recipe, servings }`.
 - **No source can be reached:** the saved recipes are ranked, under "Showing your saved recipes". Try it with `?recipes=offline`.
 
@@ -71,7 +71,7 @@ Open recipe screens load again on `inventory:changed` and `recipes:saved`. What 
 - **Mock ones** for the backend's test account and Mia are in `core/data/mock-recipes.js`; run `node tools/export-seeds.mjs` after changing them.
 - **Stored** through `LocalRepository.saveRecipe` like a saved recipe, with `saved` and `isMine` true. `isPublic` lets others see it, under the `displayName` in the person's profile (`sources/public/README.md`). They start private.
 - **Unfinished:** without an ingredient and a step (`isFinished`) it shows under Mine only. It is never suggested, and never public.
-- **Ingredients** come from the food catalogue, with an amount. Anything else is kept in the person's own words ("1 tsp vanilla"): it is never matched to the kitchen.
+- **Ingredients** come from the food catalogue, with an amount. Anything else is kept in the person's own words ("1 tsp vanilla"): it is matched to the kitchen only when it names a food exactly ("250 ml milk"), which `RecipeController` looks up each time the recipe opens.
 - **Public recipes are suggested too**, on Recipe ideas, like any other source's.
 - **A heart on someone else's** saves a copy. Later changes by its maker don't reach it, and it stays if they delete theirs.
 

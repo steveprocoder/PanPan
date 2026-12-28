@@ -35,13 +35,13 @@ None. A session and its timers last until the app is reloaded, because V4's Loca
 
 - **One session** at a time, in `core/services/cooking-session.js`. Every CookingController shares it, so it goes on while other screens are open. Starting the same recipe again goes on with it from step 1, timers included. Starting another recipe ends it.
 - **Timers** each belong to a step, and several can run at once. The time left is worked out from the moment the timer ends, so it stays right if the phone was asleep. On other steps a timer shows as a chip; tap it to go to its step.
-- **When a timer ends**, `NotificationService.sendTimerAlert` shows "Time’s up", whichever screen is open.
+- **When a timer ends**, `NotificationService.sendTimerAlert` shows "Time’s up" and it rings (`shared/phone/services/timer-sound.js`), whichever screen is open. The phone's screen stays on while one runs, as a sleeping phone can't ring.
 - **Done** stops the timers, then `InventoryController.consumeForRecipe(session)` takes the food out of the kitchen: the same batches the recipe page counted. Each batch can be undone in the kitchen's history. A second tap does nothing.
 - **Modes that can run** are the ones whose route the app has (`listModes()`). How to cook fades the others.
 
 ## Mocks
 
-ARTrackingService, ARQuantityService (`ar`) and HeadsetSyncService (`headset`) will be MOCK (Phase 7; "Cook with AR" in the prototype's `MOCKS`). Timer alerts go through NotificationService, whose engine is a MOCK (`shared/notifications/`): nothing rings when the app is closed.
+ARTrackingService, ARQuantityService (`ar`) and HeadsetSyncService (`headset`) will be MOCK (Phase 7; "Cook with AR" in the prototype's `MOCKS`). Timer alerts go through NotificationService, whose engine is a MOCK (`shared/notifications/`): nothing rings when the app is closed or behind another one.
 
 ## How to add a datapoint
 

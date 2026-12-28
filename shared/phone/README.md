@@ -8,6 +8,8 @@
 |---|---|
 | `services/install.js` | which phone this is, the browser's install offer, and remembering that the pop-up was closed (`localStorage`) |
 | `services/share.js` | what another app shared to PanPan, and the link of the iPhone shortcut |
+| `services/timer-sound.js` | `ready()` in the tap that starts a timer, `ring()` when it is up. The browser makes the sound; there is no file |
+| `services/keep-awake.js` | `keepAwake(on)`: the screen stays on while a cooking timer runs (needs https, or localhost) |
 | `views/install-prompt.js` | `mountInstallPrompt(phone)`: the pop-up at the bottom |
 | `views/turn-upright.js` | `mountTurnUpright(shell)`: "Turn your phone upright" |
 | `tests/phone.test.js` | tests |

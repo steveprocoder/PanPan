@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · seed rows for cookwareItems: the 12 Cookware icons, with the 8 the prototype starts owning */
+/* Helper, not on class diagram · seed rows for cookwareItems: the Cookware icons: the prototype's 12, with the 8 it starts owning, then the others recipes ask for */
 
 // cookwareName is the icon name (PanPan.Emoji). Owned at the start: oven, hob, microwave, kettle, toaster, frying pan, saucepan, baking tray.
 export default [
@@ -14,4 +14,24 @@ export default [
   { cookwareId: 'cw-frying-pan', cookwareName: 'frying pan', owned: true, custom: false },
   { cookwareId: 'cw-saucepan', cookwareName: 'saucepan', owned: true, custom: false },
   { cookwareId: 'cw-baking-tray', cookwareName: 'baking tray', owned: true, custom: false },
+  { cookwareId: 'cw-pressure-cooker', cookwareName: 'pressure cooker', owned: false, custom: false },
+  { cookwareId: 'cw-wok', cookwareName: 'wok', owned: false, custom: false },
+  { cookwareId: 'cw-griddle-pan', cookwareName: 'griddle pan', owned: false, custom: false },
+  { cookwareId: 'cw-stockpot', cookwareName: 'stockpot', owned: false, custom: false },
+  { cookwareId: 'cw-casserole-dish', cookwareName: 'casserole dish', owned: false, custom: false },
+  { cookwareId: 'cw-steamer', cookwareName: 'steamer', owned: false, custom: false },
+  { cookwareId: 'cw-roasting-tin', cookwareName: 'roasting tin', owned: false, custom: false },
+  { cookwareId: 'cw-oven-dish', cookwareName: 'oven dish', owned: false, custom: false },
+  { cookwareId: 'cw-cake-tin', cookwareName: 'cake tin', owned: false, custom: false },
+  { cookwareId: 'cw-loaf-tin', cookwareName: 'loaf tin', owned: false, custom: false },
+  { cookwareId: 'cw-muffin-tin', cookwareName: 'muffin tin', owned: false, custom: false },
+  { cookwareId: 'cw-pie-dish', cookwareName: 'pie dish', owned: false, custom: false },
+  { cookwareId: 'cw-food-processor', cookwareName: 'food processor', owned: false, custom: false },
+  { cookwareId: 'cw-hand-blender', cookwareName: 'hand blender', owned: false, custom: false },
+  { cookwareId: 'cw-electric-whisk', cookwareName: 'electric whisk', owned: false, custom: false },
+  { cookwareId: 'cw-stand-mixer', cookwareName: 'stand mixer', owned: false, custom: false },
+  { cookwareId: 'cw-waffle-maker', cookwareName: 'waffle maker', owned: false, custom: false },
+  { cookwareId: 'cw-bread-maker', cookwareName: 'bread maker', owned: false, custom: false },
+  { cookwareId: 'cw-ice-cream-maker', cookwareName: 'ice cream maker', owned: false, custom: false },
+  { cookwareId: 'cw-barbecue', cookwareName: 'barbecue', owned: false, custom: false },
 ];

@@ -28,7 +28,7 @@ const BUTTONS = [
   { label: 'What Do I Cook?', icon: 'cooking', screen: 'cook' },
   { label: 'Shopping Day', icon: 'cart', screen: 'shopping' },
   { label: 'My Macros', icon: 'macros', screen: 'macros' },
-  { label: 'My Inventory', icon: 'saucepan', screen: 'inventory' },
+  { label: 'My Cookware', icon: 'saucepan', screen: 'inventory' },
 ];
 
 /* Sizes from the phone's height, as the prototype's renderVals() works them out */

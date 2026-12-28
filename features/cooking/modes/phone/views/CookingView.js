@@ -73,9 +73,9 @@ export class CookingView extends View {
   /** +showStepIngredients(List<RecipeIngredient> items) void · the food this step uses, with how much for this many people */
   showStepIngredients(items) {
     if (!this.el) return;
-    this.#parts.food.replaceChildren(...items.map(({ ingredientId, displayText }) => {
-      const { icon, text } = this.#scene.amounts[ingredientId];
-      return h('span', { class: 'pp-chip pp-steps-chip', role: 'img', 'aria-label': `${displayText}, ${text}` }, PanPan.Emoji({ name: icon, size: 28, alt: '' }), text);
+    this.#parts.food.replaceChildren(...items.map(({ ingredientId }) => {
+      const { icon, name, text } = this.#scene.amounts[ingredientId];
+      return h('span', { class: 'pp-chip pp-steps-chip' }, PanPan.Emoji({ name: icon, size: 28, alt: '' }), h('span', {}, name), text ? h('span', { class: 'pp-ing-amount' }, text) : null);
     }));
   }
 
@@ -92,10 +92,10 @@ export class CookingView extends View {
     const focused = slot.contains(document.activeElement);
     const { actions } = this.#scene;
     slot.replaceChildren(PanPan.StepTimer({
-      state, time: mmss(remainingSeconds), pct: percentLeft(remainingSeconds, durationSeconds), mock: state === 'running' || state === 'paused',
+      state, time: mmss(remainingSeconds), pct: percentLeft(remainingSeconds, durationSeconds),
       label: `Timer for step ${this.#parts.number.textContent}`,
       onStart: () => this.controller?.startStepTimer(), onPause: actions.pauseTimer, onResume: actions.resumeTimer, onCancel: actions.cancelTimer,
-    }));
+    }), ...(state === 'running' ? [h('div', { class: 'caption pp-muted' }, 'Keep PanPan open to hear it ring')] : []));
     this.#shownTimer = { timerId, state };
     if (focused) slot.querySelector('button')?.focus();
   }
@@ -113,7 +113,7 @@ export class CookingView extends View {
     this.#parts.body.replaceChildren(h('div', { class: 'pp-steps-finished' },
       PanPan.Emoji({ name: 'done', size: 72, alt: '' }),
       h('h2', { class: 'section-heading' }, 'Enjoy!'),
-      h('div', { class: 'body pp-muted pp-steps-words' }, 'What you used has come out of your kitchen. Undo it from the history by the bin if you need to.'),
+      h('div', { class: 'body pp-muted pp-steps-words' }, 'What you used has come out of your kitchen. To undo that, open the history by the bin in My Kitchen.'),
       h('div', { class: 'pp-steps-home' }, home)));
     home.focus();
   }

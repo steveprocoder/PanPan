@@ -50,8 +50,8 @@ export async function ideasShowBadgesAndMissingCookware() {
     const [omelette, pancakes] = el.querySelectorAll('.pp-recipe-spot');
     assert(omelette.querySelector('.pp-recipe-badge').classList.contains('is-ready'));
     equal(omelette.querySelector('.pp-ideas-kit'), null);
-    equal(pancakes.querySelector('.pp-recipe-badge').textContent, '1');
-    equal(pancakes.querySelector('.pp-ideas-kit').getAttribute('aria-label'), 'You don’t have: blender');
+    equal(pancakes.querySelector('.pp-recipe-badge').textContent, '1 missing');
+    equal(pancakes.querySelector('.pp-ideas-kit').textContent, 'You don’t have: blender');
     equal(el.querySelector('.pp-ideas-note').textContent, '');
   }, () => { for (const id of ['fam-banana', 'fam-eggs']) cookPicks.toggle(id); });
 }
@@ -75,7 +75,7 @@ export async function nothingReadySaysTheseAreClosest() {
     const store = await repository.loadInventory();
     for (const familyId of new Set(store.getActiveBatches().map((batch) => store.catalogue.findItem(batch.itemId).familyId))) if (familyId !== 'fam-pasta') await binAll(familyId);
     await settle(150);
-    equal(el.querySelector('.pp-ideas-note').textContent, 'Nothing you have everything for. These are closest.');
+    equal(el.querySelector('.pp-ideas-note').textContent, 'You’re missing something for each of these. The closest is first.');
     equal(names(el).length, 3);
     equal(el.querySelectorAll('.is-ready').length, 0);
   });

@@ -33,7 +33,7 @@
 | Event | Payload | When |
 |---|---|---|
 | `notification:shown` | `{ kind, icon, title, text }`, plain strings | MockNotifier "showed" a notification. The banner draws it for 4 seconds, unless `kind` is `watch` |
-| `notification:shown` with `kind: 'app'` | the same | `core/app.js` says a change wasn't saved. The app's own message, so the banner has no Mock badge |
+| `notification:shown` with `kind: 'app'` | the same | `core/app.js` says a change wasn't saved. The app's own message, so the banner has no Mock badge. Nor has `timer`: that timer really rings, in the app |
 
 ## Mocks
 

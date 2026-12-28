@@ -94,6 +94,41 @@ def add_starter_records(database, account_id):
             )
 
 
+def add_new_cookware(database, account_id):
+    """Cookware PanPan has learned since this account was made, not ticked. One the person had typed in becomes PanPan's, and stays ticked."""
+    kitchen = database.execute(
+        "SELECT record_id, data FROM account_records WHERE account_id = ? AND collection = 'inventoryStores'", (account_id,)
+    ).fetchone()
+    if not kitchen:
+        return
+    store, known = json.loads(kitchen["data"]), read_seed("starter")["cookwareItems"]
+    listed = store.get("cookwareIds") or []
+    new = [record_id for record_id in known if record_id not in listed]
+    if not new:
+        return
+    rows = database.execute("SELECT data FROM account_records WHERE account_id = ? AND collection = 'cookwareItems'", (account_id,))
+    typed = {item["cookwareName"].lower(): item for item in (json.loads(row["data"]) for row in rows) if item.get("custom")}
+    with database:
+        for record_id in new:
+            mine = typed.get(known[record_id]["cookwareName"])
+            record = {**known[record_id], "owned": bool(mine and mine["owned"])}
+            database.execute(
+                "INSERT OR IGNORE INTO account_records (account_id, collection, record_id, data) VALUES (?, 'cookwareItems', ?, ?)",
+                (account_id, record_id, to_text(record)),
+            )
+            if mine:
+                listed = [other for other in listed if other != mine["cookwareId"]]
+                database.execute(
+                    "DELETE FROM account_records WHERE account_id = ? AND collection = 'cookwareItems' AND record_id = ?",
+                    (account_id, mine["cookwareId"]),
+                )
+        store["cookwareIds"] = [*known, *(record_id for record_id in listed if record_id not in known)]
+        database.execute(
+            "UPDATE account_records SET data = ? WHERE account_id = ? AND collection = 'inventoryStores' AND record_id = ?",
+            (to_text(store), account_id, kitchen["record_id"]),
+        )
+
+
 def read_seed(name):
     """{collection: {id: record}} from seed/<name>.json, which tools/export-seeds.mjs writes from the frontend's seed files."""
     return json.loads((SEED_FOLDER / f"{name}.json").read_text(encoding="utf-8"))

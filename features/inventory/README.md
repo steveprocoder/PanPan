@@ -4,7 +4,7 @@
 
 ## Screens
 
-My Kitchen, Fridge, Cupboard, Add or edit food (kind `food`) · My Inventory (kind `cookware`). See `SCREEN-MAP.md`.
+My Kitchen, Fridge, Cupboard, Add or edit food (kind `food`) · My Cookware (kind `cookware`). See `SCREEN-MAP.md`.
 
 ## Diagram classes
 

@@ -50,7 +50,7 @@ export function myMacrosHidesWhenTrackingIsOff() {
   onHome(({ view, labels }) => {
     equal(labels().length, 5);
     view.showNavigation({ macrosOn: false });
-    deepEqual(labels(), ['My Kitchen', 'What Do I Cook?', 'Shopping Day', 'My Inventory']);
+    deepEqual(labels(), ['My Kitchen', 'What Do I Cook?', 'Shopping Day', 'My Cookware']);
     view.showNavigation({ macrosOn: true });
     equal(labels().length, 5);
   });

@@ -167,8 +167,7 @@ export function RecipeEditor(first) {
     els, update,
     missing(n) {
       count.hidden = !n;
-      count.textContent = `? ${n}`;
-      count.setAttribute('aria-label', `${n} with no amount`);
+      count.textContent = `${n} with no amount`;
     },
     explain() {
       const kept = scene.stored ? 'The link is kept under Mine. ' : '';

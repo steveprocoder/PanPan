@@ -69,7 +69,7 @@ export class RecipeDetailView extends View {
     (recipe.isMine ? this.#heart : this.#edit).remove();
   }
 
-  /** +showAvailability(RecipeMatch match) void · "Got everything" or "5 of 6 ready", and a warning when the kitchen can't feed that many */
+  /** +showAvailability(RecipeMatch match) void · "You have everything" or "You have 5 of 6 ingredients", and a warning when the kitchen can't feed that many */
   showAvailability(match) {
     if (this.el) this.#summary.availability(match);
   }
@@ -104,7 +104,6 @@ export class RecipeDetailView extends View {
       onList: () => router.go('list'),
       onCook: () => router.go('cookhow', { recipe: this.#recipe, servings: this.selectedServings }),
       onAddMissing: () => this.#shopping.addMissingIngredients(this.#scene.match),
-      onScan: () => this.#scan(),
     });
     this.el.append(
       h('div', { class: 'pp-screen-head' }, PanPan.BackButton({ onClick: () => router.back() }), this.#title, this.#heart, this.#edit),
@@ -124,11 +123,5 @@ export class RecipeDetailView extends View {
     this.#heart.setAttribute('aria-pressed', String(saved));
     this.#heart.classList.toggle('is-new', saved && was === 'false'); // it beats when it is turned on, not when the page opens
     this.#heart.replaceChildren(h('span', {}, PanPan.Emoji({ name: saved ? 'heart' : 'heartline', size: 28, alt: '' })));
-  }
-
-  /** Scan receipt: the mock receipt prints the shopping list, so what is missing goes on it first */
-  async #scan() {
-    await this.#shopping.addMissingIngredients(this.#scene.match);
-    if (this.el) await this.#shopping.offerInventoryUpdate();
   }
 }

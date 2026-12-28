@@ -84,7 +84,7 @@ export async function loadsTheSeededKitchen() {
   equal(store.inventoryId, 'inv-1');
   equal(store.batches.length, 47, 'used-up batches too, so undo can restore them');
   equal(store.getActiveBatches().length, 45);
-  equal(store.cookware.length, 12);
+  equal(store.cookware.length, 32);
   equal(store.transactions.length, 0);
   equal(store.catalogue.findItem('item-milk').familyId, 'fam-milk', 'with the catalogue');
 }

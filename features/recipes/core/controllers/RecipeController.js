@@ -4,6 +4,7 @@ import { repository } from '../../../../core/data/LocalRepository.js';
 import { emit } from '../../../../core/event-bus.js';
 import { router } from '../../../../core/router.js';
 import { today } from '../../../../core/util/dates.js';
+import { FoodMatchingService } from '../../../../shared/catalogue/services/FoodMatchingService.js';
 import { UnitConversionService } from '../../../../shared/catalogue/services/UnitConversionService.js';
 import { cookPicks } from '../../../inventory/index.js';
 import { RecipeFilter } from '../models/RecipeFilter.js';
@@ -174,12 +175,13 @@ export class RecipeController extends Controller {
     const { matches, onlySaved } = await this.#rank(filter);
     if (load !== this.#load) return;
     const best = matches.slice(0, IDEAS);
+    const cards = cardsOf(best);
     const scene = {
-      screen: 'ideas', cards: cardsOf(best), onlySaved,
+      screen: 'ideas', cards, onlySaved,
       actions: { limitTime: (minutes) => this.#changeFilter(() => { filter.maxPreparationMinutes = minutes; }), clearFilters: () => this.#changeFilter(() => filter.clear()) },
     };
     this.view.showFilters?.(filter, scene);
-    if (best.length && !best.some((match) => match.isFullyAvailable())) this.view.showClosestMatches?.(best, scene);
+    if (best.length && !best.some((match) => cards[match.matchId].ready)) this.view.showClosestMatches?.(best, scene);
     else this.view.showMatches?.(best, scene);
   }
 
@@ -301,11 +303,20 @@ async function ask(source, question) {
 
 /** Give a recipe its foods and cookware from the kitchen, so it can be shown, scaled and cooked without loading them again */
 function fillIn(recipe, store) {
+  const matcher = new FoodMatchingService(store.catalogue);
   for (const ingredient of recipe.ingredients) {
+    if (!ingredient.familyId) recognise(ingredient, matcher);
     ingredient.item = store.catalogue.findItem(ingredient.itemId) ?? null;
     ingredient.family = store.catalogue.findFamily(ingredient.familyId) ?? null;
   }
   recipe.cookware = recipe.cookwareIds.map((id) => store.cookware.find((item) => item.cookwareId === id)).filter(Boolean);
+}
+
+/** Typed words that name a food exactly ('250 ml milk') are that food, so the kitchen can be checked for it. A guess is left as words */
+function recognise(ingredient, matcher) {
+  const line = { printedName: ingredient.displayText };
+  const item = matcher.matchLine(line);
+  if (line.confidence === 1) Object.assign(ingredient, { itemId: item.itemId, familyId: item.familyId });
 }
 
 const namesOf = (locations) => Object.fromEntries(locations.map((location) => [location.locationId, location.locationName]));

@@ -8,7 +8,7 @@ import re
 from flask import Blueprint, jsonify, request
 
 from .accounts import current_account
-from .database import add_starter_records, get_database, shared_list, to_text
+from .database import add_new_cookware, add_starter_records, get_database, shared_list, to_text
 from .mock_accounts import refresh_test_account
 
 records = Blueprint("records", __name__, url_prefix="/api")
@@ -40,6 +40,7 @@ def load_everything():
     if refusal:
         return refusal
     refresh_test_account(account_id)
+    add_new_cookware(get_database(), account_id)
     collections = {name: shared_list(name) for name in SHARED_COLLECTIONS}
     rows = get_database().execute(
         "SELECT collection, data FROM account_records WHERE account_id = ? ORDER BY seq", (account_id,)

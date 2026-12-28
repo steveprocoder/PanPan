@@ -47,7 +47,7 @@ export class ReelImportView extends View {
     this.#editor.update(scene);
   }
 
-  /** +showMissingQuantityPrompt(List<RecipeIngredient> items) void · "? 2": how many have no amount yet. They can stay that way */
+  /** +showMissingQuantityPrompt(List<RecipeIngredient> items) void · "2 with no amount": how many have no amount yet. They can stay that way */
   showMissingQuantityPrompt(items) {
     if (this.el) this.#editor.missing(items.length);
   }

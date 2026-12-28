@@ -9,6 +9,10 @@ COOKWARE = {  # the ids of cookwareItems in the frontend's seed files
     "cw-oven": "oven", "cw-hob": "hob", "cw-microwave": "microwave", "cw-air-fryer": "air fryer", "cw-toaster": "toaster", "cw-kettle": "kettle",
     "cw-blender": "blender", "cw-slow-cooker": "slow cooker", "cw-rice-cooker": "rice cooker", "cw-frying-pan": "frying pan", "cw-saucepan": "saucepan",
     "cw-baking-tray": "baking tray",
+    "cw-pressure-cooker": "pressure cooker", "cw-wok": "wok", "cw-griddle-pan": "griddle pan", "cw-stockpot": "stockpot", "cw-casserole-dish": "casserole dish",
+    "cw-steamer": "steamer", "cw-roasting-tin": "roasting tin", "cw-oven-dish": "oven dish", "cw-cake-tin": "cake tin", "cw-loaf-tin": "loaf tin",
+    "cw-muffin-tin": "muffin tin", "cw-pie-dish": "pie dish", "cw-food-processor": "food processor", "cw-hand-blender": "hand blender", "cw-electric-whisk": "electric whisk",
+    "cw-stand-mixer": "stand mixer", "cw-waffle-maker": "waffle maker", "cw-bread-maker": "bread maker", "cw-ice-cream-maker": "ice cream maker", "cw-barbecue": "barbecue",
 }
 MAX_TITLE, MAX_FOOD, MAX_WRITTEN, MAX_STEP = 40, 45, 20, 500  # as on Check recipe
 MAX_FOODS, MAX_STEPS, MAX_SERVINGS, MAX_MINUTES = 40, 30, 12, 600
@@ -43,7 +47,7 @@ Go through the words from start to end. Every food that goes in the dish becomes
 - title: the dish's name, at most 40 characters.
 - serves: how many people. When only a number of pieces is given ("makes 12"), null.
 - prepMinutes, cookMinutes: null when it isn't said. When there is only one time, put it in cookMinutes.
-- cookware: only what the method needs.
+- cookware: only what the method needs. When the words give a choice ("a food processor or blender"), only the first.
 - foods: one line for every amount a food is given, in the recipe's order. The same food in two parts of the dish is two lines, each with its own amount: 1 tsp of paprika on the chicken and 2 tsp of paprika in the flour are "1 tsp" and "2 tsp". Don't add them up and don't leave one out.
   - Only one line when the same amount is said again: in the caption and in the video, or in a list of ingredients and in its method. When there is a list of ingredients, its lines are the foods.
   - name: only the food's name, as on a shopping list: "carrots", "double cream", "banana shallots", "vegetable stock". No amount, no size, no brand, nothing in brackets, and never how it is cut or cooked. A whole bird is "whole chicken", not "chicken".

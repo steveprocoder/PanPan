@@ -118,7 +118,7 @@ export async function typingKeepsItsPlaceWhileTheScreenIsDrawnAgain() {
     deepEqual([...el.querySelectorAll('textarea')].map((box) => [box.value, box.getAttribute('aria-label')]), [['First', 'Step 1']]);
     type('Add an ingredient', 'milk');
     await press('Add Milk');
-    equal(el.querySelector('.pp-draft-missing').textContent, '? 1');
+    equal(el.querySelector('.pp-draft-missing').textContent, '1 with no amount');
     find('More Milk').focus();
     await press('More Milk');
     equal(document.activeElement, find('More Milk'));

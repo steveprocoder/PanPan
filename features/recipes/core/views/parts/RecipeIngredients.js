@@ -4,11 +4,11 @@ import { PanPan } from '../../../../../design-system/components/index.js';
 import { FoodCard, FoodTile, placeCard } from '../../../../inventory/index.js';
 
 /**
- * RecipeIngredients({ frame, onList, onCook, onAddMissing, onScan }) → { el, rows(items, scene), actions(scene), hideCard() }
+ * RecipeIngredients({ frame, onList, onCook, onAddMissing }) → { el, rows(items, scene), actions(scene), hideCard() }
  *   frame   the screen element the food card is placed in
  * The ticks are screen state only: they go when the page closes (the prototype's prep).
  */
-export function RecipeIngredients({ frame, onList, onCook, onAddMissing, onScan }) {
+export function RecipeIngredients({ frame, onList, onCook, onAddMissing }) {
   const prepared = new Set();
   let scene = null;
   let card = null;
@@ -17,7 +17,8 @@ export function RecipeIngredients({ frame, onList, onCook, onAddMissing, onScan 
   const head = h('div', { class: 'pp-ing-head' }, h('h2', { class: 'section-heading' }, 'Ingredients'));
   const list = h('ul', { class: 'pp-ing-list' });
   const foot = h('div', { class: 'pp-ing-actions' });
-  const el = h('section', { class: 'pp-card pp-ing-card' }, h('div', { class: 'pp-shine-line' }), head, list, foot);
+  const el = h('section', { class: 'pp-card pp-ing-card' }, h('div', { class: 'pp-shine-line' }), head,
+    h('div', { class: 'caption pp-muted' }, 'Tick each one when it’s ready to cook with'), list, foot);
 
   function hideCard() {
     card?.remove();
@@ -85,27 +86,22 @@ export function RecipeIngredients({ frame, onList, onCook, onAddMissing, onScan 
 
   const button = (icon, size, label, onClick, className) => PanPan.PrimaryButton({ onClick, className, children: [PanPan.Emoji({ name: icon, size, alt: '' }), h('span', {}, label)] });
 
-  /** With everything: cook. Otherwise add what is missing, cook anyway, or scan the receipt. The buttons stay the same ones while the answer does */
+  /** With everything: cook. Otherwise add what is missing to the shopping list, or cook anyway. The buttons stay the same ones while the answer does */
   function actions(next) {
     scene = next;
-    const all = scene.match.isFullyAvailable();
+    const all = scene.ready === scene.total;
     if (buttons?.all !== all) {
       if (all) {
         buttons = { all };
-        foot.replaceChildren(button('cooking', 26, 'Got it all', onCook));
+        foot.replaceChildren(button('cooking', 26, 'Cook this', onCook));
       } else {
-        buttons = { all, add: button('cart', 24, 'Add missing', onAddMissing, 'pp-ing-half') };
-        foot.replaceChildren(
-          h('div', { class: 'pp-receipt-actions' },
-            h('div', { class: 'pp-receipt-action' }, buttons.add),
-            h('div', { class: 'pp-receipt-action' }, button('cooking', 24, 'Cook anyway', onCook, 'pp-ing-half'))),
-          h('button', { type: 'button', class: 'pp-pill-button', 'aria-label': 'Scan a receipt for the missing food', onClick: onScan },
-            PanPan.Emoji({ name: 'receipt', size: 22, alt: '' }), h('span', {}, 'Scan receipt')));
+        buttons = { all, add: button('cart', 26, '', onAddMissing) };
+        foot.replaceChildren(buttons.add, button('cooking', 26, 'Cook anyway', onCook));
       }
     }
     if (all) return;
-    buttons.add.disabled = scene.allListed || !scene.match.getShortfalls().length;
-    buttons.add.querySelector('span').textContent = scene.allListed ? 'On the list' : 'Add missing';
+    buttons.add.disabled = scene.allListed;
+    buttons.add.querySelector('span').textContent = scene.allListed ? 'On your shopping list' : 'Add missing to list';
   }
 
   return { el, rows, actions, hideCard };
