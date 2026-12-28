@@ -34,6 +34,7 @@ async function onScreen(params, test) {
   }
 }
 const row = (el, reason) => [...el.querySelectorAll(`[data-row="${reason}"] .pp-tile`)];
+const cardButton = (el) => el.querySelector('.pp-food-card .pp-pill-button');
 const type = (input, text) => {
   input.value = text;
   input.dispatchEvent(new Event('input'));
@@ -52,16 +53,21 @@ export async function shoppingDayShowsTheThreeRowsWithTheRunOutFoodPicked() {
   });
 }
 
-export async function tappingATilePicksAndUnpicksItAndKeepsTheFocus() {
+export async function theCardsButtonPutsFoodOnTheListAndTakesItOff() {
   await onScreen({ screen: 'day' }, async ({ el, controller }) => {
     const rice = () => row(el, 'running-low').find((tile) => tile.getAttribute('aria-label').startsWith('Rice'));
     rice().focus();
     rice().click();
+    equal(rice().getAttribute('aria-pressed'), 'false', 'looking is not picking');
+    equal(cardButton(el).textContent, 'Add to my list');
+    cardButton(el).click();
     await settle();
     equal(rice().getAttribute('aria-pressed'), 'true');
     equal(document.activeElement, rice(), 'the focus stays on the food');
     equal((await controller.loadList()).entries.length, 3);
     rice().click();
+    equal(cardButton(el).textContent, 'Take off my list');
+    cardButton(el).click();
     await settle();
     equal(rice().getAttribute('aria-pressed'), 'false');
     equal((await controller.loadList()).entries.length, 2);
@@ -100,6 +106,8 @@ export async function nothingPickedMeansNoListToMake() {
     equal(make().disabled, false);
     for (const label of ['Honey', 'Lemon']) {
       row(el, 'ran-out').find((tile) => tile.getAttribute('aria-label').startsWith(label)).click();
+      assert(el.querySelector('.pp-food-card').textContent.includes('Run out'), 'food that has run out has a card too');
+      cardButton(el).click();
       await settle();
     }
     equal(make().disabled, true);
@@ -118,25 +126,6 @@ export async function shoppingDayIsFadedWithOpenMyListWhileAListIsActive() {
     assert(picks.classList.contains('is-locked') && picks.hasAttribute('inert'));
     assert(buttonSaying(el, 'Open my list').querySelector('.pp-dot'), 'the dot');
     equal(buttonSaying(el, 'Open my list').disabled, false);
-  });
-}
-
-export async function holdingFoodShowsItsCard() {
-  await onScreen({ screen: 'day' }, async ({ el }) => {
-    const [tile] = row(el, 'going-off');
-    tile.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
-    await settle(320);
-    assert(el.querySelector('.pp-food-card'), 'the card after a hold');
-    tile.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', bubbles: true }));
-    equal(el.querySelector('.pp-food-card'), null);
-    tile.click();
-    await settle();
-    equal(tile.getAttribute('aria-pressed'), 'false', 'letting go is not a tap');
-    const [honey] = row(el, 'ran-out');
-    honey.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
-    await settle(320);
-    equal(el.querySelector('.pp-food-card'), null, 'food that has run out has no card');
-    honey.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', bubbles: true }));
   });
 }
 

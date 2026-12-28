@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · the food card: what a food is, how much there is, when to use it by, where it is kept and its macros; shown beside the food (exported from features/inventory/index.js for other features) */
+/* Helper, not on class diagram · the food card: what a food is, how much there is, when to use it by, where it is kept and its macros; shown beside the food, with its buttons (food-cards.js opens and closes it) */
 import { h } from '../../../../../../core/dom.js';
 import { PanPan } from '../../../../../../design-system/components/index.js';
 
@@ -11,28 +11,27 @@ const EDGE = 6;
  *   data         from kinds/food/services/food-card-data.js (InventoryController puts one on every tile)
  *   where        the place it is kept, as text
  *   showMacros   false hides the macros (macro tracking is off)
- *   actions      [{ icon, text, label, onClick }] buttons under the details, the first one full width; none, and the card only tells
- *   onClose()    a card with buttons was closed: its ✕, a tap outside it, or Escape
+ *   actions      [{ icon, text, label, onClick }] buttons under the details, the first one full width
+ *   onClose()    the card was closed: its ✕, a tap outside it, or Escape
  */
 export function FoodCard({ data, where, showMacros = true, actions = [], onClose }) {
-  const rows = [['Use by', data.expiry], ['Kept in', where]];
+  const rows = [['Use by', data.expiry], ['Kept in', where]].filter(([, value]) => value); // food that has run out has neither
   if (showMacros && data.portion) rows.push(['Portion', data.portion], ...data.macros.map((macro) => [macro.label, macro.value]));
   rows.push(...data.extras.map((extra) => [extra.label, extra.value]));
   const urgency = data.days === null ? '' : data.days <= 2 ? 'is-urgent' : data.days <= 5 ? 'is-soon' : '';
-  const acts = actions.length > 0;
   return h('div', {
-    class: ['pp-food-card', acts && 'has-actions'], role: acts ? 'dialog' : 'tooltip', 'data-pp-popup': 'true', 'aria-label': data.title,
-    ...(acts && { tabindex: -1, onKeydown: (e) => { if (e.key === 'Escape') onClose(); } }),
+    class: 'pp-food-card has-actions', role: 'dialog', 'data-pp-popup': 'true', 'aria-label': data.title,
+    tabindex: -1, onKeydown: (e) => { if (e.key === 'Escape') onClose(); },
   },
     h('div', { class: 'pp-food-card-head' },
       PanPan.Emoji({ name: data.icon, size: 26, alt: '' }),
       h('div', { class: 'pp-food-card-names' },
         h('div', { class: 'pp-food-card-title pp-fit' }, data.title),
         h('div', { class: 'pp-food-card-type' }, `${data.type} · ${data.qty}`)),
-      acts ? h('button', { type: 'button', class: 'pp-icon-button', 'data-pp-dismiss': 'true', 'aria-label': 'Close', onClick: onClose }, '✕') : null),
-    h('div', { class: 'pp-food-card-rows' }, rows.map(([label, value]) => [h('span', { class: 'pp-muted' }, label), h('span', {}, value)])),
-    h('div', { class: ['pp-food-card-bar', urgency], 'aria-hidden': true }, h('span', { style: { width: data.barPct + '%' } })),
-    acts ? h('div', { class: 'pp-food-card-actions' }, actions.map(({ icon, text, label, onClick }) =>
+      h('button', { type: 'button', class: 'pp-icon-button', 'data-pp-dismiss': 'true', 'aria-label': 'Close', onClick: onClose }, '✕')),
+    rows.length ? h('div', { class: 'pp-food-card-rows' }, rows.map(([label, value]) => [h('span', { class: 'pp-muted' }, label), h('span', {}, value)])) : null,
+    data.expiry ? h('div', { class: ['pp-food-card-bar', urgency], 'aria-hidden': true }, h('span', { style: { width: data.barPct + '%' } })) : null,
+    actions.length ? h('div', { class: 'pp-food-card-actions' }, actions.map(({ icon, text, label, onClick }) =>
       h('button', { type: 'button', class: 'pp-pill-button', 'aria-label': label, onClick }, PanPan.Emoji({ name: icon, size: 24, alt: '' }), h('span', {}, text)))) : null);
 }
 

@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · the My Kitchen screen: the wall unit with the cupboard door, the open shelves, the counter with the fruit bowl, the fridge, and the plate, bin and history button */
+/* Helper, not on class diagram · the My Kitchen screen: the wall unit with the cupboard door, the open shelves, the counter with the fruit bowl, the fridge, the plate and bin, and the history button in the header */
 import { h } from '../../../../../../core/dom.js';
 import { CUPBOARD_SHELVES, FRUIT_BOWL, OPEN_SHELVES, PREVIEW, phoneSize, sceneGeometry } from './kitchen-layout.js';
 import { doorSwing } from './motion.js';
@@ -91,15 +91,15 @@ export function KitchenScene({ onBack, onOpen, onHistory }) {
       h('div', { class: 'pp-kitchen-fridge-inside' },
         divs('pp-kitchen-fridge-shade', 'pp-kitchen-fridge-shelf is-1', 'pp-kitchen-fridge-shelf is-2', 'pp-kitchen-fridge-shelf is-3', 'pp-kitchen-fridge-crisper'))),
     fridgeDoor, fridgeTarget, bowl,
-    targets.plate, targets.bin, hint,
-    h('button', { type: 'button', class: 'pp-icon-button pp-kitchen-history', 'aria-label': 'History of food you binned or ate', onClick: onHistory },
-      h('span', { 'aria-hidden': true }, '↺'), count));
+    targets.plate, targets.bin, hint);
 
   const el = h('div', { class: 'pp-kitchen', 'data-screen-label': 'My Kitchen' },
     divs('pp-kitchen-wall'), floor, skirting, unit, shelves, counter,
     h('div', { class: 'pp-screen-head pp-kitchen-head' },
       PanPan.BackButton({ onClick: onBack }),
-      h('div', { class: 'pp-screen-title' }, PanPan.TitlePill({ children: 'My Kitchen' }))),
+      h('div', { class: 'pp-screen-title' }, PanPan.TitlePill({ children: 'My Kitchen' })),
+      h('button', { type: 'button', class: 'pp-icon-button pp-kitchen-history', 'aria-label': 'History of food you binned or ate', onClick: onHistory },
+        h('span', { 'aria-hidden': true }, '↺'), count)),
     pickBar);
 
   function shut() {

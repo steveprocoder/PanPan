@@ -7,7 +7,7 @@ import { PanPan } from '../../../../../design-system/components/index.js';
 import { ChangeToast, TOAST_MS } from './parts/ChangeToast.js';
 import { cookPicks } from './parts/cook-picks.js';
 import { CupboardScene } from './parts/CupboardScene.js';
-import { FoodCard, placeCard } from './parts/FoodCard.js';
+import { cookAction, foodCards } from './parts/food-cards.js';
 import { FoodTile, setPicked } from './parts/FoodTile.js';
 import { FridgeScene } from './parts/FridgeScene.js';
 import { HistoryPanel } from './parts/HistoryPanel.js';
@@ -45,10 +45,7 @@ export class KitchenView extends View {
   #toast = null;
   #drag = null;
   #parts = null;
-  #card = null;
-  /** The food whose card this very press closed, so the tap that follows doesn't open it again */
-  #justClosed = null;
-  #closedByPress = null;
+  #cards = null;
   #stops = [];
   #onResize = () => {
     this.#parts?.resize();
@@ -61,6 +58,7 @@ export class KitchenView extends View {
       on('inventory:changed', () => this.controller?.loadInventory()),
       on('inventory:picks-changed', () => this.#showPicks()),
     ];
+    this.#cards = foodCards(this.el);
     this.#drag = foodDrag({
       frame: this.el,
       targets: () => this.#parts.targets,
@@ -132,25 +130,16 @@ export class KitchenView extends View {
     const tile = this.#scene?.tiles.find((t) => t.familyId === family?.familyId && t.locationId === this.selectedLocationId);
     const spot = tile && [...this.el.querySelectorAll('[data-tile]')].find((s) => s.dataset.tile === tile.id);
     if (!spot || !this.#scene.showCards) return;
-    this.#card = FoodCard({ data: tile.card, where: placeText(tile.locationId, this.#scene.places), showMacros: this.#scene.showMacros, actions: this.#actionsOf(tile), onClose: () => {
-      this.#justClosed = tile.id;
-      setTimeout(() => { this.#justClosed = null; });
-      this.#hideCard();
-    } });
-    this.#card.dataset.for = tile.id;
-    this.el.append(this.#card);
-    placeCard(this.#card, spot.firstChild, this.el);
-    this.#card.focus({ preventScroll: true });
+    this.#cards.show(tile, spot.firstChild, { where: placeText(tile.locationId, this.#scene.places), showMacros: this.#scene.showMacros, actions: this.#actionsOf(tile) });
   }
 
   /** The card's buttons. Eat and Bin take from the most urgent batch, as dragging does, so Bin says when there are more */
   #actionsOf(tile) {
     const [batchId] = tile.batchIds;
     const { label, count } = tile;
-    const picked = cookPicks.has(tile.familyId);
-    const act = (icon, text, name, then) => ({ icon, text, label: name, onClick: () => { this.#hideCard(); then(); } });
+    const act = (icon, text, name, onClick) => ({ icon, text, label: name, onClick });
     return [
-      act('cooking', picked ? "Don't cook with this" : 'Cook with this', `${picked ? "Don't cook" : 'Cook'} with ${label}`, () => cookPicks.toggle(tile.familyId)),
+      cookAction(tile),
       act('plate', `Eat ${tile.card.eat}`, `Eat ${tile.card.eat} of ${label}`, () => this.controller?.eatPortion(batchId)),
       act('bin', count > 1 ? `Bin 1 of ${count}` : 'Bin', count > 1 ? `Bin 1 of ${count} ${label}` : `Bin ${label}`, () => this.controller?.removeBatch(batchId)),
       act('list', 'Edit', `Edit ${label}`, () => router.go('foodedit', { mode: 'edit', batchId })),
@@ -238,12 +227,12 @@ export class KitchenView extends View {
   #tap(tile) {
     if (editMode.on) router.go('foodedit', { mode: 'edit', batchId: tile.batchIds[0] });
     else if (!this.#scene.showCards) cookPicks.toggle(tile.familyId);
-    else if (this.#card?.dataset.for === tile.id) this.#hideCard();
-    else if (this.#closedByPress !== tile.id) {
-      this.selectedLocationId = tile.locationId;
-      this.showFoodCard(this.#scene.families.find((family) => family.familyId === tile.familyId));
+    else {
+      this.#cards.tap(tile, () => {
+        this.selectedLocationId = tile.locationId;
+        this.showFoodCard(this.#scene.families.find((family) => family.familyId === tile.familyId));
+      });
     }
-    this.#closedByPress = null;
   }
 
   /** Put the food being moved in this place, if there is room. Tapping the place it is already in stops the move */
@@ -274,12 +263,8 @@ export class KitchenView extends View {
       tile,
       wide,
       picked: this.#ticked(tile.id, tile.familyId),
-      onPick: () => this.#tap(tile),
-      onPress: (e, pressed, element) => {
-        this.#closedByPress = this.#justClosed;
-        this.#justClosed = null;
-        this.#drag.press(e, pressed, element);
-      },
+      onTap: () => this.#tap(tile),
+      onPress: (e, pressed, element) => this.#drag.press(e, pressed, element),
     }));
   }
 
@@ -291,11 +276,7 @@ export class KitchenView extends View {
   }
 
   #hideCard({ keepPlace = false } = {}) {
-    const hadFocus = this.#card?.contains(document.activeElement);
-    const id = this.#card?.dataset.for;
-    this.#card?.remove();
-    this.#card = null;
-    if (hadFocus) [...this.el.querySelectorAll('[data-tile]')].find((spot) => spot.dataset.tile === id)?.querySelector('button').focus({ preventScroll: true });
+    this.#cards.hide();
     if (!keepPlace) this.selectedLocationId = null;
   }
 }

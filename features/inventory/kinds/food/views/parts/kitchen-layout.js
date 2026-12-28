@@ -25,7 +25,8 @@ export function placeText(locationId, places) {
 
 /**
  * The kitchen scene's position, in px, from the phone's size (the prototype's kg, kz and cz).
- * The scene is drawn for 375 x 667; a taller phone spreads it out and a wider one centres it.
+ * The scene is drawn for 375 x 667; a taller phone spreads it out, a wider one centres it, and on a shorter one
+ * the wall unit moves up a little, so the open shelves stay clear of the fruit bowl.
  *   top, bottom   the wall unit's top, and the counter and fridge's bottom
  *   floor         the floor's height
  *   shelf         the open shelves' top: centred between the wall unit and the food in the fruit bowl
@@ -34,7 +35,7 @@ export function placeText(locationId, places) {
 export function sceneGeometry(width, height) {
   const extra = Math.max(0, height - 667);
   const left = Math.round((width - 375) / 2);
-  const top = 78 + Math.round(extra * 0.1);
+  const top = 78 + Math.round(extra * 0.1 + Math.min(0, height - 667) * 0.2);
   const bottom = Math.round(extra * 0.55);
   const unitBottom = top + 215;
   const bowlTop = height - bottom - 292;

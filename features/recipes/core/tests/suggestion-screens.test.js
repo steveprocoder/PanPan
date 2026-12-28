@@ -13,10 +13,14 @@ export async function pickingFoodTicksItAndTurnsTheButtonOn() {
     const cook = [...el.querySelectorAll('.pp-button')].find((button) => button.textContent === 'What do I cook?');
     equal(cook.disabled, true);
     const banana = () => el.querySelector('[data-family="fam-banana"] button');
-    banana().click();
+    const pick = () => {
+      banana().click();
+      el.querySelector('.pp-food-card .pp-pill-button').click();
+    };
+    pick();
     deepEqual([cook.disabled, banana().getAttribute('aria-pressed'), cookPicks.list()], [false, 'true', ['fam-banana']]);
     assert(el.querySelector('[data-family="fam-banana"] .pp-pick-tick'));
-    banana().click();
+    pick();
     deepEqual([cook.disabled, cookPicks.list()], [true, []]);
     cookPicks.toggle('fam-eggs'); // picked somewhere else
     equal(cook.disabled, false);
@@ -36,7 +40,7 @@ export async function tilesShowTheirDaysAndTheScreenSaysWhatToDo() {
 
 export async function foodThatRunsOutLeavesTheScreenAndThePicks() {
   await on('pick', async ({ el, binAll }) => {
-    el.querySelector('[data-family="fam-banana"] button').click();
+    cookPicks.toggle('fam-banana');
     await binAll('fam-banana');
     await settle();
     equal(foods(el).includes('fam-banana'), false);

@@ -955,7 +955,7 @@
 .pp-food-card-bar > span { display: block; height: 100%; background: var(--leaf); }
 .pp-food-card-bar.is-soon > span { background: var(--amber); }
 .pp-food-card-bar.is-urgent > span { background: var(--tomato); }
-/* The card a tap opens in the kitchen has buttons: the first one full width, the rest side by side with the icon over the words.
+/* The card a tap opens has buttons: the first one full width, the rest side by side with the icon over the words.
    It is wide and low, so it fits over or under the food on a small phone */
 .pp-food-card.has-actions { width: 300px; pointer-events: auto; outline: none; }
 .pp-food-card.has-actions .pp-food-card-rows { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); }

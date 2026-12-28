@@ -6,8 +6,8 @@ import { StorageLocation } from './core/models/StorageLocation.js';
 
 export { kinds };
 
-/** The food card and placeCard, for any screen that shows food (Shopping Day, What Do I Cook?, ...) */
-export { FoodCard, placeCard } from './kinds/food/views/parts/FoodCard.js';
+/** The food card a tap opens, for any screen that shows food (Shopping Day, What Do I Cook?, ...), and its button that picks the food to cook */
+export { cookAction, foodCards } from './kinds/food/views/parts/food-cards.js';
 
 /** The foods picked to cook, shared for the session; every change emits 'inventory:picks-changed'. What Do I Cook? and the ranking read it */
 export { cookPicks } from './kinds/food/views/parts/cook-picks.js';
@@ -23,7 +23,7 @@ export { FoodBatch } from './kinds/food/models/FoodBatch.js';
 export { foodName, shortDay, fmtAmt } from './kinds/food/services/food-text.js';
 
 /**
- * For Shopping Day and Use soon, which show food the way the kitchen does: the tile with its tick, and the card on a hold, what its card says,
+ * For Shopping Day and Use soon, which show food the way the kitchen does: the tile with its tick, what its card says,
  * the place and amount texts, and how many days before its date food counts as going off
  */
 export { FoodTile, setPicked } from './kinds/food/views/parts/FoodTile.js';

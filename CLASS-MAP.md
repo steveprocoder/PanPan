@@ -239,7 +239,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `core/data/seed-helpers.js` | `inDays(n)`, `newId(prefix)` | working |
 | `core/data/tests/HardcodedDataSource.test.js` | Tests for HardcodedDataSource | working |
 | `core/data/tests/LocalRepository.test.js` | Tests for LocalRepository: the profile, the kitchen, places, receipts, the shopping list, saved recipes, and the one-line datapoint test | working |
-| `features/inventory/index.js` | Inventory public API: `routes`, `collections`, `kinds`, `FoodCard`, `placeCard`, `cookPicks`, and for the receipt scanner `InventoryController`, `ExpiryEstimationService`, `FoodBatch`, `foodName`, `shortDay`, `fmtAmt`; for the shopping, expiry and settings screens `FoodTile`, `setPicked`, `foodCardData`, `placeText`, `amtText`, `halves`, `useByText`, `OFF_DAYS`; for recipes `poolFor` | working |
+| `features/inventory/index.js` | Inventory public API: `routes`, `collections`, `kinds`, `foodCards`, `cookAction`, `cookPicks`, and for the receipt scanner `InventoryController`, `ExpiryEstimationService`, `FoodBatch`, `foodName`, `shortDay`, `fmtAmt`; for the shopping, expiry and settings screens `FoodTile`, `setPicked`, `foodCardData`, `placeText`, `amtText`, `halves`, `useByText`, `OFF_DAYS`; for recipes `poolFor` | working |
 | `features/inventory/core/kind-contract.js` | The kind contract and `check(kind)` | working |
 | `features/inventory/core/kinds.js` | Kinds registry: food, cookware | working |
 | `features/inventory/core/tests/kind-contract.test.js` | Tests for the kind contract | working |
@@ -266,8 +266,9 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/inventory/kinds/food/views/parts/KitchenScene.js` | Draws My Kitchen | working |
 | `features/inventory/kinds/food/views/parts/FridgeScene.js` | Draws the Fridge | working |
 | `features/inventory/kinds/food/views/parts/CupboardScene.js` | Draws the Cupboard, with Edit mode's extra shelves and name fields | working |
-| `features/inventory/kinds/food/views/parts/FoodTile.js` | A food in its place: a tap opens its card in the kitchen and picks it elsewhere, where hover, focus or a hold shows the card | working |
-| `features/inventory/kinds/food/views/parts/FoodCard.js` | The food card, in the kitchen with its buttons (cook, eat, bin, edit), and `placeCard` to put it beside a food | working |
+| `features/inventory/kinds/food/views/parts/FoodTile.js` | A food in its place, with its count, going-off mark and tick; a tap opens its card | working |
+| `features/inventory/kinds/food/views/parts/FoodCard.js` | The food card with its buttons, and `placeCard` to put it beside a food | working |
+| `features/inventory/kinds/food/views/parts/food-cards.js` | `foodCards`: a tap opens a food's card and closes it again, on every screen that shows food; `cookAction`, its Cook with this button | working |
 | `features/inventory/kinds/food/views/parts/food-drag.js` | Dragging food to the bin and plate | working |
 | `features/inventory/kinds/food/views/parts/edit-mode.js` | Edit mode: is it on, and which food is being moved; shared, never saved | working |
 | `features/inventory/kinds/food/views/parts/ChangeToast.js` | The message after a change, with Undo | working |

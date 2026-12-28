@@ -34,5 +34,6 @@ The design rules are imported here so they load in every session: @design-system
 - [ ] `tools/design-check.html` shows 0 problems
 - [ ] `tools/test-runner.html` shows every test passing
 - [ ] `index.html` opens in Live Server with no console errors
+- [ ] On every screen you changed, nothing static overlaps and everything works with a plain tap (`design-system/CLAUDE.md` rules 13 and 14)
 - [ ] `CLASS-MAP.md`, `SCREEN-MAP.md` and the feature `README.md` are up to date
 - [ ] Your report lists what you built, what is still a stub or mock, every assumption you made, and anything that looked inconsistent

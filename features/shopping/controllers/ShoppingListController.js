@@ -222,10 +222,11 @@ export class ShoppingListController extends Controller {
   #tile({ suggestionId, familyId, reason, accepted }, store, places) {
     const family = store.catalogue.findFamily(familyId);
     const batches = store.getBatchesByFamily(familyId);
-    const card = batches.length ? foodCardData({ family, batches, catalogue: store.catalogue, nutrition: this.#nutrition }) : null;
+    const card = batches.length ? foodCardData({ family, batches, catalogue: store.catalogue, nutrition: this.#nutrition })
+      : { icon: family.iconName, title: family.familyName, type: family.foodType, qty: 'Run out', extras: [] };
     return {
       id: suggestionId, familyId, icon: family.iconName, label: family.familyName + (accepted ? ', on the list' : ''),
-      goingOff: reason === 'going-off', card, where: card ? placeText(card.locationId, places) : '',
+      goingOff: reason === 'going-off', card, where: batches.length ? placeText(card.locationId, places) : '',
     };
   }
 

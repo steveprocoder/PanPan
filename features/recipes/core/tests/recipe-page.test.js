@@ -138,12 +138,14 @@ export async function theHeartGoesOnAndOff() {
   await on(PASTA, async ({ el }) => equal(el.querySelector('.pp-recipe-heart').classList.contains('is-new'), false, 'no beat when a saved recipe opens'));
 }
 
-export async function holdingATileShowsItsFoodCard() {
+export async function aTapOnATileOpensItsFoodCard() {
   await on(PANCAKES, async ({ el }) => {
-    const enter = (label) => rowOf(el, label).querySelector('.pp-food-tile').dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
-    enter('Milk');
+    const tap = (label) => rowOf(el, label).querySelector('.pp-food-tile').click();
+    tap('Milk');
     assert(el.querySelector('.pp-food-card'));
-    enter('Honey');
+    tap('Milk');
+    equal(el.querySelector('.pp-food-card'), null, 'tapped again');
+    tap('Honey');
     equal(el.querySelector('.pp-food-card'), null, 'nothing to say about food you don’t have');
   });
 }

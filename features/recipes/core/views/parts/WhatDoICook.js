@@ -1,7 +1,7 @@
 /* Helper, not on class diagram · the What Do I Cook? screen: a tile for each food you can still use with its days left, the button to the ideas and "Browse recipes". With nothing to cook with, the way to My Kitchen */
 import { h } from '../../../../../core/dom.js';
 import { PanPan } from '../../../../../design-system/components/index.js';
-import { FoodCard, FoodTile, cookPicks, placeCard, setPicked } from '../../../../inventory/index.js';
+import { FoodTile, cookAction, cookPicks, foodCards, setPicked } from '../../../../inventory/index.js';
 
 /**
  * WhatDoICook({ onBack, onCook, onBrowse, onKitchen }) → { el, update(scene), showPicks() }
@@ -11,11 +11,10 @@ import { FoodCard, FoodTile, cookPicks, placeCard, setPicked } from '../../../..
  */
 export function WhatDoICook({ onBack, onCook, onBrowse, onKitchen }) {
   let scene = null;
-  let card = null;
   const tiles = h('div', { class: 'pp-cook-grid' });
   const guide = [
-    h('div', { class: 'caption' }, 'Tap the ingredients you want to cook with, then “What do I cook?”'),
-    h('div', { class: 'caption pp-muted' }, 'Days left: red is 0 to 2, amber is 3 to 5')];
+    h('div', { class: 'caption' }, 'Select the foods you want recipes for'),
+    h('div', { class: 'caption pp-muted' }, 'Red foods expire within 2 days, amber foods in 3 to 5 days')];
   const empty = h('div', { class: 'pp-recipe-empty' }, PanPan.Emoji({ name: 'kitchen', size: 44, alt: '' }),
     h('span', { class: 'body pp-muted pp-saved-hint' }, 'You have no ingredients to cook with. Add food in My Kitchen to get started.'),
     h('button', { type: 'button', class: 'pp-pill-button', onClick: onKitchen }, 'Open My Kitchen'));
@@ -32,17 +31,12 @@ export function WhatDoICook({ onBack, onCook, onBrowse, onKitchen }) {
         h('div', { class: 'pp-cook-tiles pp-scroll-tiles' }, empty, tiles)),
       h('div', { class: 'pp-cook-actions' }, cook), browse));
 
-  function hideCard() {
-    card?.remove();
-    card = null;
-  }
+  const cards = foodCards(el);
 
-  function showCard(tile, button) {
-    hideCard();
-    if (!scene.showCards) return;
-    card = FoodCard({ data: tile.card, where: tile.where, showMacros: scene.showMacros });
-    el.append(card);
-    placeCard(card, button, el);
+  /** A tap opens the food's card, which has the button that picks it. With food cards off, it picks it */
+  function tap(tile, button) {
+    if (!scene.showCards) cookPicks.toggle(tile.familyId);
+    else cards.tap(tile, () => cards.show(tile, button, { where: tile.where, showMacros: scene.showMacros, actions: [cookAction(tile)] }));
   }
 
   function showPicks() {
@@ -52,13 +46,13 @@ export function WhatDoICook({ onBack, onCook, onBrowse, onKitchen }) {
 
   function update(next) {
     scene = next;
-    hideCard();
+    cards.hide();
     for (const familyId of cookPicks.list()) if (!scene.tiles.some((tile) => tile.familyId === familyId)) cookPicks.remove(familyId);
     const focused = tiles.contains(document.activeElement) ? document.activeElement.closest('[data-tile]')?.dataset.tile : null;
     tiles.replaceChildren(...scene.tiles.map((tile) => h('div', { class: 'pp-cook-food' },
       FoodTile({
         tile, picked: cookPicks.has(tile.familyId), wide: true, className: tile.urgency === 'is-soon' ? 'pp-cook-soon' : '',
-        onPick: () => cookPicks.toggle(tile.familyId), onShowCard: showCard, onHideCard: hideCard,
+        onTap: tap,
       }),
       h('span', { class: ['caption pp-cook-days', tile.urgency], 'aria-hidden': true }, tile.daysText))));
     empty.hidden = scene.tiles.length > 0;

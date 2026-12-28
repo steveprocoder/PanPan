@@ -26,6 +26,9 @@ The rules for CSS are at the top of `panpan.css` (M1 to M10, N1 to N8, the check
 11. **Porting a screen.** The prototype styles its screens inline. Those styles become classes, always using tokens: a style one screen uses goes in `screens.css`, a style two screens use goes in `panpan.css`. Only numbers worked out while the app runs (a height from the phone size, a position) stay as `style` layout numbers.
 12. **Icon drawings.** `icons/icons.js` is the one place SVG markup is built as strings, to make `data:` URLs for `PanPan.Emoji`, as the prototype does. Nowhere else builds markup in strings.
 
+13. **Nothing static overlaps.** Buttons, bars, tiles, text and inputs that are part of a screen never cover each other, at any phone size or in any state (a bar that appears, a long name, many foods). Only pop-ups, messages that go away, badges and ticks on their own tile may cover something. Prefer the normal flow (flex, grid) to `position: absolute`; where a scene needs absolute positions, leave room for everything that can appear, and check 360 x 640, 375 x 667, 390 x 844 and 430 x 740 with it all showing.
+14. **A tap does it.** Never make a hold, hover, double tap, swipe or drag the only way to see or do something: a plain tap must do it too. A tap on a food opens its food card (`foodCards` from `features/inventory/index.js`), and the card's buttons say in words what can be done with it. Everything that looks like a button does something when tapped.
+
 ## Brand rules
 
 From the PanPan design system's guidelines. They still apply on top of the CSS.

@@ -211,7 +211,7 @@ export async function shoppingDayGetsTilesChipsAndTheSearch() {
   const { scene } = shown;
   deepEqual([scene.locked, scene.count, scene.chips.length], [false, 2, 0]);
   const honey = scene.tiles['sug-ran-out-fam-honey'];
-  deepEqual([honey.label, honey.icon, honey.card, honey.goingOff], ['Honey, on the list', 'honey', null, false]);
+  deepEqual([honey.label, honey.icon, honey.card.qty, honey.goingOff], ['Honey, on the list', 'honey', 'Run out', false]);
   const going = shown.suggestions.find((s) => s.reason === 'going-off');
   assert(scene.tiles[going.suggestionId].goingOff && scene.tiles[going.suggestionId].card, 'food in the kitchen has its glow and its card');
   equal(scene.search('mil')[0].label, 'Milk');

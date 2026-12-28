@@ -1,17 +1,16 @@
 /* Helper, not on class diagram · the second card on the Recipe page: a row for each ingredient (how much, where it is, a box to tick when it is prepared), the list bubble, and what to do next */
 import { h } from '../../../../../core/dom.js';
 import { PanPan } from '../../../../../design-system/components/index.js';
-import { FoodCard, FoodTile, placeCard } from '../../../../inventory/index.js';
+import { FoodTile, foodCards } from '../../../../inventory/index.js';
 
 /**
- * RecipeIngredients({ frame, onList, onCook, onAddMissing }) → { el, rows(items, scene), actions(scene), hideCard() }
+ * RecipeIngredients({ frame, onList, onCook, onAddMissing }) → { el, rows(items, scene), actions(scene) }
  *   frame   the screen element the food card is placed in
  * The ticks are screen state only: they go when the page closes (the prototype's prep).
  */
 export function RecipeIngredients({ frame, onList, onCook, onAddMissing }) {
   const prepared = new Set();
   let scene = null;
-  let card = null;
   let bubble = null;
   let buttons = null;
   const head = h('div', { class: 'pp-ing-head' }, h('h2', { class: 'section-heading' }, 'Ingredients'));
@@ -20,22 +19,16 @@ export function RecipeIngredients({ frame, onList, onCook, onAddMissing }) {
   const el = h('section', { class: 'pp-card pp-ing-card' }, h('div', { class: 'pp-shine-line' }), head,
     h('div', { class: 'caption pp-muted' }, 'Tick each one when it’s ready to cook with'), list, foot);
 
-  function hideCard() {
-    card?.remove();
-    card = null;
-  }
+  const cards = foodCards(frame);
 
-  function showCard(tile, button) {
-    hideCard();
-    if (!tile.card || !scene.showCards) return;
-    card = FoodCard({ data: tile.card, where: tile.where, showMacros: scene.showMacros });
-    frame.append(card);
-    placeCard(card, button, frame);
+  /** Food you don't have has no card */
+  function tap(tile, button) {
+    if (tile.card && scene.showCards) cards.tap(tile, () => cards.show(tile, button, { where: tile.where, showMacros: scene.showMacros }));
   }
 
   function row({ ingredientId }) {
     const { label, amount, where, tone, soon, missing, onList: listed, tile } = scene.rows[ingredientId];
-    const spot = FoodTile({ tile, wide: true, className: 'pp-exp-tile', iconSize: 26, onPick: () => {}, onShowCard: showCard, onHideCard: hideCard });
+    const spot = FoodTile({ tile, wide: true, className: 'pp-exp-tile', iconSize: 26, onTap: tap });
     spot.querySelector('button').removeAttribute('aria-pressed'); // this tile only shows its card; it isn't picked
     return h('li', { class: 'pp-ing-row', 'data-ingredient': ingredientId }, spot,
       h('div', { class: 'pp-ing-text' },
@@ -61,7 +54,7 @@ export function RecipeIngredients({ frame, onList, onCook, onAddMissing }) {
 
   function rows(items, next) {
     scene = next;
-    hideCard();
+    cards.hide();
     const focused = list.contains(document.activeElement) ? document.activeElement : null;
     const at = focused && { id: focused.closest('[data-ingredient]').dataset.ingredient, tick: focused.getAttribute('role') === 'checkbox' };
     list.replaceChildren(...items.map(row));
@@ -104,5 +97,5 @@ export function RecipeIngredients({ frame, onList, onCook, onAddMissing }) {
     buttons.add.querySelector('span').textContent = scene.allListed ? 'On your shopping list' : 'Add missing to list';
   }
 
-  return { el, rows, actions, hideCard };
+  return { el, rows, actions };
 }

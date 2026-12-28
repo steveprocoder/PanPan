@@ -2,7 +2,7 @@
 import { h } from '../../../../core/dom.js';
 import { router } from '../../../../core/router.js';
 import { PanPan } from '../../../../design-system/components/index.js';
-import { FoodCard, FoodTile, placeCard } from '../../../inventory/index.js';
+import { FoodTile, foodCards } from '../../../inventory/index.js';
 
 /** The three rows, in order. Run out is the panel's own heading */
 const ROWS = [
@@ -13,12 +13,11 @@ const ROWS = [
 
 /**
  * ShoppingDay({ onRespond }) → { el, update(suggestions, scene) }
- *   onRespond(suggestionId, accepted)   a tile was picked or unpicked
+ *   onRespond(suggestionId, accepted)   a food was put on the list or taken off it, from its card
  * scene is in ShoppingListController. update() draws the food again; what is typed and the focus stay as they were.
  */
 export function ShoppingDay({ onRespond }) {
   let scene = null;
-  let card = null;
 
   const tiles = new Map(ROWS.map(({ reason }) => [reason, h('div', { class: 'pp-shop-tiles', 'data-row': reason })]));
   const input = PanPan.TextInput({
@@ -52,27 +51,29 @@ export function ShoppingDay({ onRespond }) {
         make,
         h('div', { class: 'pp-receipt-actions' }, half('camera', 'Scan receipt', 'scan-receipt'), half('receipt', 'Old receipts', 'receipts')))));
 
-  /** The food card beside a tile. Food that has run out has none */
-  function showCard(tile, button) {
-    hideCard();
-    if (!tile.card || !scene.showCards) return;
-    card = FoodCard({ data: tile.card, where: tile.where, showMacros: scene.showMacros });
-    el.append(card);
-    placeCard(card, button, el);
-  }
-  function hideCard() {
-    card?.remove();
-    card = null;
+  const cards = foodCards(el);
+
+  /** A tap opens the food's card, which has the button that puts it on the list. With food cards off, it puts it on */
+  function tap({ suggestionId, accepted }, tile, button) {
+    const respond = () => onRespond(suggestionId, !accepted);
+    if (!scene.showCards) {
+      respond();
+      return;
+    }
+    const text = accepted ? 'Take off my list' : 'Add to my list';
+    cards.tap(tile, () => cards.show(tile, button, {
+      where: tile.where, showMacros: scene.showMacros, actions: [{ icon: 'list', text, label: `${text}: ${tile.card.title}`, onClick: respond }],
+    }));
   }
 
   function drawTiles(suggestions) {
     const focused = el.contains(document.activeElement) ? document.activeElement.closest('[data-tile]')?.dataset.tile : null;
-    hideCard();
+    cards.hide();
     for (const { reason, empty } of ROWS) {
       const row = suggestions.filter((suggestion) => suggestion.reason === reason);
-      tiles.get(reason).replaceChildren(...row.map(({ suggestionId, accepted }) => FoodTile({
-        tile: scene.tiles[suggestionId], picked: accepted, wide: true,
-        onPick: () => onRespond(suggestionId, !accepted), onShowCard: showCard, onHideCard: hideCard,
+      tiles.get(reason).replaceChildren(...row.map((suggestion) => FoodTile({
+        tile: scene.tiles[suggestion.suggestionId], picked: suggestion.accepted, wide: true,
+        onTap: (tile, button) => tap(suggestion, tile, button),
       })));
       if (!row.length && empty) tiles.get(reason).append(h('span', { class: 'caption pp-muted' }, empty));
     }

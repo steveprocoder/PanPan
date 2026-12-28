@@ -76,7 +76,7 @@ export class SettingsView extends View {
         this.#accountCard,
         this.#card(
           this.#switch('reducedMotion', 'Animations', 'Screen and button movement', prefer('reducedMotion', (on) => !on)),
-          this.#switch('foodCardsEnabled', 'Food cards', "Show a food's details when you hover or tap it", prefer('foodCardsEnabled')),
+          this.#switch('foodCardsEnabled', 'Food cards', "Show a food's details when you tap it", prefer('foodCardsEnabled')),
           this.#switch('undoPromptEnabled', 'Undo pop-up', 'Show Undo after you bin or eat food', prefer('undoPromptEnabled'))),
         this.#card(this.#switch('macroTrackingEnabled', 'Macro tracking', 'My Macros on Home, and macros on every food', prefer('macroTrackingEnabled'))),
         this.#card(

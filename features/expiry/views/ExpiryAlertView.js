@@ -3,7 +3,7 @@ import { View } from '../../../core/base/View.js';
 import { h } from '../../../core/dom.js';
 import { router } from '../../../core/router.js';
 import { PanPan } from '../../../design-system/components/index.js';
-import { FoodCard, FoodTile, placeCard } from '../../inventory/index.js';
+import { FoodTile, foodCards } from '../../inventory/index.js';
 import { MESSAGE_MS, MessageToast } from './parts/MessageToast.js';
 
 /**
@@ -11,14 +11,14 @@ import { MESSAGE_MS, MessageToast } from './parts/MessageToast.js';
  *   ───> ExpiryController (association) applies item action
  *
  * Use soon: a row for each food within the alert period, soonest first, with four buttons: keep it, it is used up, bin it, cook with it.
- * Holding a tile shows the food card, as in the kitchen. The controller calls showAffectedItems, then showItemActions for each food
+ * Tapping a tile opens the food card, which has the same four actions in words. The controller calls showAffectedItems, then showItemActions for each food
  * and showFindRecipeAction. The second argument of showAffectedItems, `scene`, is not on V4 (see ExpiryController).
  */
 export class ExpiryAlertView extends View {
   #scene = null;
   #heading = null;
   #rows = null;
-  #card = null;
+  #cards = null;
   #toast = null;
   #focused = null;
   /** The last message shown, so drawing the food again doesn't bring one back that has gone */
@@ -35,6 +35,7 @@ export class ExpiryAlertView extends View {
           h('div', { class: 'pp-shine-line' }),
           h('div', { class: 'pp-exp-head' }, PanPan.Emoji({ name: 'timer', size: 28, alt: '' }), this.#heading),
           this.#rows)));
+    this.#cards = foodCards(this.el);
     return this.el;
   }
 
@@ -48,7 +49,7 @@ export class ExpiryAlertView extends View {
     if (!this.el) return; // closed while the kitchen was loading
     this.#scene = scene;
     this.#focused = this.#focus();
-    this.#hideCard();
+    this.#cards.hide();
     this.#heading.textContent = scene.heading;
     this.#rows.replaceChildren(...(batches.length ? batches.map((batch) => this.#row(batch.batchId)) : [
       h('div', { class: 'pp-exp-empty' }, PanPan.Emoji({ name: 'done', size: 32, alt: '' }), h('span', { class: 'body pp-muted' }, 'Nothing going off soon')),
@@ -81,7 +82,7 @@ export class ExpiryAlertView extends View {
     const { label, when, urgency, where, tile } = this.#scene.rows[batchId];
     const spot = FoodTile({
       tile, wide: true, className: 'pp-exp-tile', iconSize: 26,
-      onPick: () => {}, onShowCard: (shown, button) => this.#showCard(shown, button), onHideCard: () => this.#hideCard(),
+      onTap: (tapped, button) => { if (this.#scene.showCards) this.#cards.tap(tapped, () => this.#showCard(batchId, button)); },
     });
     spot.querySelector('button').removeAttribute('aria-pressed'); // this tile only shows its card; it isn't picked
     return h('div', { class: 'pp-exp-row', 'data-batch': batchId },
@@ -111,17 +112,19 @@ export class ExpiryAlertView extends View {
     actions.querySelector(`[data-action="${this.#focused.action}"]`)?.focus();
   }
 
-  #showCard(tile, button) {
-    this.#hideCard();
-    if (!this.el || !this.#scene.showCards) return;
-    this.#card = FoodCard({ data: tile.card, where: tile.where, showMacros: this.#scene.showMacros });
-    this.el.append(this.#card);
-    placeCard(this.#card, button, this.el);
-  }
-
-  #hideCard() {
-    this.#card?.remove();
-    this.#card = null;
+  /** The row's four buttons again, in words */
+  #showCard(batchId, button) {
+    const { label, tile } = this.#scene.rows[batchId];
+    const act = (icon, text, name, onClick) => ({ icon, text, label: name, onClick });
+    this.#cards.show(tile, button, {
+      where: tile.where, showMacros: this.#scene.showMacros,
+      actions: [
+        act('cooking', 'Cook with this', `Cook with ${label}`, () => this.controller?.findRecipe([batchId])),
+        act('done', 'Keep it', `Keep ${label}`, () => this.controller?.keepItem(batchId)),
+        act('plate', 'Used up', `Used up ${label}`, () => this.controller?.markUsed(batchId)),
+        act('bin', 'Bin', `Bin ${label}`, () => this.controller?.discardAndReplenish(batchId)),
+      ],
+    });
   }
 
   /** A new message replaces the last one and goes after MESSAGE_MS */

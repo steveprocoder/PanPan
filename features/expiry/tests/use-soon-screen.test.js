@@ -100,15 +100,20 @@ export async function cookPicksTheFood() {
   });
 }
 
-export async function holdingATileShowsItsCard() {
-  await onUseSoon(FOODS, async ({ el }) => {
+export async function aTapOpensTheCardWithTheActionsInWords() {
+  await onUseSoon(FOODS, async ({ el, labels }) => {
     const tile = el.querySelector('.pp-exp-tile');
     equal(tile.getAttribute('aria-pressed'), null);
-    tile.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
-    await settle(320);
+    tile.click();
     assert(el.querySelector('.pp-food-card').textContent.includes('Fridge, shelf 1'));
-    tile.dispatchEvent(new PointerEvent('pointerup', { pointerType: 'touch', bubbles: true }));
-    equal(el.querySelector('.pp-food-card'), null);
+    const actions = () => [...el.querySelectorAll('.pp-food-card .pp-pill-button')];
+    deepEqual(actions().map((button) => button.textContent), ['Cook with this', 'Keep it', 'Used up', 'Bin']);
+    tile.click();
+    equal(el.querySelector('.pp-food-card'), null, 'tapped again');
+    tile.click();
+    actions()[1].click();
+    await settle();
+    deepEqual(labels(), ['Bread', 'Butter'], 'kept, so it leaves the list');
   });
 }
 
