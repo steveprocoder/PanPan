@@ -14,8 +14,8 @@ import { assert, deepEqual, equal } from '../../../../../tools/assert.js';
 
 const ShoppingListEntry = collections.shoppingListEntries.model;
 const learned = new Map();
-/** Too short to read back once the mock has taken their vowels out: PEAS prints as PS, TEA as T (a limit of the mock's rule) */
-const TOO_SHORT = ['item-peas', 'item-ice-cream', 'item-oats', 'item-oil', 'item-tea'];
+/** Too short to read back once the mock has taken their vowels out: PEAS prints as PS, TEA as T, and SALSA as SLS, as near to salt (a limit of the mock's rule) */
+const TOO_SHORT = ['item-peas', 'item-ice-cream', 'item-oats', 'item-oil', 'item-tea', 'item-salsa'];
 
 async function setup() {
   const source = new HardcodedDataSource({ collections });
