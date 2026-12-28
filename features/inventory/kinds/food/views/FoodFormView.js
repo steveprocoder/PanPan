@@ -152,9 +152,10 @@ export class FoodFormView extends View {
   }
 
   /** Back to the cupboard, in Edit mode, with this food picked to move. Nothing else typed here is saved (as the prototype) */
-  #move() {
+  async #move() {
     editMode.startMoving(this.#form.state().tileId);
-    router.back();
+    await router.back();
+    if (router.current === 'kitchen') router.go('cupboard'); // food opened from My Kitchen: only the cupboard can place it
   }
 
   async #saveFood() {

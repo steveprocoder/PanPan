@@ -1,7 +1,7 @@
 /* Helper, not on class diagram · works out what the food card says about some batches of one family, as plain text and numbers (the prototype's info in renderVals) */
 import { NutritionService } from '../../../../macros/index.js';
 import { OFF_DAYS } from './food-tiles.js';
-import { MEAL_PREP, amtText, useByText } from './food-text.js';
+import { MEAL_PREP, amtText, halves, useByText } from './food-text.js';
 
 /** The use-by bar is full at this many days left, and never shorter than 8% until the food expires */
 const BAR_DAYS = 14;
@@ -13,8 +13,9 @@ const BAR_MIN = 8;
  *   batches     its batches, soonest to expire first (the first one leads the card)
  *   catalogue   the FoodCatalogue
  *   nutrition   the NutritionService (macros feature); left out, one of its own, so a feature with no line to macros on the diagram can show cards
- * Returns { icon, title, type, qty, expiry, days, barPct, locationId, portion, macros, extras }:
- *   portion and macros are null when the food's nutrition is not known; extras are the FoodBatch fields marked card: true.
+ * Returns { icon, title, type, qty, expiry, days, barPct, locationId, portion, macros, extras, eat }:
+ *   portion and macros are null when the food's nutrition is not known; extras are the FoodBatch fields marked card: true;
+ *   eat is how much of the first batch the card's Eat button takes.
  */
 export function foodCardData({ family, batches, catalogue, nutrition = new NutritionService() }) {
   const lead = batches[0];
@@ -22,6 +23,7 @@ export function foodCardData({ family, batches, catalogue, nutrition = new Nutri
   const prep = family.foodType === MEAL_PREP;
   const several = family.getItems().length > 1;
   const days = lead.daysUntilExpiry();
+  const eat = Math.min(portionOf(item), lead.amount);
   return {
     icon: family.iconName,
     title: family.familyName,
@@ -35,6 +37,7 @@ export function foodCardData({ family, batches, catalogue, nutrition = new Nutri
     locationId: lead.locationId,
     ...portionMacros(item, prep, nutrition),
     extras: cardFields(lead),
+    eat: item.measure === 'unit' && !prep ? halves(eat) : amtText(item.measure, eat, prep),
   };
 }
 

@@ -955,6 +955,13 @@
 .pp-food-card-bar > span { display: block; height: 100%; background: var(--leaf); }
 .pp-food-card-bar.is-soon > span { background: var(--amber); }
 .pp-food-card-bar.is-urgent > span { background: var(--tomato); }
+/* The card a tap opens in the kitchen has buttons: the first one full width, the rest side by side with the icon over the words.
+   It is wide and low, so it fits over or under the food on a small phone */
+.pp-food-card.has-actions { width: 300px; pointer-events: auto; outline: none; }
+.pp-food-card.has-actions .pp-food-card-rows { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); }
+.pp-food-card-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8) var(--space-6); margin: var(--space-10) 0 var(--space-4); }
+.pp-food-card-actions > .pp-pill-button { flex-direction: column; gap: 0; min-width: 0; padding: var(--space-4) var(--space-2); border-radius: var(--radius-14); font: var(--text-card-small); text-align: center; }
+.pp-food-card-actions > .pp-pill-button:first-child { grid-column: 1 / -1; flex-direction: row; gap: var(--space-6); background: var(--caramel); font: var(--text-card-title); }
 
 /* 7.21 Dragging food (My Kitchen, Fridge, Cupboard): the box around a Plate or Bin swells as food comes near and squashes when it lands, the bin's lid tips open,
    the food left behind fades, and its ghost follows the finger. food-drag.js sets the classes and the ghost's position */

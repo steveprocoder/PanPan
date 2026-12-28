@@ -15,7 +15,7 @@ const AFTER_HOLD_MS = 500;
  *   className   another class for the tile, and iconSize its icon's size in px (Use soon's small tiles)
  *   onPick(tile)                       a tap; letting go of a hold or a drag isn't one
  *   onPress(event, tile, element)      a press that may become a drag (food-drag.js, which sends 'pp-drag-end')
- *   onShowCard(tile, element), onHideCard(tile)
+ *   onShowCard(tile, element), onHideCard(tile)   for hover, focus and a hold; left out in the kitchen, where a tap opens the card
  * setPicked(spot, picked) changes the tick of a tile already in the page.
  */
 export function FoodTile({ tile, picked = false, wide = false, className = '', iconSize, onPick, onPress, onShowCard, onHideCard }) {
@@ -26,7 +26,7 @@ export function FoodTile({ tile, picked = false, wide = false, className = '', i
     clearTimeout(hold.timer);
     if (hold.shown) {
       heldAt = Date.now();
-      onHideCard(tile);
+      onHideCard?.(tile);
     }
     hold = null;
   };
@@ -42,15 +42,15 @@ export function FoodTile({ tile, picked = false, wide = false, className = '', i
       if (Date.now() - heldAt < AFTER_HOLD_MS) return; // letting go of a hold or a drag isn't a tap
       onPick(tile);
     },
-    onPointerenter: (e) => { if (e.pointerType === 'mouse') onShowCard(tile, button); },
-    onPointerleave: (e) => { if (e.pointerType === 'mouse') onHideCard(tile); },
-    onFocus: () => { if (button.matches(':focus-visible')) onShowCard(tile, button); },
-    onBlur: () => onHideCard(tile),
+    onPointerenter: (e) => { if (e.pointerType === 'mouse') onShowCard?.(tile, button); },
+    onPointerleave: (e) => { if (e.pointerType === 'mouse') onHideCard?.(tile); },
+    onFocus: () => { if (button.matches(':focus-visible')) onShowCard?.(tile, button); },
+    onBlur: () => onHideCard?.(tile),
     onContextmenu: (e) => e.preventDefault(),
     'onPp-drag-end': () => { heldAt = Date.now(); },
     onPointerdown: (e) => {
       onPress?.(e, tile, button);
-      if (e.pointerType === 'mouse') return;
+      if (e.pointerType === 'mouse' || !onShowCard) return;
       endHold();
       const mine = { x: e.clientX, y: e.clientY, shown: false, timer: 0 };
       mine.timer = setTimeout(() => {

@@ -266,8 +266,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/inventory/kinds/food/views/parts/KitchenScene.js` | Draws My Kitchen | working |
 | `features/inventory/kinds/food/views/parts/FridgeScene.js` | Draws the Fridge | working |
 | `features/inventory/kinds/food/views/parts/CupboardScene.js` | Draws the Cupboard, with Edit mode's extra shelves and name fields | working |
-| `features/inventory/kinds/food/views/parts/FoodTile.js` | A food in its place: tap to pick, hover, focus or hold for the card | working |
-| `features/inventory/kinds/food/views/parts/FoodCard.js` | The food card, and `placeCard` to put it beside a food | working |
+| `features/inventory/kinds/food/views/parts/FoodTile.js` | A food in its place: a tap opens its card in the kitchen and picks it elsewhere, where hover, focus or a hold shows the card | working |
+| `features/inventory/kinds/food/views/parts/FoodCard.js` | The food card, in the kitchen with its buttons (cook, eat, bin, edit), and `placeCard` to put it beside a food | working |
 | `features/inventory/kinds/food/views/parts/food-drag.js` | Dragging food to the bin and plate | working |
 | `features/inventory/kinds/food/views/parts/edit-mode.js` | Edit mode: is it on, and which food is being moved; shared, never saved | working |
 | `features/inventory/kinds/food/views/parts/ChangeToast.js` | The message after a change, with Undo | working |

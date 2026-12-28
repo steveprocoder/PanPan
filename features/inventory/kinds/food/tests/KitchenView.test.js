@@ -6,8 +6,8 @@ import { h } from '../../../../../core/dom.js';
 import { on } from '../../../../../core/event-bus.js';
 import { assert, deepEqual, equal } from '../../../../../tools/assert.js';
 
-const card = { icon: 'milk', title: 'Milk', type: 'Dairy', qty: '1 l', expiry: 'Tomorrow', days: 1, barPct: 8, locationId: 'loc-door', portion: '100 ml, 50 kcal', macros: [{ label: 'Protein', value: '3.5 g' }], extras: [] };
-const tile = (familyId, locationId, more = {}) => ({ id: `${familyId}@${locationId}`, familyId, locationId, icon: 'milk', label: 'Milk', count: 1, goingOff: false, card, ...more });
+const card = { icon: 'milk', title: 'Milk', type: 'Dairy', qty: '1 l', expiry: 'Tomorrow', days: 1, barPct: 8, locationId: 'loc-door', portion: '100 ml, 50 kcal', macros: [{ label: 'Protein', value: '3.5 g' }], extras: [], eat: '100 ml' };
+const tile = (familyId, locationId, more = {}) => ({ id: `${familyId}@${locationId}`, familyId, locationId, icon: 'milk', label: 'Milk', count: 1, batchIds: [`${familyId}-1`], goingOff: false, card, ...more });
 const scene = (place, more = {}) => ({
   place,
   places: { 'loc-door': 'Fridge door', 'loc-shelf1': 'Dry food' },
@@ -17,14 +17,14 @@ const scene = (place, more = {}) => ({
 });
 
 /** Run test(open) with a phone in the page; open(scene) shows a KitchenView in it. Everything is removed afterwards. */
-async function inAPhone(test) {
+async function inAPhone(test, controller = null) {
   const phone = h('div', { class: 'pp-phone', 'data-motion': 'reduced' });
   document.body.append(phone);
   const views = [];
   cookPicks.clear();
   try {
     await test((sceneData) => {
-      const view = new KitchenView(null);
+      const view = new KitchenView(controller);
       phone.append(view.render());
       view.showKitchen([], sceneData);
       views.push(view);
@@ -37,6 +37,51 @@ async function inAPhone(test) {
   }
 }
 const button = (view, family) => view.el.querySelector(`[data-family="${family}"] button`);
+const action = (view, n) => view.el.querySelectorAll('.pp-food-card .pp-pill-button')[n];
+/** A finger's tap: the press can close an open card (behaviours.js) before the click lands */
+function tap(el) {
+  el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, pointerType: 'touch' }));
+  window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7, pointerType: 'touch' }));
+  el.click();
+}
+
+export function aTapOpensTheFoodsCardAndAnotherClosesIt() {
+  return inAPhone((open) => {
+    const view = open(scene('cupboard'));
+    const card = () => view.el.querySelector('.pp-food-card');
+    tap(button(view, 'fam-rice'));
+    assert(card(), 'open');
+    equal(cookPicks.list().length, 0, 'looking is not picking');
+    tap(button(view, 'fam-rice'));
+    equal(card(), null, 'closed, not opened again');
+    tap(button(view, 'fam-rice'));
+    assert(card(), 'and open again');
+    tap(document.body);
+    equal(card(), null, 'a tap elsewhere closes it');
+    view.showKitchen([], scene('cupboard', { showCards: false }));
+    tap(button(view, 'fam-rice'));
+    deepEqual([card(), cookPicks.list()], [null, ['fam-rice']], 'food cards off: a tap picks');
+  });
+}
+
+export function theCardsButtonsActOnTheFood() {
+  const calls = [];
+  const controller = { eatPortion: (id) => calls.push(['eat', id]), removeBatch: (id) => calls.push(['bin', id]) };
+  return inAPhone((open) => {
+    const view = open(scene('cupboard', { tiles: [tile('fam-rice', 'loc-shelf1', { count: 2, batchIds: ['urgent', 'later'] })] }));
+    const press = (n) => {
+      tap(button(view, 'fam-rice'));
+      const { textContent } = action(view, n);
+      tap(action(view, n));
+      equal(view.el.querySelector('.pp-food-card'), null, 'done, so it closes');
+      return textContent;
+    };
+    deepEqual([press(0), cookPicks.list()], ['Cook with this', ['fam-rice']]);
+    deepEqual([press(0), cookPicks.list()], ["Don't cook with this", []]);
+    deepEqual([press(1), press(2)], ['Eat 100 ml', 'Bin 1 of 2']);
+    deepEqual(calls, [['eat', 'urgent'], ['bin', 'urgent']]);
+  }, controller);
+}
 
 export function picksAreSharedByEveryKitchenScreen() {
   return inAPhone((open) => {
@@ -45,6 +90,7 @@ export function picksAreSharedByEveryKitchenScreen() {
     const heard = [];
     const stop = on('inventory:picks-changed', (payload) => heard.push(payload.familyIds));
     button(cupboard, 'fam-rice').click();
+    action(cupboard, 0).click();
     stop();
     deepEqual(heard, [['fam-rice']]);
     deepEqual(fridge.pickedFamilyIds, ['fam-rice']);

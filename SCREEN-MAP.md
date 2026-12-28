@@ -12,7 +12,7 @@ Every screen in the prototype (`_reference/prototype/`), the view on the class d
 | # | Screen | Key | View | Feature | Phase | Notes |
 |---|---|---|---|---|---|---|
 | 1 | Home | `home` | HomeView | home | 1 | **built**: navigation (Phase 1), the use-soon chip and the list bubble (Phase 4). Today's calories (Phase 6) and From TikTok (Phase 7) wait |
-| 2 | My Kitchen | `kitchen` | KitchenView | inventory/food | 2 | **built**: the scene, food card, picks, dragging to the bin and plate, history and undo. The pick bar's Cook opens Recipe ideas (`recipes`) |
+| 2 | My Kitchen | `kitchen` | KitchenView | inventory/food | 2 | **built**: the scene, the food card on a tap (cook with this, eat, bin, edit), picks, dragging to the bin and plate, history and undo. The pick bar's Cook opens Recipe ideas (`recipes`) |
 | 3 | Fridge | `fridge` | KitchenView | inventory/food | 2 | **built**: zooms out of the kitchen, which stays behind it; drawn with `views/parts/`. Dragging, Edit mode and + |
 | 4 | Cupboard | `cupboard` | KitchenView | inventory/food | 2 | **built**: as Fridge; Edit mode also moves food and renames shelves |
 | 5 | Shopping Day | `shopping` | ShoppingListView | shopping | 4 | **built**: picking what to buy: `showSuggestions`, the search and its chips. Opens My List, Scan Receipt and Old receipts |

@@ -25,8 +25,8 @@ const SCENES = { kitchen: KitchenScene, fridge: FridgeScene, cupboard: CupboardS
  *
  * My Kitchen, Fridge and Cupboard: three routes, each with its own KitchenView. The scene from the controller says which place
  * to draw; parts/ holds one file per place. The fridge and cupboard lie over the kitchen, which stays in the page behind them.
- * Food is dragged to the bin or plate (parts/food-drag.js). In Edit mode (parts/edit-mode.js) a tap opens Add or edit food instead
- * of picking, and the cupboard moves food between shelves.
+ * A tap on food opens its card, with buttons to cook with it, eat, bin or edit it. Food can also be dragged to the bin or plate
+ * (parts/food-drag.js). In Edit mode (parts/edit-mode.js) a tap opens Add or edit food instead, and the cupboard moves food between shelves.
  * Opening a screen reads and changes no data, so the view calls the router itself (CLAUDE.md rule 2).
  */
 export class KitchenView extends View {
@@ -46,6 +46,9 @@ export class KitchenView extends View {
   #drag = null;
   #parts = null;
   #card = null;
+  /** The food whose card this very press closed, so the tap that follows doesn't open it again */
+  #justClosed = null;
+  #closedByPress = null;
   #stops = [];
   #onResize = () => {
     this.#parts?.resize();
@@ -122,16 +125,36 @@ export class KitchenView extends View {
     this.#showPicks();
   }
 
-  /** +showFoodCard(FoodFamily family) void · the card for that family's food in selectedLocationId, beside its tile */
+  /** +showFoodCard(FoodFamily family) void · the card for that family's food in selectedLocationId, beside its tile, with what can be done with it */
   showFoodCard(family) {
-    if (!this.el) return; // closed while a finger was still holding the food
+    if (!this.el) return;
     this.#hideCard({ keepPlace: true });
     const tile = this.#scene?.tiles.find((t) => t.familyId === family?.familyId && t.locationId === this.selectedLocationId);
     const spot = tile && [...this.el.querySelectorAll('[data-tile]')].find((s) => s.dataset.tile === tile.id);
     if (!spot || !this.#scene.showCards) return;
-    this.#card = FoodCard({ data: tile.card, where: placeText(tile.locationId, this.#scene.places), showMacros: this.#scene.showMacros });
+    this.#card = FoodCard({ data: tile.card, where: placeText(tile.locationId, this.#scene.places), showMacros: this.#scene.showMacros, actions: this.#actionsOf(tile), onClose: () => {
+      this.#justClosed = tile.id;
+      setTimeout(() => { this.#justClosed = null; });
+      this.#hideCard();
+    } });
+    this.#card.dataset.for = tile.id;
     this.el.append(this.#card);
     placeCard(this.#card, spot.firstChild, this.el);
+    this.#card.focus({ preventScroll: true });
+  }
+
+  /** The card's buttons. Eat and Bin take from the most urgent batch, as dragging does, so Bin says when there are more */
+  #actionsOf(tile) {
+    const [batchId] = tile.batchIds;
+    const { label, count } = tile;
+    const picked = cookPicks.has(tile.familyId);
+    const act = (icon, text, name, then) => ({ icon, text, label: name, onClick: () => { this.#hideCard(); then(); } });
+    return [
+      act('cooking', picked ? "Don't cook with this" : 'Cook with this', `${picked ? "Don't cook" : 'Cook'} with ${label}`, () => cookPicks.toggle(tile.familyId)),
+      act('plate', `Eat ${tile.card.eat}`, `Eat ${tile.card.eat} of ${label}`, () => this.controller?.eatPortion(batchId)),
+      act('bin', count > 1 ? `Bin 1 of ${count}` : 'Bin', count > 1 ? `Bin 1 of ${count} ${label}` : `Bin ${label}`, () => this.controller?.removeBatch(batchId)),
+      act('list', 'Edit', `Edit ${label}`, () => router.go('foodedit', { mode: 'edit', batchId })),
+    ];
   }
 
   /** +showCookBar(List<FoodFamily> picks) void · the picked foods and the Cook button; no bar when nothing is picked */
@@ -211,10 +234,16 @@ export class KitchenView extends View {
     this.#toast = null;
   }
 
-  /** A tap: pick the food to cook, or in Edit mode open its most urgent batch in Add or edit food */
+  /** A tap: open the food's card or close it again; in Edit mode, open its most urgent batch in Add or edit food. With food cards off, pick it to cook */
   #tap(tile) {
     if (editMode.on) router.go('foodedit', { mode: 'edit', batchId: tile.batchIds[0] });
-    else cookPicks.toggle(tile.familyId);
+    else if (!this.#scene.showCards) cookPicks.toggle(tile.familyId);
+    else if (this.#card?.dataset.for === tile.id) this.#hideCard();
+    else if (this.#closedByPress !== tile.id) {
+      this.selectedLocationId = tile.locationId;
+      this.showFoodCard(this.#scene.families.find((family) => family.familyId === tile.familyId));
+    }
+    this.#closedByPress = null;
   }
 
   /** Put the food being moved in this place, if there is room. Tapping the place it is already in stops the move */
@@ -246,13 +275,11 @@ export class KitchenView extends View {
       wide,
       picked: this.#ticked(tile.id, tile.familyId),
       onPick: () => this.#tap(tile),
-      onPress: (e, pressed, element) => this.#drag.press(e, pressed, element),
-      onShowCard: () => {
-        if (this.#drag.active) return;
-        this.selectedLocationId = tile.locationId;
-        this.showFoodCard(this.#scene.families.find((family) => family.familyId === tile.familyId));
+      onPress: (e, pressed, element) => {
+        this.#closedByPress = this.#justClosed;
+        this.#justClosed = null;
+        this.#drag.press(e, pressed, element);
       },
-      onHideCard: () => this.#hideCard(),
     }));
   }
 
@@ -264,8 +291,11 @@ export class KitchenView extends View {
   }
 
   #hideCard({ keepPlace = false } = {}) {
+    const hadFocus = this.#card?.contains(document.activeElement);
+    const id = this.#card?.dataset.for;
     this.#card?.remove();
     this.#card = null;
+    if (hadFocus) [...this.el.querySelectorAll('[data-tile]')].find((spot) => spot.dataset.tile === id)?.querySelector('button').focus({ preventScroll: true });
     if (!keepPlace) this.selectedLocationId = null;
   }
 }

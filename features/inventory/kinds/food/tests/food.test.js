@@ -88,6 +88,7 @@ export function theFoodCardSaysHowMuchWhenAndWhatIsInIt() {
   const card = cardFor({ bestBeforeDate: inDays(1) });
   deepEqual([card.title, card.type, card.qty, card.expiry, card.barPct], ['Milk', 'Dairy', '500 ml', 'Tomorrow, use soon', 8]);
   equal(card.portion.startsWith('100 ml, '), true);
+  deepEqual([card.eat, cardFor({ amount: 40 }).eat], ['100 ml', '40 ml'], 'a portion, or what is left');
   deepEqual(card.macros.map((m) => m.label), ['Protein', 'Carbs', 'Fat']);
   equal(cardFor({ bestBeforeDate: inDays(-1) }).barPct, 0, 'expired: an empty bar');
   equal(cardFor({ bestBeforeDate: null }).expiry, 'No date');

@@ -23,7 +23,7 @@ export { FoodBatch } from './kinds/food/models/FoodBatch.js';
 export { foodName, shortDay, fmtAmt } from './kinds/food/services/food-text.js';
 
 /**
- * For Shopping Day and Use soon, which show food the way the kitchen does: the tile with its tick and hold, what its card says,
+ * For Shopping Day and Use soon, which show food the way the kitchen does: the tile with its tick, and the card on a hold, what its card says,
  * the place and amount texts, and how many days before its date food counts as going off
  */
 export { FoodTile, setPicked } from './kinds/food/views/parts/FoodTile.js';
