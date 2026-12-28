@@ -46,7 +46,7 @@ Go through the words from start to end. Every food that goes in the dish becomes
 - cookware: only what the method needs.
 - foods: one line for every amount a food is given, in the recipe's order. The same food in two parts of the dish is two lines, each with its own amount: 1 tsp of paprika on the chicken and 2 tsp of paprika in the flour are "1 tsp" and "2 tsp". Don't add them up and don't leave one out.
   - Only one line when the same amount is said again: in the caption and in the video, or in a list of ingredients and in its method. When there is a list of ingredients, its lines are the foods.
-  - name: only the food's name, as on a shopping list: "carrots", "double cream", "banana shallots", "vegetable stock". No amount, no size, no brand, nothing in brackets, and never how it is cut or cooked.
+  - name: only the food's name, as on a shopping list: "carrots", "double cream", "banana shallots", "vegetable stock". No amount, no size, no brand, nothing in brackets, and never how it is cut or cooked. A whole bird is "whole chicken", not "chicken".
   - written: the amount as the recipe gives it, in g, ml, spoons or a count: "350 g", "2 tbsp", "4", "a handful". Only one of "350g/12oz". "Half a teaspoon each of onion and garlic powder" is "½ tsp" for both. Empty when there is none.
   - prep: only for a list of ingredients that says what to do to the food ("2 carrots, cut into batons"), when the method doesn't: a full instruction that names the food, "Peel the carrots and slice them into thin batons." Always null for what a video says or shows: that belongs in steps.
   - itemId: the id from the FOODS list when the food is that one or a kind of it: olive oil is oil, white onion is brown onion, frozen spinach is spinach, plain "pasta" is penne. null when the list doesn't have it. Something different that only shares a word is not a match: coconut milk is not milk, a stock cube is not water, passata is not a tomato.
@@ -191,10 +191,10 @@ def _prep_steps(preps):
 
 
 # Words that say what state a food is in, not which food it is. Dropped only when the whole name isn't found
-STATE = set("a an of the fresh freshly dried frozen large medium small big ripe raw cooked whole boneless skinless skin-on free-range organic unsalted salted ground chopped sliced diced grated "
+STATE = set("a an of the fresh freshly dried frozen large medium small big ripe raw cooked whole boneless skinless skin-on free-range organic unsalted salted chopped sliced diced grated "
             "crushed minced finely roughly thinly peeled good quality good-quality leftover baby thick thin hot cold warm extra optional tinned canned tin tins can cans jar bunch sprig sprigs leaf leaves semi-skimmed skimmed full-fat".split())
 # Items whose own name says nothing without their family's: "red" is an onion, a pepper or a wine
-VAGUE = set("red green yellow brown spring white new baking mashing salad cherry tinned button breast diced mince chops thighs steak portion vegetable chicken beef fish".split())
+VAGUE = set("whole red green yellow brown spring white new baking mashing salad cherry tinned button breast diced mince chops thighs steak portion vegetable chicken beef fish".split())
 
 
 def _names(items, families):
@@ -245,9 +245,9 @@ def _one(word):
 
 # What 1 ml of a food weighed in grams weighs, for spoons. Only foods that recipes measure in spoons
 SPOON_GRAMS = {
-    **dict.fromkeys(("paprika", "cumin", "turmeric", "curry-powder", "chilli-powder", "cinnamon", "black-pepper", "white-pepper", "cocoa-powder", "flour", "cornflour", "breadcrumbs"), 0.5),
+    **dict.fromkeys(("paprika", "cumin", "ground-coriander", "turmeric", "curry-powder", "chilli-powder", "garam-masala", "cinnamon", "black-pepper", "white-pepper", "cocoa-powder", "flour", "cornflour", "breadcrumbs"), 0.5),
     "onion-powder": 0.5, "garlic-powder": 0.6, "dried-herbs": 0.25, "yeast": 0.65, "sugar": 0.85, "baking-powder": 0.9, "salt": 1.2,
-    "butter": 0.95, "honey": 1.4, "mustard": 1, "mayonnaise": 0.95, "peanut-butter": 1.05, "tomato-puree": 1.1, "yoghurt": 1, "creme-fraiche": 1,
+    "butter": 0.95, "honey": 1.4, "mustard": 1, "mayonnaise": 0.95, "peanut-butter": 1.05, "tomato-puree": 1.1, "yoghurt": 1, "creme-fraiche": 1, "soured-cream": 1, "salsa": 1, "curry-paste": 1.1, "gravy-granules": 0.6,
 }
 SPOON = re.compile(r"(.*?)(tsp|teaspoon|tbsp|tablespoon)s?\b", re.IGNORECASE)
 NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "half": 0.5, "quarter": 0.25}
