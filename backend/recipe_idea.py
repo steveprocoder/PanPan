@@ -206,6 +206,36 @@ VEGETARIAN = ({"Meat", "Fish", "Seafood"}, {"fam-tuna", "fam-fish-sauce", "fam-o
 VEGAN = (VEGETARIAN[0] | {"Dairy", "Eggs"}, VEGETARIAN[1] | {"fam-ice-cream", "fam-eggs", "fam-honey", "fam-mayonnaise"}, VEGETARIAN[2])
 
 
+# ---- a full plate ----
+
+PLATE = {  # name: (food types, families, items), as GROUPS. Potatoes are Veg in the catalogue and lentils are Grain, so the carbs are named one by one
+    "protein": ({"Meat", "Fish", "Seafood", "Eggs", "Plant protein"}, {"fam-cheese", "fam-beans", "fam-chickpeas", "fam-kidney-beans", "fam-lentils", "fam-tuna"}, set()),
+    "carbs": (set(), {"fam-pasta", "fam-rice", "fam-noodles", "fam-couscous", "fam-bread", "fam-tortilla", "fam-bagel", "fam-burger-buns", "fam-potato", "fam-sweet-potato", "fam-oats"}, set()),
+    "veg": ({"Veg", "Leafy greens", "Salad"}, set(), set()),
+    "flavour": ({"Spice", "Herbs", "Sauce"}, {"fam-stock", "fam-garlic"}, set()),  # only kept a place among the foods sent, never checked
+}
+NOT_VEG = {"fam-potato", "fam-sweet-potato", "fam-garlic", "fam-chilli", "fam-shallot"}  # a carb, or only there for flavour
+PLATE_GRAMS = {"protein": 50, "carbs": 50, "veg": 40}  # the least for one person that counts: 1 egg is 60 g, the instructions say 75 g of pasta and 80 g of vegetables
+PLATE_MISSING = {
+    "protein": "it has no main food (meat, fish, eggs, cheese, beans or tofu), or too little. Add one from KITCHEN",
+    "carbs": "it has nothing filling (pasta, rice, potatoes or bread), or too little. Add one from KITCHEN",
+    "veg": "it has no vegetable, or too little. Add one from KITCHEN",
+}
+RESERVED = {"protein": 6, "carbs": 8, "veg": 6, "flavour": 8}  # places kept among the foods sent, so long-life food isn't always the food left out
+SWEET = {"Fruit", "Spread", "Breakfast", "Baking"}  # when USE FIRST is only these, a filling breakfast is a full meal: it only needs something filling
+
+
+def plate(items, families):
+    """{ "protein" | "carbs" | "veg" | "flavour": { item ids } }."""
+    groups = {name: _items_of(wanted, items, families) for name, wanted in PLATE.items()}
+    groups["veg"] = {item["itemId"] for item in items if item["itemId"] in groups["veg"] and item["familyId"] not in NOT_VEG}
+    return groups
+
+
+def _grams(item, amount):
+    return amount * item["gramsPerUnit"] if item["measure"] == "unit" else amount
+
+
 def rules(requests, items, families):
     """What the clear requests rule out: (item ids never to use, [(name, item ids, name, item ids)] never to use together). An unclear request rules out nothing: Gemini is told."""
     names, never, pairs = food_names(items, families), set(), []
@@ -290,10 +320,53 @@ class Wishes:
         self.cookware = [cookware_id for cookware_id in COOKWARE if cookware_id in cookware_ids]
         self.max_minutes = max_minutes
         self.odd = _odd_mixes(self.turned_down)
+        self.plate = plate(items, self.families.values())
+        self._sent = self._choose()
+        self.needed = self._needed()
 
     def sent(self):
-        """The foods Gemini may choose from: what to use first, then the soonest to go off."""
-        return [*self.first, *(item_id for item_id in self.kitchen if item_id not in self.first)][:MAX_SENT]
+        """The foods Gemini may choose from, at most MAX_SENT: what to use first in front, then the rest soonest first."""
+        return list(self._sent)
+
+    def _choose(self):
+        """What to use first, the soonest to go off, then RESERVED places for each part of a plate from the food those leave out, new kinds first, then the soonest again.
+        Without the kept places a full kitchen sends no pasta, rice or tins: they go off last."""
+        chosen = list(self.first[:MAX_SENT])
+        soonest = MAX_SENT - sum(RESERVED.values())
+
+        def add(item_ids, most):
+            for item_id in item_ids:
+                if most <= 0 or len(chosen) >= MAX_SENT:
+                    return
+                if item_id not in chosen:
+                    chosen.append(item_id)
+                    most -= 1
+
+        add(self.kitchen, soonest - len(chosen))
+        for group, most in RESERVED.items():
+            add(self._new_families_first([item_id for item_id in self.kitchen if item_id in self.plate[group] and item_id not in chosen], chosen), most)
+        add(self.kitchen, MAX_SENT)
+        kept = set(chosen)
+        return [*self.first[:MAX_SENT], *(item_id for item_id in self.kitchen if item_id in kept and item_id not in self.first)]
+
+    def _new_families_first(self, item_ids, chosen):
+        """A family not chosen yet before another of one that is: pasta and rice before more potatoes or a second pasta. Soonest first within each."""
+        seen, first, rest = {self.kitchen[item_id]["family"]["familyId"] for item_id in chosen}, [], []
+        for item_id in item_ids:
+            family_id = self.kitchen[item_id]["family"]["familyId"]
+            (rest if family_id in seen else first).append(item_id)
+            seen.add(family_id)
+        return [*first, *rest]
+
+    def _needed(self):
+        """The parts of a plate each recipe must have: those there is enough of among the foods sent for one person. Only something filling when USE FIRST is all sweet."""
+        enough = []
+        for group in PLATE_GRAMS:
+            there = sum(_grams(self.kitchen[item_id]["item"], self.kitchen[item_id]["amount"]) for item_id in self._sent if item_id in self.plate[group])
+            if there >= PLATE_GRAMS[group]:
+                enough.append(group)
+        sweet = self.first and all(self.kitchen[item_id]["family"]["foodType"] in SWEET for item_id in self.first)
+        return [group for group in enough if group == "carbs"] if sweet else enough
 
     def parts(self):
         lines = []
@@ -370,20 +443,23 @@ def checked_ideas(answer, wishes, good=()):
 
 def make_up(ask, wishes, may_ask_again, log):
     """Up to three good recipes. ask(extra part or None) gives Gemini's answer, or None when a second question fails; log(problems) is told what was wrong.
-    Asks once more when some are missing or have the same main food. Repeats are only shown when there is nothing better."""
+    Asks once more when some are missing, have the same main food or aren't a full plate. Those are only shown when there is nothing better."""
     good, problems = checked_ideas(ask(None), wishes)
     kept, repeats, same = _apart(good, wishes)
-    if problems or same:
-        log(problems + same)
-    enough = len(good) == IDEAS_AT_ONCE and not same
+    kept, short, lacking = _full_plates(kept, wishes)
+    if problems or same or lacking:
+        log(problems + same + lacking)
+    enough = len(good) == IDEAS_AT_ONCE and not same and not lacking
     if not enough and may_ask_again():
-        answer = ask(again(kept, problems + same or ["there were too few recipes"]))
+        answer = ask(again(kept, problems + same + lacking or ["there were too few recipes"]))
         good, problems = checked_ideas(answer, wishes, kept)
-        if problems:
-            log(problems)
         kept, more, _ = _apart(good, wishes)
+        kept, more_short, lacking = _full_plates(kept, wishes)
+        if problems or lacking:
+            log(problems + lacking)
         repeats += more
-    for recipe in repeats:
+        short += more_short
+    for recipe in [*short, *repeats]:  # a different main food first, as variety was asked for before a full plate
         if len(kept) < IDEAS_AT_ONCE and not any(_same(recipe, other) for other in kept):
             kept.append(recipe)
     return kept
@@ -420,6 +496,26 @@ def _apart(recipes, wishes):
     if first and all(_is_main(wishes.families[family_id]) or family_id == "fam-eggs" for family_id in first) and len(kept) >= len(first):
         return list(recipes), [], []  # every recipe needs one of these, so there can't be more
     return kept, repeats, problems
+
+
+def _unbalanced(recipe, wishes):
+    """What the recipe lacks of a full plate, as problems for Gemini: each part the kitchen has enough of, with too little of it for one person."""
+    grams = {}
+    for food in recipe["ingredients"]:
+        for group in wishes.needed:
+            if food["itemId"] in wishes.plate[group]:
+                grams[group] = grams.get(group, 0) + food["grams"] / (recipe["baseServings"] or 1)
+    return [f"{recipe['title']}: {PLATE_MISSING[group]}" for group in wishes.needed if grams.get(group, 0) < PLATE_GRAMS[group]]
+
+
+def _full_plates(recipes, wishes):
+    """(the recipes with a main food, something filling and a vegetable, when the kitchen has them, the others, what those lack as problems for Gemini)."""
+    kept, short, problems = [], [], []
+    for recipe in recipes:
+        lacking = _unbalanced(recipe, wishes)
+        (short if lacking else kept).append(recipe)
+        problems += lacking
+    return kept, short, problems
 
 
 def _same(one, other):

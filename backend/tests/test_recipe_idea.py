@@ -53,6 +53,13 @@ def down(title, family_ids, reason="mix", at="2027-02-01T10:00:00.000Z"):
     return {"title": title, "familyIds": family_ids, "minutes": 20, "reason": reason, "at": at}
 
 
+def without_plate_check(case):
+    """For tests of something else: their small dishes are rarely a full plate. PlateTests test that."""
+    patch = mock.patch.dict(recipe_idea.PLATE_GRAMS, clear=True)
+    patch.start()
+    case.addCleanup(patch.stop)
+
+
 class KitchenTests(unittest.TestCase):
     def test_only_food_that_can_be_cooked_with_now(self):
         prep = next(item["itemId"] for item in ITEMS if SHARED["foodFamilies"][item["familyId"]]["foodType"] == "Meal prep")
@@ -108,6 +115,17 @@ class QuestionTests(unittest.TestCase):
         last = [item for item in ITEMS if SHARED["foodFamilies"][item["familyId"]]["foodType"] != "Meal prep"][-1]
         sent = wishes(plenty, first=[last["familyId"]]).sent()
         self.assertEqual((len(sent), last["itemId"] in sent[:5]), (60, True))
+
+    def test_a_full_kitchen_still_sends_long_life_food(self):
+        kind = {family["familyId"]: family["foodType"] for family in FAMILIES}
+        fresh = [batch(item["itemId"], 5, 1 + number % 5) for number, item in enumerate(ITEMS)
+                 if kind[item["familyId"]] in {"Fruit", "Drink", "Snack", "Veg"} and item["familyId"] not in {"fam-potato", "fam-sweet-potato"}]
+        kept = [batch("item-pasta-penne", 500, 300), batch("item-pasta-fusilli", 500, 300), batch("item-rice-basmati", 500, 400), batch("item-chickpeas", 2, 700), batch("item-paprika", 40, None)]
+        sent = wishes([*fresh, *kept], first=["fam-banana"]).sent()
+        self.assertGreater(len(fresh), 60)
+        self.assertEqual((len(sent), sent[0]), (60, "item-banana"))
+        for item_id in ("item-pasta-penne", "item-rice-basmati", "item-chickpeas", "item-paprika"):
+            self.assertIn(item_id, sent)
 
     def test_liked_are_the_newest_saved_ones_it_made_up(self):
         rows = [{"title": f"Dish {n}", "sourceType": "generated", "saved": True} for n in range(7)] + [{"title": "Mum's secret", "sourceType": "manual", "saved": True}, {"title": "Not kept", "sourceType": "generated", "saved": False}, 5]
@@ -306,6 +324,9 @@ class VarietyTests(unittest.TestCase):
     CHEESE = dish("Cheese and rice", [("item-cheese-cheddar", 100), ("item-rice-basmati", 150)], step("Boil the rice and stir in the cheddar.", 0, 1))
     KITCHEN = [*FOOD, batch("item-chicken-thighs", 6, 60), batch("item-chicken-diced", 400, 1)]
 
+    def setUp(self):
+        without_plate_check(self)
+
     def make(self, *answers, first=("fam-chicken", "fam-cheese"), again=True):
         """(titles, the extra parts Gemini was asked with)"""
         asked, left = [], [answer and {"recipes": list(answer)} for answer in answers]
@@ -340,6 +361,62 @@ class VarietyTests(unittest.TestCase):
         self.assertEqual(recipe_idea.for_the_log(["Pie: another recipe has the same main food, chicken. Give one without it"]), "the same main food as another one")
 
 
+class PlateTests(unittest.TestCase):
+    """A main food, something filling and a vegetable, when the kitchen has them. Gemini was told so, and still gave chicken and carrots alone."""
+
+    FULL = dish("Chicken and carrot rice", [("item-chicken-breast", 2), ("item-rice-basmati", 150), ("item-carrot", 2)],
+                step("Slice the carrots and chicken.", 0, 2), step("Boil the rice for 12 minutes.", 1), step("Fry the chicken and carrots in a frying pan for 10 minutes.", 0, 2))
+    NO_CARBS = dish("Chicken and carrots", [("item-chicken-breast", 2), ("item-carrot", 2)], step("Slice the carrots.", 1), step("Fry the chicken and carrots in a frying pan for 12 minutes.", 0, 1))
+    A_CRUMB = dish("Cheesy carrot rice", [("item-rice-basmati", 150), ("item-carrot", 2), ("item-cheese-cheddar", 20)],
+                   step("Boil the rice and carrots for 12 minutes.", 0, 1), step("Stir in the cheddar.", 2))
+    FISH = dish("Fish with rice and onion", [("item-fish", 2), ("item-rice-basmati", 150), ("item-onion-brown", 1)],
+                step("Slice the onion.", 2), step("Boil the rice for 12 minutes.", 1), step("Fry the fish and onion in a frying pan for 8 minutes.", 0, 2))
+
+    def lacks(self, answer, asked=None):
+        asked = asked or wishes()
+        recipe, problems = recipe_idea.checked_idea(answer, asked)
+        self.assertEqual(problems, [])
+        return [problem.split(": ", 1)[1].split(" (")[0].split(",")[0] for problem in recipe_idea._unbalanced(recipe, asked)]
+
+    def make(self, *answers):
+        asked, left = [], [answer and {"recipes": list(answer)} for answer in answers]
+        good = recipe_idea.make_up(lambda extra: (asked.append(extra), left.pop(0))[1], wishes(), lambda: True, lambda problems: None)
+        return [recipe["title"] for recipe in good], asked
+
+    def test_what_a_recipe_lacks(self):
+        self.assertEqual(wishes().needed, ["protein", "carbs", "veg"])
+        self.assertEqual([self.lacks(one) for one in (self.FULL, self.NO_CARBS, omelette(), self.A_CRUMB, BANANA)],
+                         [[], ["it has nothing filling"], ["it has nothing filling"], ["it has no main food"], ["it has no main food", "it has nothing filling", "it has no vegetable"]])
+
+    def test_amounts_are_for_one_person(self):
+        self.assertEqual(self.lacks(dish("Big plate", [("item-chicken-breast", 1), ("item-rice-basmati", 300), ("item-carrot", 1)],
+                                          step("Fry the chicken and carrots for 10 minutes.", 0, 2), step("Boil the rice.", 1), serves=4)), ["it has no main food", "it has no vegetable"])
+
+    def test_one_is_asked_for_again_and_shown_when_nothing_better_comes(self):
+        titles, asked = self.make([self.FULL, omelette(), self.A_CRUMB], [self.FISH])
+        self.assertEqual(titles, ["Chicken and carrot rice", "Fish with rice and onion", "Mushroom omelette"])
+        self.assertIn("Write 2 new ones, different from these good ones: Chicken and carrot rice.", asked[1])
+        self.assertIn("Mushroom omelette: it has nothing filling (pasta, rice, potatoes or bread), or too little. Add one from KITCHEN", asked[1])
+        for second in (None, [], [self.NO_CARBS]):  # it failed, gave nothing, or gave another that isn't a full plate
+            with self.subTest(str(second)[:40]):
+                self.assertEqual(len(self.make([self.FULL, omelette(), self.A_CRUMB], second)[0]), 3)
+
+    def test_only_what_the_kitchen_has_enough_of(self):
+        no_carbs = [batch("item-eggs", 6), batch("item-mushroom-chestnut", 250), batch("item-rice-basmati", 30)]
+        self.assertEqual(wishes(no_carbs).needed, ["protein", "veg"])
+        self.assertEqual(self.lacks(omelette(), wishes(no_carbs)), [])
+
+    def test_a_request_can_rule_out_a_part(self):
+        self.assertEqual(wishes(requests=["Vegan"]).needed, ["carbs", "veg"])
+
+    def test_something_sweet_only_needs_to_be_filling(self):
+        self.assertEqual(wishes(first=["fam-banana"]).needed, ["carbs"])
+        self.assertEqual(wishes(first=["fam-banana", "fam-eggs"]).needed, ["protein", "carbs", "veg"])
+
+    def test_the_log(self):
+        self.assertEqual(recipe_idea.for_the_log(["Pie: it has no vegetable, or too little. Add one from KITCHEN"]), "it has no vegetable, or too little. Add one from KITCHEN")
+
+
 class PatienceTests(unittest.TestCase):
     def test_it_all_fits_in_the_time_cloudflare_allows(self):
         last_pause, a_place = 5, 10
@@ -354,6 +431,7 @@ BODY = {"familyIds": [], "cookwareIds": OWNED, "maxMinutes": None}
 
 class IdeasTests(unittest.TestCase):
     def setUp(self):
+        without_plate_check(self)
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.folder = folder.name
