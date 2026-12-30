@@ -330,7 +330,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/recipes/core/views/parts/WhatDoICook.js` | Draws What Do I Cook? | working |
 | `features/recipes/core/views/parts/RecipeIdeas.js` | Draws Recipe ideas, with "Make something up" and its three recipes | working |
 | `features/recipes/core/views/parts/MakingUp.js` | The loading picture over Recipe ideas while recipes are made up: PanPan tosses your foods over a bar that fills (Claude Design's Pan Toss; the drawings are `design-system/assets/toss-*.svg`) | working |
-| `features/recipes/core/views/parts/SavedRecipes.js` | Draws Recipes (Browse recipes): its tabs and cards | working |
+| `features/recipes/core/views/parts/SavedRecipes.js` | Draws Recipes (Browse recipes): its tabs, "What have I got ingredients for?" and the cards | working |
 | `features/recipes/core/views/parts/AddRecipe.js` | "Add a recipe" on Saved: the three ways, and the box for a link | working |
 | `features/recipes/core/views/parts/MatchCard.js` | A recipe card with its badge and missing cookware | working |
 | `features/recipes/core/views/parts/RecipeSummary.js` | The Recipe page's top card: pictures, time, servings, what is ready, cookware | working |
@@ -342,6 +342,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/recipes/core/tests/ai-ideas.test.js` | Tests for "Make something up", what is turned down and the ai-generated source | working |
 | `features/recipes/core/tests/ai-ideas-screens.test.js` | Tests for "Make something up" on its screens (need a page) | working |
 | `features/recipes/core/tests/making-up.test.js` | Tests for the loading picture (MakingUp): the foods it tosses, the bar, showing it again and taking it away (need a page) | working |
+| `features/recipes/core/tests/ready-bar.test.js` | Tests for "What have I got ingredients for?" on Recipes: each tab, unfinished recipes, the closest three, the kitchen changing (need a page) | working |
 | `features/recipes/core/tests/recipe-flow.test.js` | Tests for "What do I cook?" asking at once: the picture, one request at a time, nothing asked twice, other foods, failing and Back (need a page) | working |
 | `features/recipes/core/tests/recipe-page.test.js` | Tests for the Recipe page (need a page) | working |
 | `features/recipes/core/tests/recipe-link.test.js` | Tests for finding a link and where it goes | working |

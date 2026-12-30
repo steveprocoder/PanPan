@@ -57,7 +57,9 @@ const MAX_SERVINGS = 12;
  *           picks: the cards are the three to pick from. mock: the demo's are canned. busy: they are being made; then there are no cards
  *           and no actions, and making is { since, icons }: when they were asked for, and the icon names of the foods sent (at most 4)
  *           others(reason): three others; reason is 'mix', 'long', 'taste' or null
- *   saved   { screen, tab, cards, actions: { openTab(tab), write(), addLink(text), open(recipeId) } }
+ *   saved   { screen, tab, onlyReady, closest, cards, actions: { openTab(tab), toggleReady(), write(), addLink(text), open(recipeId) } }
+ *           onlyReady: "What have I got ingredients for?" is on: only the tab's finished recipes with enough of everything, ranked with an
+ *           empty RecipeFilter (picks don't count, food going off first). closest: none has everything, so these are the best three
  *   recipe  recipePage()'s fields, and { mock, match, servings, minServings, maxServings, showCards, showMacros }
  * Views call resume() when the kitchen, the list or the saved recipes change.
  *
@@ -72,6 +74,7 @@ export class RecipeController extends Controller {
   #waitingFor = null;
   #screen = null;
   #tab = 'everyone';
+  #onlyReady = false;
   #recipe = null;
   #servings = null;
   #saving = false;
@@ -326,13 +329,15 @@ export class RecipeController extends Controller {
   async #showSaved() {
     const load = ++this.#load;
     const tab = this.#tab;
+    const onlyReady = this.#onlyReady;
     const recipes = await this.#recipesOn(tab);
-    const matches = await this.#matchesOf(recipes);
+    const { matches, closest } = onlyReady ? await this.#readyOf(recipes) : { matches: await this.#matchesOf(recipes), closest: false };
     if (load !== this.#load) return;
     this.view.showMatches?.(matches, {
-      screen: 'saved', tab, cards: cardsOf(matches),
+      screen: 'saved', tab, onlyReady, closest, cards: cardsOf(matches),
       actions: {
         openTab: (next) => this.#openTab(next),
+        toggleReady: () => this.#toggleReady(),
         write: () => this.#openDraft({}),
         addLink: (text) => this.#addLink(text),
         open: (recipeId) => {
@@ -357,6 +362,22 @@ export class RecipeController extends Controller {
   async #openTab(tab) {
     this.#tab = tab;
     await this.#show();
+  }
+
+  async #toggleReady() {
+    this.#onlyReady = !this.#onlyReady;
+    await this.#show();
+  }
+
+  /**
+   * "What have I got ingredients for?": the finished ones with enough of every ingredient, best first (cookware you don't own goes lower).
+   * With none, the best three and closest. With no finished recipe at all, none: the tab says what to do
+   */
+  async #readyOf(recipes) {
+    const store = await this.#repository.loadInventory();
+    const ranked = this.#rankingOf(recipes.filter(isFinished), store).rank(store, new RecipeFilter());
+    const ready = ranked.filter((match) => match.isFullyAvailable());
+    return ready.length || !ranked.length ? { matches: ready, closest: false } : { matches: ranked.slice(0, IDEAS), closest: true };
   }
 
   /** The recipe being made shows under Mine, so that is where Back comes out */
