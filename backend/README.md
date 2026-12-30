@@ -18,7 +18,7 @@ python -m flask --app backend.app run --host 0.0.0.0 --port 5000
 
 Open `http://127.0.0.1:5000`, or `http://<server-lan-ip>:5000` from a phone on the same Wi-Fi (the firewall must allow port 5000). This is for testing: `deploy/` runs the real site.
 
-Run the tests with `python -m unittest backend.tests.test_app backend.tests.test_recipe_import`.
+Run the tests with `python -m unittest backend.tests.test_app backend.tests.test_recipe_import backend.tests.test_recipe_idea`.
 
 ## Demo or database
 
@@ -79,6 +79,7 @@ JSON in and out. Errors are `{ "error": "words to show" }`. A POST must be sent 
 | `POST /api/import/content` `{ link }` | a website's recipe or a post's caption: `{ title, caption, hasVideo }` | yes |
 | `POST /api/import/evidence` `{ link }` | what a post's video says and shows, with times | yes |
 | `POST /api/import/recipe` `{ caption, evidence }` | the recipe in those words, matched to the food catalogue. 422 when there is none | yes |
+| `POST /api/import/ideas` `{ familyIds, cookwareIds, maxMinutes }` | up to three recipes made up from the account's own food: `{ recipes }`, each as `/recipe` gives it. `familyIds` are what to use first. 422 when there is no food | yes |
 | `GET /api/data` | the account's collections and the food catalogue, at once | yes |
 | `PUT /api/data/<collection>/<id>` | save one record | yes |
 | `DELETE /api/data/<collection>/<id>` | remove one record | yes |
@@ -119,6 +120,20 @@ What can go wrong:
 - Some websites refuse to be read by a program.
 - Why a link failed is in the log: `panpan logs <name>` on the Pi.
 
+## Making recipes up
+
+"Make something up" on Recipe ideas. It uses the same key as reading links, and the same limits: three recipes are one question, and a second try is another one.
+
+- **The server reads the kitchen itself,** so the browser can't claim food that isn't there. Left out: expired food, meal prep, and food that a request in Settings rules out. At most 60 foods are sent.
+- **What Gemini gets:** the foods, cookware and time, the person's recipe requests, the last 12 recipes they turned down, and the titles of made-up recipes they saved. Never a name, an email, an account id or the title of any other recipe.
+- **Every recipe is checked in code** (`recipe_idea.py`): each food is in the kitchen and there is enough of it, the method names no other food or cookware, raw meat, fish and eggs are cooked, and it fits the time, the requests and what was turned down. Food names come from the database, never from Gemini.
+- **A bad recipe is dropped** without losing the others. The missing ones are asked for once more, unless the first answer took over 30 seconds, as Cloudflare stops a request at 100.
+- **Requests** are read in code when they are clear ("No mushrooms", "Don't mix fish and cheese"). Any other wording is left to Gemini. They are not a safety check for allergies.
+- **A food PanPan has never heard of** isn't noticed in a method: the check only knows the catalogue's names.
+- **Why recipes were refused** is in the log, without the person's kitchen, requests or account.
+
+To try it by hand on the test account's mock kitchen, with a key in `GEMINI_API_KEY`: `python -m backend.try_idea 3 --request "No mushrooms"`. It prints Gemini's recipes, PanPan's versions and the problems. Every try uses the key's real limit.
+
 ## Email
 
 Sent through [Resend](https://resend.com) with Python's own `smtplib`. The settings are environment variables: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` (the API key) and `MAIL_FROM`. On the Pi, `deploy/setup-email.sh` asks for the key and sets them. Never put the key in Git.
@@ -136,13 +151,15 @@ On your own PC nothing is emailed: Forgot password prints its link in the termin
 | `records.py` | the data requests |
 | `mock_accounts.py` | the test account, and Mia's public recipes |
 | `public_recipes.py` | other people's public recipes |
-| `recipe_import.py` | reading a recipe link: the requests and their limits |
+| `recipe_import.py` | reading a recipe link and making recipes up: the requests and their limits |
 | `safe_fetch.py` | opens a web page, public addresses only |
 | `recipe_page.py` | finds the recipe in a page |
 | `social_posts.py` | a post's caption and video |
 | `gemini.py` | asks Gemini |
 | `preview_commit.py`, `commit.txt` | which commit a branch's preview runs, for the corner of its page |
 | `recipe_draft.py` | what Gemini is asked, and checking its answers |
+| `recipe_idea.py` | "Make something up": what Gemini is told, and checking the recipes it invents |
+| `try_idea.py` | tries that by hand with the real Gemini |
 | `database.py` | the tables, the connection and the seeds |
 
 ## Limits

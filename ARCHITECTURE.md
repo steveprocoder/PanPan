@@ -103,6 +103,7 @@ panpan/
 │  ├─ user/          models: UserProfile   data: userProfiles.seed.js
 │  │                 helpers for logging in: services/account.js, controllers/sign-in.js, views/sign-in-screen.js
 │  ├─ phone/         helpers for a real phone: services/install.js, views/install-prompt.js, views/turn-upright.js
+│  ├─ errors/        helpers for something that failed: services/error-text.js, views/error-message.js
 │  └─ notifications/ services: NotificationService
 │                    (+ notifier-contract.js, notifier-config.js, MockNotifier.js; MockNotifier is MOCK)
 │                    views: banner.js

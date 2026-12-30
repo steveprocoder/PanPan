@@ -184,6 +184,9 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `shared/phone/views/install-prompt.js` | The pop-up that suggests adding PanPan to the Home Screen | working |
 | `shared/phone/views/turn-upright.js` | "Turn your phone upright", while a phone is sideways | working |
 | `shared/phone/tests/phone.test.js` | Tests for both (need a page) | working |
+| `shared/errors/services/error-text.js` | `errorText(error, failed)`: what to say about a failed request, and whether trying again can help | working |
+| `shared/errors/views/error-message.js` | `showError(place, { text, onRetry })`: the shared error message with "Try again" | working |
+| `shared/errors/tests/error-message.test.js` | Tests for both (need a page) | working |
 | `shared/notifications/services/notifier-contract.js` | The notification engine contract and `check(engine)` | working |
 | `shared/notifications/services/notifier-config.js` | `NOTIFIER`, the `ENGINES` map and `makeNotifier()`: the engine switch | working |
 | `shared/notifications/services/MockNotifier.js` | MOCK notification engine: emits `notification:shown`, pairs any device (`?notify=fail`) | working (MOCK) |
@@ -216,16 +219,19 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `backend/records.py` | Each account's records, and the shared recipes and nutrition values | working |
 | `backend/mock_accounts.py` | The mock accounts every database has: test, and Mia's public recipes | working |
 | `backend/public_recipes.py` | Other people's public recipes | working |
-| `backend/recipe_import.py` | Reading a recipe link: the requests and their limits | working |
+| `backend/recipe_import.py` | Reading a recipe link and making recipes up: the requests and their limits | working |
 | `backend/safe_fetch.py` | Opens a web page, public addresses only | working |
 | `backend/recipe_page.py` | Finds the recipe in a web page | working |
 | `backend/social_posts.py` | A post's caption and video, with yt-dlp | working |
 | `backend/gemini.py` | Asks Gemini | working |
 | `backend/recipe_draft.py` | What Gemini is asked, and checking its answers | working |
+| `backend/recipe_idea.py` | "Make something up": what Gemini is told, and checking the recipes it invents | working |
+| `backend/try_idea.py` | Tries "Make something up" by hand with the real Gemini | working |
 | `backend/preview_commit.py`, `backend/commit.txt` | Which commit a branch's preview runs, in the corner of its page. Git fills in the text file (`.gitattributes`) | working |
 | `backend/database.py` | The SQLite tables, connection and seeds | working |
 | `backend/tests/test_app.py` | Tests for the backend | working |
 | `backend/tests/test_recipe_import.py` | Tests for reading recipe links | working |
+| `backend/tests/test_recipe_idea.py` | Tests for making recipes up | working |
 | `deploy/setup-email.sh` | Lets the sites on the Pi send email (asks for the Resend API key) | working |
 | `deploy/setup-ai.sh` | Lets the sites on the Pi read recipe links (asks for the Gemini API key) | working |
 | `deploy/panpan_deploy.py` | Publishes every GitHub branch that has the Flask backend on the Raspberry Pi (`deploy/README.md`) | working |
