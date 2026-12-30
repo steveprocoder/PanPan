@@ -52,8 +52,9 @@ const MAX_SERVINGS = 12;
  *
  * The views' second argument, `scene`, is not on V4 (a change for the team to agree, as KitchenView's is). recipe-scenes.js works it out:
  *   pick    { screen, tiles, showCards, showMacros }
- *   ideas   { screen, cards, onlySaved, mock, picks, busy, actions: { limitTime(minutes), clearFilters(), makeUp(), others(reason), backToIdeas() } }
- *           picks: the cards are the three to pick from. busy: they are being made. mock: the demo's are canned.
+ *   ideas   { screen, cards, onlySaved, mock, picks, busy, making, actions: { limitTime(minutes), clearFilters(), makeUp(), others(reason), backToIdeas() } }
+ *           picks: the cards are the three to pick from. mock: the demo's are canned. busy: they are being made; then there are no cards
+ *           and no actions, and making is { since, icons }: when they were asked for, and the icon names of the foods sent (at most 4)
  *           others(reason): three others; reason is 'mix', 'long', 'taste' or null
  *   saved   { screen, tab, cards, actions: { openTab(tab), write(), addLink(text), open(recipeId) } }
  *   recipe  recipePage()'s fields, and { mock, match, servings, minServings, maxServings, showCards, showMacros }
@@ -194,14 +195,18 @@ export class RecipeController extends Controller {
   async #showIdeas() {
     const load = ++this.#load;
     const { filter, running } = recipeSession;
-    if (running) this.#waitFor(running); // it was started before this screen was opened (again)
+    if (running) {
+      this.#waitFor(running); // it may have been started before this screen was opened (again)
+      await this.#showMaking(load);
+      return;
+    }
     if (recipeSession.picks?.madeFor !== whatIsAsked()) recipeSession.picks = null; // other foods or another time: they no longer fit
     const picks = recipeSession.picks?.recipes;
     const { matches, onlySaved } = picks ? { matches: await this.#matchesOf(picks), onlySaved: false } : await this.#rank(filter);
     if (load !== this.#load || !this.view) return;
     const best = matches.slice(0, IDEAS);
     const scene = {
-      screen: 'ideas', cards: cardsOf(best, { withTime: Boolean(picks) }), onlySaved, mock: MOCK, picks: Boolean(picks), busy: Boolean(recipeSession.running),
+      screen: 'ideas', cards: cardsOf(best, { withTime: Boolean(picks) }), onlySaved, mock: MOCK, picks: Boolean(picks), busy: false,
       actions: {
         limitTime: (minutes) => this.#changeFilter(() => { filter.maxPreparationMinutes = minutes; }), clearFilters: () => this.#changeFilter(() => filter.clear()),
         makeUp: () => this.generateAIRecipe(cookPicks.list()),
@@ -215,9 +220,20 @@ export class RecipeController extends Controller {
     else this.view.showMatches?.(best, scene);
   }
 
+  /** While the recipes are being made: nothing is ranked, and the screen shows the foods that were sent */
+  async #showMaking(load) {
+    const store = await this.#repository.loadInventory();
+    if (load !== this.#load || !this.view) return;
+    const making = { since: recipeSession.runningSince, icons: foodsFor(store, cookPicks.list()).map((family) => family.iconName) };
+    this.view.showMatches?.([], { screen: 'ideas', cards: {}, mock: MOCK, picks: false, busy: true, making, actions: {} });
+  }
+
   /** One question at a time: asked again while it works, it waits for the same answer */
   async #ask(question) {
-    recipeSession.running ??= question().finally(() => { recipeSession.running = null; });
+    if (!recipeSession.running) {
+      recipeSession.running = question().finally(() => { recipeSession.running = null; });
+      recipeSession.runningSince = Date.now();
+    }
     const made = this.#waitFor(recipeSession.running);
     await this.#show();
     return made;
@@ -266,9 +282,7 @@ export class RecipeController extends Controller {
   async #makeUp(familyIds) {
     const madeFor = whatIsAsked();
     const store = await this.#repository.loadInventory();
-    const usable = pickTiles(store, {}, today()).map((tile) => tile.familyId); // soonest first
-    const picked = familyIds.filter((familyId) => usable.includes(familyId)).slice(0, MOST_PICKED);
-    const families = (picked.length ? picked : usable.slice(0, SOONEST)).map((familyId) => store.catalogue.findFamily(familyId));
+    const families = foodsFor(store, familyIds);
     if (!families.length) throw new ApiError('There’s no food to cook with yet', 422);
     const recipes = await this.#ai.generateRecipe(families, store.cookware.filter((item) => item.owned), recipeSession.filter);
     recipeSession.picks = { recipes, madeFor };
@@ -413,6 +427,13 @@ async function ask(source, question) {
   } catch {
     return null;
   }
+}
+
+/** The foods "Make something up" sends: the picked ones you can still use, at most 4, or with none the 2 that go off soonest */
+function foodsFor(store, familyIds) {
+  const usable = pickTiles(store, {}, today()).map((tile) => tile.familyId); // soonest first
+  const picked = familyIds.filter((familyId) => usable.includes(familyId)).slice(0, MOST_PICKED);
+  return (picked.length ? picked : usable.slice(0, SOONEST)).map((familyId) => store.catalogue.findFamily(familyId));
 }
 
 /** Give a recipe its foods and cookware from the kitchen, so it can be shown, scaled and cooked without loading them again */

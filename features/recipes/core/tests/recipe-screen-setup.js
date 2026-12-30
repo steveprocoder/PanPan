@@ -5,6 +5,7 @@ import { h } from '../../../../core/dom.js';
 import { collections } from '../../../../core/feature-registry.js';
 import { InventoryController, cookPicks } from '../../../inventory/index.js';
 import { RecipeController } from '../controllers/RecipeController.js';
+import { AIRecipeService } from '../services/AIRecipeService.js';
 import { recipeSession } from '../services/recipe-session.js';
 
 export const settle = (ms = 60) => new Promise((resolve) => { setTimeout(resolve, ms); });
@@ -14,7 +15,7 @@ export const settle = (ms = 60) => new Promise((resolve) => { setTimeout(resolve
  *   params        the route's params
  *   prepare(kit)  changes the kitchen before the screen opens
  *   makeView(controller, repository)
- *   ai            an AIRecipeService for the test, instead of the demo's
+ *   ai            an AIRecipeService for the test, instead of the demo's (which, here, doesn't wait)
  * test and prepare get { el, repository, binAll(familyId), press(label) }
  */
 export async function onRecipeScreen({ params, prepare, makeView, ai }, test) {
@@ -39,7 +40,7 @@ export async function onRecipeScreen({ params, prepare, makeView, ai }, test) {
     },
   };
   await prepare?.(kit);
-  const controller = new RecipeController({ repository, ...(ai ? { ai } : {}) });
+  const controller = new RecipeController({ repository, ai: ai ?? new AIRecipeService({ demoWait: 0 }) });
   const view = makeView(controller, repository);
   controller.attach(view);
   phone.append(view.render());

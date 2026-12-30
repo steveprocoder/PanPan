@@ -1,15 +1,15 @@
-/* Helper, not on class diagram · the Recipe ideas screen ("Try these"): the time chips, the best few recipes or the closest ones, and "Make something up" with the three it gives */
+/* Helper, not on class diagram · the Recipe ideas screen ("Try these"): the time chips, the best few recipes or the closest ones, "Make something up" with the three it gives, and PanPan tossing your food while they are made */
 import { h } from '../../../../../core/dom.js';
 import { PanPan } from '../../../../../design-system/components/index.js';
 import { errorText } from '../../../../../shared/errors/services/error-text.js';
 import { clearError, showError } from '../../../../../shared/errors/views/error-message.js';
+import { MakingUp } from './MakingUp.js';
 import { MatchCard } from './MatchCard.js';
 
 /** The time chips, in minutes. The prototype's meal and diet chips need a meal type and diet tags on Recipe (not on V4) */
 const LIMITS = [15, 30];
 const MAKE = 'Make something up';
 const OTHERS = 'Show me 3 others';
-const MAKING = 'Making something up…';
 const FAILED = 'PanPan couldn’t make one up just now.';
 
 /** "What put you off?": the words, and the reason the controller gets */
@@ -20,6 +20,7 @@ const REASONS = [['Odd mix', 'mix'], ['Too long', 'long'], ['Not my taste', 'tas
  *   filters   the chips; the one that is on turns off again when tapped
  *   cards     a card per match; closest adds the line saying that nothing is ready to cook. Nothing left: "Clear filters".
  *             With scene.picks they are the three that were made up, and the button asks for 3 others: first it opens "What put you off?"
+ *             With scene.busy they are being made: MakingUp lies over the cards (scene.making), which can't be used until it goes
  *   fail      making something up failed: says why, with "Try again" in the button's place when that can help
  */
 export function RecipeIdeas({ onBack, onOpen }) {
@@ -45,10 +46,12 @@ export function RecipeIdeas({ onBack, onOpen }) {
     REASONS.map(([words, reason]) => h('button', { type: 'button', class: 'pp-chip pp-filter', onClick: () => start(() => actions?.others(reason)) }, words)));
   const making = h('div', { class: 'pp-ideas-make' }, make, off, why);
 
+  const body = h('div', { class: 'pp-screen-body' }, row, note, list, making);
+  const picture = MakingUp();
   const el = h('div', { class: 'pp-screen', 'data-screen-label': 'Recipe ideas' },
     h('div', { class: 'pp-screen-head' }, PanPan.BackButton({ onClick: onBack }),
       h('div', { class: 'pp-screen-title' }, PanPan.TitlePill({ children: 'Try these' }))),
-    h('div', { class: 'pp-screen-body' }, row, note, list, making));
+    h('div', { class: 'pp-making-stage' }, body, picture.el));
 
   /** Shown or not, without touching what is beside it */
   function show(part, on, before) {
@@ -82,11 +85,9 @@ export function RecipeIdeas({ onBack, onOpen }) {
 
   function working(on) {
     make.disabled = on;
-    if (on) make.setAttribute('aria-busy', 'true');
-    else make.removeAttribute('aria-busy');
-    label.textContent = on ? MAKING : hasPicks ? OTHERS : MAKE;
+    label.textContent = hasPicks ? OTHERS : MAKE;
     toIdeas.disabled = on;
-    // A disabled button loses the focus, and so does a reason when its row closes: the button gets it, unless something else has it by now
+    // A disabled button loses the focus, and so do the screen under the picture and a reason when its row closes: the button gets it, unless something else has it by now
     if (!on && hadFocus) {
       hadFocus = false;
       const now = document.activeElement;
@@ -105,14 +106,21 @@ export function RecipeIdeas({ onBack, onOpen }) {
   }
 
   function cards(matches, scene, { closest = false } = {}) {
+    if (scene.busy) {
+      body.inert = true;
+      picture.start(scene.making, { mock: scene.mock });
+      return;
+    }
+    body.inert = false;
+    picture.stop({ done: Boolean(scene.picks) }); // the cards are drawn under it while it goes
     const lines = scene.picks ? ['Pick one'] : [scene.onlySaved && 'Showing your saved recipes', closest && 'Nothing you have everything for. These are closest.'].filter(Boolean);
     note.replaceChildren(...lines.map((line) => h('div', {}, line)));
     list.replaceChildren(...matches.map((match) => MatchCard({ card: scene.cards[match.matchId], onOpen })));
     show(mock, Boolean(scene.mock), toIdeas.parentNode === making ? toIdeas : off);
     hasPicks = Boolean(scene.picks);
     show(toIdeas, hasPicks, off);
-    showReasons(hasPicks && !scene.busy && !off.hidden);
-    working(Boolean(scene.busy));
+    showReasons(hasPicks && !off.hidden);
+    working(false);
     if (matches.length) return;
     list.append(h('div', { class: 'pp-recipe-empty' }, PanPan.Emoji({ name: 'cooking', size: 44, alt: '' }),
       limit ? h('button', { type: 'button', class: 'pp-pill-button', onClick: () => actions?.clearFilters() }, 'Clear filters') : null));

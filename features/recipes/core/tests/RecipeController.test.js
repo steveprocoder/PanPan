@@ -10,6 +10,7 @@ import { RecipeDatabase } from '../../sources/database/services/RecipeDatabase.j
 import { SampleRecipeSource } from '../../sources/database/services/SampleRecipeSource.js';
 import { RecipeController } from '../controllers/RecipeController.js';
 import { RecipeFilter } from '../models/RecipeFilter.js';
+import { AIRecipeService } from '../services/AIRecipeService.js';
 import { recipeSession } from '../services/recipe-session.js';
 import { assert, deepEqual, equal, rejects } from '../../../../tools/assert.js';
 
@@ -37,7 +38,7 @@ async function setup(options) {
   const repository = new LocalRepository({ source, collections });
   const sources = [databaseSource(options)];
   const open = async (params) => {
-    const controller = new RecipeController({ repository, sources });
+    const controller = new RecipeController({ repository, sources, ai: new AIRecipeService({ demoWait: 0 }) });
     const shown = {};
     controller.attach(Object.fromEntries(['showFilters', 'showMatches', 'showClosestMatches', 'showRecipe', 'showAvailability', 'showCookwareStatus', 'showScaledIngredients', 'showMissingActions']
       .map((name) => [name, (...args) => { shown[name] = args; shown.last = name; }])));
@@ -50,7 +51,7 @@ async function setup(options) {
     now.getBatchesByFamily(familyId).forEach((batch) => batch.consume(batch.amount));
     await repository.saveInventory(now);
   };
-  return { repository, open, store, binAll, controller: new RecipeController({ repository, sources }) };
+  return { repository, open, store, binAll, controller: new RecipeController({ repository, sources, ai: new AIRecipeService({ demoWait: 0 }) }) };
 }
 const titles = (matches) => matches.map((match) => match.recipe.title);
 

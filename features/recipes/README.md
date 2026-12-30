@@ -89,7 +89,7 @@ On Recipe ideas. `RecipeController.generateAIRecipe` → `AIRecipeService.genera
 - **Three to pick from** take the place of the ideas, in kitchen-matched cards. "PanPan’s recipes", other picked foods or another time chip bring the ideas back.
 - **"Show me 3 others"** asks "What put you off?" first. The shown recipes that weren't opened go in the profile's `recipeTurnedDown` (the newest 20, with the reason and one time for all three), and then three others are made. Trying again after an error doesn't count twice, and a recipe that is opened after all is taken out. Going back or closing keeps nothing. Gemini is told about them; PanPan itself blocks only a title that was turned down and a mix called odd in two refreshes. Settings shows how many there are, with Forget.
 - **Until the heart** they last for the session only (`recipe-session.js`). The `ai-generated` source finds any of them, but only offers the ones that were opened.
-- **While it works** a second tap asks nothing new. Leaving is fine: the three are there when the screen is opened again.
+- **While it works** PanPan tosses the foods that were sent over a loading bar (`views/parts/MakingUp.js`, Claude Design's Pan Toss), lying over the cards and under the header, so Back still works. The bar slows down and waits at 95%, and fills when the recipes are there. It shows for "Make something up", "Show me 3 others" and Try again. A second tap asks nothing new. Leaving is fine: the three are there when the screen is opened again, and the bar goes on where it was.
 - **When it fails** the ideas stay, and `shared/errors/` says why, with "Try again" when that can help.
 - **The Recipe page** has the Generated chip and a line about allergies.
 
@@ -97,7 +97,7 @@ Changes for the team to agree for V5: `isMine` and `isPublic` on Recipe, and an 
 
 ## Mocks
 
-"Make something up" is a MOCK in the demo only (`core/services/mock-ideas.js`): three canned recipes from the prototype's rule. With an account it is real. The other recipes are sample data (`sources/database/README.md`), and reading a link is real (`sources/reel-import/README.md`).
+"Make something up" is a MOCK in the demo only (`core/services/mock-ideas.js`): three canned recipes from the prototype's rule, after 5 seconds so the loading picture can be seen (AIRecipeService's `demoWait`). With an account it is real. The other recipes are sample data (`sources/database/README.md`), and reading a link is real (`sources/reel-import/README.md`).
 
 ## How to add a datapoint
 

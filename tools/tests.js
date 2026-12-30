@@ -57,6 +57,7 @@ export default [
   '../features/recipes/core/tests/suggestion-screens.test.js',
   '../features/recipes/core/tests/ai-ideas.test.js',
   '../features/recipes/core/tests/ai-ideas-screens.test.js',
+  '../features/recipes/core/tests/making-up.test.js',
   '../features/recipes/core/tests/recipe-page.test.js',
   '../features/recipes/core/tests/recipe-link.test.js',
   '../features/recipes/core/tests/own-recipes.test.js',

@@ -6,6 +6,9 @@ import { RecipeStep } from '../models/RecipeStep.js';
 import { mockIdeas } from './mock-ideas.js';
 import { newGeneratedRecipe, newPartId, newRecipe } from './own-recipes.js';
 
+/** The demo's canned recipes take this long, in ms, so PanPan tossing the food can be seen without Gemini */
+const DEMO_WAIT = 5000;
+
 /**
  * Diagram: (changed in V4)
  * Links on the diagram:
@@ -14,14 +17,17 @@ import { newGeneratedRecipe, newPartId, newRecipe } from './own-recipes.js';
  * The AI is Google's Gemini, asked by the backend (backend/recipe_import.py), which also checks its answers. What asks the backend is async.
  * generateRecipe ("Make something up") gives a list of up to three to pick from, where V4 says one Recipe.
  *
- * new AIRecipeService()            the app's. The demo has no backend: there it reads no links, and generateRecipe is a MOCK (mock-ideas.js)
- * new AIRecipeService({ api })     others (tests)
+ * new AIRecipeService()                       the app's. The demo has no backend: there it reads no links, and generateRecipe is a MOCK
+ *                                             (mock-ideas.js) that waits 5 seconds
+ * new AIRecipeService({ api, demoWait })      others (tests). demoWait is the demo's wait in ms; 0 waits not at all
  */
 export class AIRecipeService {
   #api;
+  #demoWait;
 
-  constructor({ api = DATA_SOURCE === 'database' ? appApi : null } = {}) {
+  constructor({ api = DATA_SOURCE === 'database' ? appApi : null, demoWait = DEMO_WAIT } = {}) {
     this.#api = api;
+    this.#demoWait = demoWait;
   }
 
   /**
@@ -29,6 +35,7 @@ export class AIRecipeService {
    * families are the foods to use first: the backend reads the rest of the kitchen itself. Throws an ApiError when there are none.
    */
   async generateRecipe(families, cookware, filter) {
+    if (!this.#api && this.#demoWait) await new Promise((resolve) => { setTimeout(resolve, this.#demoWait); });
     const { recipes } = this.#api ? await this.#api('POST', 'import/ideas', {
       familyIds: families.map(({ familyId }) => familyId), cookwareIds: cookware.map(({ cookwareId }) => cookwareId), maxMinutes: filter.maxPreparationMinutes,
     }) : { recipes: mockIdeas(families) };

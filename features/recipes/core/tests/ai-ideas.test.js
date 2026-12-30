@@ -31,7 +31,7 @@ async function setup({ ai } = {}) {
   const errors = [];
   const shown = [];
   const open = async (screen = 'ideas') => {
-    const controller = new RecipeController({ repository, sources: [aiGenerated], ...(ai ? { ai } : {}) });
+    const controller = new RecipeController({ repository, sources: [aiGenerated], ai: ai ?? new AIRecipeService({ demoWait: 0 }) });
     controller.attach({ showFilters: () => {}, showMatches: (matches, scene) => shown.push(scene), showClosestMatches: (matches, scene) => shown.push(scene), showAIUnavailableMessage: (why) => errors.push(why) });
     await controller.enter({ screen });
     return controller;
@@ -100,6 +100,31 @@ export async function theBackendIsSentIdsAndTheTimeOnly() {
   const [recipe] = await made;
   const [ingredient] = recipe.ingredients;
   deepEqual([ingredient.sourceQuantity, ingredient.sourceUnit, ingredient.baseGrams, recipe.steps[0].ingredientIds, recipe.steps[0].timerSeconds], [4, 'unit', 240, [ingredient.ingredientId], 300]);
+}
+
+export async function theDemoWaitsBeforeItsRecipes() {
+  const { repository } = await setup();
+  const eggs = (await repository.loadInventory()).catalogue.findFamily('fam-eggs');
+  const start = performance.now();
+  const recipes = await new AIRecipeService({ api: null, demoWait: 80 }).generateRecipe([eggs], [], new RecipeFilter());
+  const ms = performance.now() - start;
+  assert(ms >= 75 && recipes.length === 3, `took ${Math.round(ms)} ms`);
+}
+
+export async function whileItWorksTheSceneHasTheFoodsThatWereSent() {
+  const { ai, waiting } = slowAI();
+  const { open, scene } = await setup({ ai });
+  for (const familyId of ['fam-eggs', 'fam-banana']) cookPicks.toggle(familyId);
+  const controller = await open();
+  const before = Date.now();
+  controller.generateAIRecipe(cookPicks.list());
+  await tick();
+  const { busy, picks, cards, actions, making } = scene();
+  deepEqual([busy, picks, cards, actions, making.icons], [true, false, {}, {}, ['eggs', 'banana']]);
+  assert(making.since >= before && making.since <= Date.now() && making.since === recipeSession.runningSince);
+  waiting[0].resolve(found('One'));
+  await tick();
+  deepEqual([scene().busy, scene().making, recipeSession.running], [false, undefined, null]);
 }
 
 export async function twoTapsAskOnce() {

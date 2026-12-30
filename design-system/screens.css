@@ -365,18 +365,190 @@
 .pp-ideas-note:empty { display: none; }
 .pp-ideas-kit { align-self: flex-start; border-style: dashed; border-color: var(--tomato); }
 .pp-ideas-kit-mark { color: var(--tomato); font-weight: 600; }
-/* Recipe ideas: "Make something up" under the cards, its picture pulsing while the AI writes, why it couldn't, and what put you off the last three */
+/* Recipe ideas: "Make something up" under the cards, why it couldn't, and what put you off the last three */
 .pp-ideas-make { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-8); }
-.pp-ideas-make > .pp-pill-button[aria-busy="true"]:disabled { opacity: 1; cursor: progress; }
-.pp-ideas-make > .pp-pill-button[aria-busy="true"] > :first-child { animation: pp-blink 1.2s ease-in-out infinite; }
 .pp-ideas-why { flex-basis: 100%; text-align: center; }
 .pp-ideas-why:empty { display: none; }
 .pp-ideas-off { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-8); }
 .pp-ideas-off[hidden] { display: none; }
 .pp-ideas-off > p { flex-basis: 100%; margin: 0; text-align: center; }
 .pp-ideas-off > .pp-filter { min-height: var(--tap-min); }
-@media (prefers-reduced-motion: reduce) { .pp-ideas-make > .pp-pill-button[aria-busy="true"] > :first-child { animation: none; } }
-[data-motion="reduced"] .pp-ideas-make > .pp-pill-button[aria-busy="true"] > :first-child { animation: none; }
+/* Recipe ideas: the loading picture over the cards while recipes are made up */
+.pp-making-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pp-making { position: absolute; inset: 0; z-index: 2; display: flex; padding: var(--gap-stack) var(--screen-margin) var(--screen-margin); background: var(--milk); }
+.pp-making[hidden] { display: none; }
+.pp-making.is-done { pointer-events: none; animation: pp-fade-out .16s ease-in .34s both; }
+/* PAN TOSS: PanPan tosses the food while recipes are made. In the app these rules go in the one-screen stylesheet.
+   .pp-toss-scene  holds the picture, the bar and the line.  data-state="loading" or "ready"
+   .pp-toss        the picture, 260 x 330px.  --pp-toss-of = how many foods (1 to 4)
+   .pp-toss-food   one food.  --pp-toss-at = its place (0, 1, 2, 3), in the same order as in the page
+   Reduced motion: data-motion="reduced" on any parent, or the device's own setting. */
+.pp-toss-scene { flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--space-12); margin: auto; }
+.pp-toss { --pp-toss-loop: 1.6s; position: relative; flex: none; width: 260px; height: 330px; }
+
+/* PanPan: two groups that move as one, with the foods between them */
+.pp-toss-pan { position: absolute; left: 20px; top: 146px; width: 220px; height: 180px; transform-origin: 114px 170px; animation: pp-toss-pan var(--pp-toss-loop) infinite; }
+.pp-toss-pan > img { position: absolute; inset: 0; width: 220px; height: 180px; max-width: none; overflow: visible; }
+.pp-toss-pan > [data-layer="arm-left"] { transform-origin: 56px 122px; animation: pp-toss-arm-left var(--pp-toss-loop) infinite; }
+.pp-toss-pan > [data-layer="arm-right"] { transform-origin: 172px 127px; animation: pp-toss-arm-right var(--pp-toss-loop) infinite; }
+.pp-toss-pan > [data-layer="mouth"] { transform-origin: 112px 130px; animation: pp-toss-mouth var(--pp-toss-loop) infinite; }
+.pp-toss-pan > [data-layer="eyes-open"] { animation: pp-toss-look var(--pp-toss-loop) infinite, pp-toss-blink-open calc(var(--pp-toss-loop) * 3) infinite; }
+.pp-toss-pan > [data-layer="eyes-closed"] { opacity: 0; animation: pp-toss-blink-closed calc(var(--pp-toss-loop) * 3) infinite; }
+.pp-toss-shadow { position: absolute; left: 76px; top: 308px; width: 116px; height: 15px; border-radius: var(--radius-round); background: var(--beige-pressed); animation: pp-toss-shadow var(--pp-toss-loop) infinite; }
+
+/* The foods. The outer element goes sideways, the inner one goes up, down and round.
+   --pp-toss-mid is the place counted from the middle, as a share of the row: -0.375 to 0.375 with four foods */
+.pp-toss-food {
+  --pp-toss-mid: calc((var(--pp-toss-at) - (var(--pp-toss-of) - 1) / 2) / var(--pp-toss-of));
+  --pp-toss-fan: calc(var(--pp-toss-mid) * 248px);
+  --pp-toss-slot: calc(var(--pp-toss-mid) * 104px + 5px);
+  --pp-toss-up: calc(var(--pp-toss-mid) * var(--pp-toss-mid) * 200px - 180px);
+  --pp-toss-spin: 1;
+  position: absolute; left: 106px; top: 222px; width: 48px; height: 48px;
+  transform: translateX(var(--pp-toss-fan));
+  animation: var(--pp-toss-loop) infinite;
+}
+.pp-toss-food:nth-child(even) { --pp-toss-spin: -1; }
+.pp-toss-lift { display: block; width: 48px; height: 48px; transform: translateY(var(--pp-toss-up)); animation: var(--pp-toss-loop) infinite; }
+/* All leave together; each stays up a little longer than the one before */
+.pp-toss-food:nth-child(1) { animation-name: pp-toss-side-1; }
+.pp-toss-food:nth-child(2) { animation-name: pp-toss-side-2; }
+.pp-toss-food:nth-child(3) { animation-name: pp-toss-side-3; }
+.pp-toss-food:nth-child(4) { animation-name: pp-toss-side-4; }
+.pp-toss-food:nth-child(1) > .pp-toss-lift { animation-name: pp-toss-lift-1; }
+.pp-toss-food:nth-child(2) > .pp-toss-lift { animation-name: pp-toss-lift-2; }
+.pp-toss-food:nth-child(3) > .pp-toss-lift { animation-name: pp-toss-lift-3; }
+.pp-toss-food:nth-child(4) > .pp-toss-lift { animation-name: pp-toss-lift-4; }
+
+/* The bar: a pp-meter. Fast at first, slower and slower, and it waits at 95% */
+.pp-toss-bar { flex: none; width: 220px; height: 20px; }
+.pp-toss-bar > span { background: var(--butter); transform: translateX(-5%); animation: pp-toss-fill 60s cubic-bezier(.1, .6, .2, 1) var(--pp-toss-gone, 0ms) both; }
+.pp-toss-line { margin: 0; text-align: center; }
+
+/* Dip, flick, then one tiny bounce for each food that is really there */
+@keyframes pp-toss-pan {
+  0%, 100% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-in-out; }
+  11% { transform: translateY(0) scale(1.06, .88); animation-timing-function: cubic-bezier(.3, 0, .3, 1); }
+  20% { transform: translateY(-12px) scale(.96, 1.07); animation-timing-function: ease-in-out; }
+  31% { transform: translateY(0) scale(1.025, .965); animation-timing-function: ease-in-out; }
+  38%, 61% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  64% { transform: translateY(0) scale(1.015, .955); animation-timing-function: ease-in-out; }
+  69% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  72% { transform: translateY(0) scale(calc(1 + .015 * clamp(0, var(--pp-toss-of) - 1, 1)), calc(1 - .045 * clamp(0, var(--pp-toss-of) - 1, 1))); animation-timing-function: ease-in-out; }
+  77% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  80% { transform: translateY(0) scale(calc(1 + .015 * clamp(0, var(--pp-toss-of) - 2, 1)), calc(1 - .045 * clamp(0, var(--pp-toss-of) - 2, 1))); animation-timing-function: ease-in-out; }
+  85% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  88% { transform: translateY(0) scale(calc(1 + .015 * clamp(0, var(--pp-toss-of) - 3, 1)), calc(1 - .045 * clamp(0, var(--pp-toss-of) - 3, 1))); animation-timing-function: ease-in-out; }
+  94% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes pp-toss-shadow {
+  0%, 31%, 100% { transform: scale(1); animation-timing-function: ease-in-out; }
+  11% { transform: scale(1.06); animation-timing-function: cubic-bezier(.3, 0, .3, 1); }
+  20% { transform: scale(.78); animation-timing-function: ease-in-out; }
+}
+@keyframes pp-toss-arm-left {
+  0%, 38%, 100% { transform: rotate(0deg); animation-timing-function: ease-in-out; }
+  11% { transform: rotate(-7deg); animation-timing-function: ease-in-out; }
+  21% { transform: rotate(6deg); animation-timing-function: ease-in-out; }
+  60% { transform: rotate(-3deg); animation-timing-function: ease-in-out; }
+}
+@keyframes pp-toss-arm-right {
+  0%, 40%, 100% { transform: rotate(0deg); animation-timing-function: ease-in-out; }
+  11% { transform: rotate(16deg); animation-timing-function: ease-in-out; }
+  21% { transform: rotate(-26deg); animation-timing-function: ease-in-out; }
+  62% { transform: rotate(-8deg); animation-timing-function: ease-in-out; }
+}
+@keyframes pp-toss-mouth {
+  0%, 40%, 100% { transform: scale(1, 1); animation-timing-function: ease-in-out; }
+  11% { transform: scale(.9, .75); animation-timing-function: ease-in-out; }
+  21% { transform: scale(1.06, 1.18); animation-timing-function: ease-in-out; }
+}
+/* The eyes go up with the food, then along the row as each one lands */
+@keyframes pp-toss-look {
+  0%, 100% { transform: translate(0, 0); animation-timing-function: ease-in-out; }
+  11% { transform: translate(0, 1.5px); animation-timing-function: ease-in-out; }
+  23%, 42% { transform: translate(0, -2.5px); animation-timing-function: ease-in-out; }
+  58% { transform: translate(-3px, -1.5px); animation-timing-function: ease-in-out; }
+  84% { transform: translate(3px, -1px); animation-timing-function: ease-in-out; }
+}
+@keyframes pp-toss-blink-open { 0%, 96.4%, 99.4%, 100% { opacity: 1; } 96.9%, 98.9% { opacity: 0; } }
+@keyframes pp-toss-blink-closed { 0%, 96.4%, 99.4%, 100% { opacity: 0; } 96.9%, 98.9% { opacity: 1; } }
+
+@keyframes pp-toss-side-1 { 0%, 15%, 62%, 100% { transform: translateX(var(--pp-toss-slot)); animation-timing-function: cubic-bezier(.45, .3, .6, 1); } 38.5% { transform: translateX(var(--pp-toss-fan)); animation-timing-function: cubic-bezier(.4, 0, .6, .7); } }
+@keyframes pp-toss-side-2 { 0%, 15%, 70%, 100% { transform: translateX(var(--pp-toss-slot)); animation-timing-function: cubic-bezier(.45, .3, .6, 1); } 42.5% { transform: translateX(var(--pp-toss-fan)); animation-timing-function: cubic-bezier(.4, 0, .6, .7); } }
+@keyframes pp-toss-side-3 { 0%, 15%, 78%, 100% { transform: translateX(var(--pp-toss-slot)); animation-timing-function: cubic-bezier(.45, .3, .6, 1); } 46.5% { transform: translateX(var(--pp-toss-fan)); animation-timing-function: cubic-bezier(.4, 0, .6, .7); } }
+@keyframes pp-toss-side-4 { 0%, 15%, 86%, 100% { transform: translateX(var(--pp-toss-slot)); animation-timing-function: cubic-bezier(.45, .3, .6, 1); } 50.5% { transform: translateX(var(--pp-toss-fan)); animation-timing-function: cubic-bezier(.4, 0, .6, .7); } }
+/* Up fast, slow at the top, down fast, a little squash in the pan */
+@keyframes pp-toss-lift-1 {
+  0%, 100% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); animation-timing-function: ease-in-out; }
+  11% { transform: translateY(10px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.94, .84); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  15.5% { transform: translateY(-10px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.92, .96); animation-timing-function: cubic-bezier(.333, .667, .667, 1); }
+  38.75% { transform: translateY(var(--pp-toss-up)) rotate(calc(var(--pp-toss-spin) * 18deg)) scale(1, 1); animation-timing-function: cubic-bezier(.333, 0, .667, .333); }
+  62% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); animation-timing-function: ease-out; }
+  65% { transform: translateY(5px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.96, .82); animation-timing-function: ease-in-out; }
+  70% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); }
+}
+@keyframes pp-toss-lift-2 {
+  0%, 100% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); animation-timing-function: ease-in-out; }
+  11% { transform: translateY(10px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.94, .84); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  15.5% { transform: translateY(-10px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.92, .96); animation-timing-function: cubic-bezier(.333, .667, .667, 1); }
+  42.75% { transform: translateY(var(--pp-toss-up)) rotate(calc(var(--pp-toss-spin) * 18deg)) scale(1, 1); animation-timing-function: cubic-bezier(.333, 0, .667, .333); }
+  70% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); animation-timing-function: ease-out; }
+  73% { transform: translateY(5px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.96, .82); animation-timing-function: ease-in-out; }
+  78% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); }
+}
+@keyframes pp-toss-lift-3 {
+  0%, 100% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); animation-timing-function: ease-in-out; }
+  11% { transform: translateY(10px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.94, .84); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  15.5% { transform: translateY(-10px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.92, .96); animation-timing-function: cubic-bezier(.333, .667, .667, 1); }
+  46.75% { transform: translateY(var(--pp-toss-up)) rotate(calc(var(--pp-toss-spin) * 18deg)) scale(1, 1); animation-timing-function: cubic-bezier(.333, 0, .667, .333); }
+  78% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); animation-timing-function: ease-out; }
+  81% { transform: translateY(5px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.96, .82); animation-timing-function: ease-in-out; }
+  86% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); }
+}
+@keyframes pp-toss-lift-4 {
+  0%, 100% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); animation-timing-function: ease-in-out; }
+  11% { transform: translateY(10px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.94, .84); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  15.5% { transform: translateY(-10px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.92, .96); animation-timing-function: cubic-bezier(.333, .667, .667, 1); }
+  50.75% { transform: translateY(var(--pp-toss-up)) rotate(calc(var(--pp-toss-spin) * 18deg)) scale(1, 1); animation-timing-function: cubic-bezier(.333, 0, .667, .333); }
+  86% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); animation-timing-function: ease-out; }
+  89% { transform: translateY(5px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.96, .82); animation-timing-function: ease-in-out; }
+  94% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); }
+}
+
+/* Ready, half a second. These have no first keyframe on purpose: each starts from wherever the loop is, so nothing jumps */
+.pp-toss-scene[data-state="ready"] { animation: pp-toss-away .16s ease-in .34s forwards; }
+.pp-toss-scene[data-state="ready"] .pp-toss-pan { animation: pp-toss-pan var(--pp-toss-loop) infinite, pp-toss-catch .34s forwards; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food { animation-duration: var(--pp-toss-loop), .22s; animation-iteration-count: infinite, 1; animation-timing-function: ease, ease-out; animation-fill-mode: none, forwards; }
+.pp-toss-scene[data-state="ready"] .pp-toss-lift { animation-duration: var(--pp-toss-loop), .22s; animation-iteration-count: infinite, 1; animation-timing-function: ease, ease-in; animation-fill-mode: none, forwards; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food:nth-child(1) { animation-name: pp-toss-side-1, pp-toss-home; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food:nth-child(2) { animation-name: pp-toss-side-2, pp-toss-home; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food:nth-child(3) { animation-name: pp-toss-side-3, pp-toss-home; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food:nth-child(4) { animation-name: pp-toss-side-4, pp-toss-home; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food:nth-child(1) > .pp-toss-lift { animation-name: pp-toss-lift-1, pp-toss-land; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food:nth-child(2) > .pp-toss-lift { animation-name: pp-toss-lift-2, pp-toss-land; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food:nth-child(3) > .pp-toss-lift { animation-name: pp-toss-lift-3, pp-toss-land; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food:nth-child(4) > .pp-toss-lift { animation-name: pp-toss-lift-4, pp-toss-land; }
+.pp-toss-scene[data-state="ready"] [data-layer="eyes-open"] { animation: pp-toss-look var(--pp-toss-loop) infinite, pp-toss-away .06s .1s forwards; }
+.pp-toss-scene[data-state="ready"] [data-layer="eyes-closed"] { animation: pp-toss-show .06s .1s forwards; }
+.pp-toss-scene[data-state="ready"] [data-layer="mouth"] { animation: pp-toss-mouth var(--pp-toss-loop) infinite, pp-toss-grin .2s ease-out forwards; }
+.pp-toss-scene[data-state="ready"] .pp-toss-bar > span { animation: pp-toss-fill 60s cubic-bezier(.1, .6, .2, 1) var(--pp-toss-gone, 0ms) both, pp-toss-full .3s ease-out forwards; }
+@keyframes pp-toss-away { to { opacity: 0; } }
+@keyframes pp-toss-show { to { opacity: 1; } }
+@keyframes pp-toss-home { to { transform: translateX(var(--pp-toss-slot)); } }
+@keyframes pp-toss-land { to { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); } }
+@keyframes pp-toss-catch { 60% { transform: translateY(0) scale(1, 1); } 78% { transform: translateY(0) scale(1.04, .92); } 100% { transform: translateY(0) scale(1, 1); } }
+@keyframes pp-toss-grin { to { transform: scale(1.12, 1.18); } }
+@keyframes pp-toss-fill { from { transform: translateX(-100%); } to { transform: translateX(-5%); } }
+@keyframes pp-toss-full { to { transform: translateX(0); } }
+
+/* Reduced motion: the foods hang in a level row and only the bar moves */
+[data-motion="reduced"] .pp-toss-scene .pp-toss :is(.pp-toss-pan, .pp-toss-pan > img, .pp-toss-shadow, .pp-toss-food, .pp-toss-lift) { animation: none; }
+[data-motion="reduced"] .pp-toss-food { --pp-toss-up: -128px; }
+@media (prefers-reduced-motion: reduce) {
+  .pp-toss-scene[data-state] .pp-toss :is(.pp-toss-pan, .pp-toss-pan > img, .pp-toss-shadow, .pp-toss-food:nth-child(n), .pp-toss-food:nth-child(n) > .pp-toss-lift) { animation: none; }
+  .pp-toss-food { --pp-toss-up: -128px; }
+}
 
 /* Recipe: the heart, which beats when it is turned on */
 .pp-recipe-heart { flex: none; margin-bottom: var(--base-offset); }
