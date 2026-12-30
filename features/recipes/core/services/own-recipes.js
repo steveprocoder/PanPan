@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · the recipes people make themselves: starting one, ids nobody else has, and when one is finished */
+/* Helper, not on class diagram · the recipes people make themselves, and the ones the AI makes up: starting one, ids nobody else has, and when one is finished */
 import { Recipe } from '../models/Recipe.js';
 
 /** What a new recipe starts with (the prototype's saveDraft) */
@@ -10,6 +10,11 @@ export function newRecipe({ sourceUrl = null, sourceType = 'own', title = null }
   return new Recipe({
     recipeId: `own-${randomText(16)}`, title, sourceType, sourceUrl, baseServings: SERVES, preparationMinutes: 0, cookingMinutes: MINUTES, saved: true, isMine: true,
   });
+}
+
+/** A new, empty recipe the AI makes up. It isn't the person's own, and it is only kept once it gets a heart */
+export function newGeneratedRecipe({ title = null } = {}) {
+  return new Recipe({ recipeId: `ai-${randomText(16)}`, title, sourceType: 'generated', baseServings: SERVES, saved: false, isMine: false });
 }
 
 /** An id for one of its ingredients or steps. It starts with the recipe's id: the backend shows others no part that doesn't */

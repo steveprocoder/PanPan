@@ -2,7 +2,7 @@
 import { cookPicks } from '../../../inventory/index.js';
 import { RecipeSuggestionView } from '../views/RecipeSuggestionView.js';
 import { onRecipeScreen, settle } from './recipe-screen-setup.js';
-import { assert, deepEqual, equal, throws } from '../../../../tools/assert.js';
+import { assert, deepEqual, equal } from '../../../../tools/assert.js';
 
 const on = (screen, test, prepare) => onRecipeScreen({ params: { screen }, prepare, makeView: (controller) => new RecipeSuggestionView(controller) }, test);
 const names = (el) => [...el.querySelectorAll('.pp-recipe-name')].map((name) => name.textContent);
@@ -115,6 +115,7 @@ export async function aClosedScreenIgnoresLateNews() {
     view.destroy();
     await late;
     equal(view.el, null);
-    throws(() => view.showAIUnavailableMessage(), 'Phase 7');
+    view.showAIUnavailableMessage(new Error('late')); // nor does it draw on it
+    equal(view.el, null);
   });
 }

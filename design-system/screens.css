@@ -365,6 +365,14 @@
 .pp-ideas-note:empty { display: none; }
 .pp-ideas-kit { align-self: flex-start; border-style: dashed; border-color: var(--tomato); }
 .pp-ideas-kit-mark { color: var(--tomato); font-weight: 600; }
+/* Recipe ideas: "Make something up" under the cards, its picture pulsing while the AI writes, and why it couldn't */
+.pp-ideas-make { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-8); }
+.pp-ideas-make > .pp-pill-button[aria-busy="true"]:disabled { opacity: 1; cursor: progress; }
+.pp-ideas-make > .pp-pill-button[aria-busy="true"] > :first-child { animation: pp-blink 1.2s ease-in-out infinite; }
+.pp-ideas-why { flex-basis: 100%; text-align: center; }
+.pp-ideas-why:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .pp-ideas-make > .pp-pill-button[aria-busy="true"] > :first-child { animation: none; } }
+[data-motion="reduced"] .pp-ideas-make > .pp-pill-button[aria-busy="true"] > :first-child { animation: none; }
 
 /* Recipe: the heart, which beats when it is turned on */
 .pp-recipe-heart { flex: none; margin-bottom: var(--base-offset); }
@@ -378,6 +386,8 @@
 .pp-recipe-ready.is-all { background: var(--mint); }
 .pp-recipe-kit { padding-left: var(--space-4); }
 .pp-recipe-kit.is-missing { background: var(--beige); border-style: dashed; opacity: .6; }
+/* Recipe: the chip on a recipe the AI made up */
+.pp-recipe-made { background: var(--butter); }
 /* Recipe: too many people for what you have, with a way back to the most there is enough for */
 .pp-recipe-warn { display: flex; align-items: center; gap: var(--space-8); width: 100%; padding: var(--space-6) var(--space-6) var(--space-6) var(--space-12); background: var(--milk); border: var(--border-small) solid var(--tomato); border-radius: var(--radius-14); animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
 .pp-recipe-warn:empty { display: none; }

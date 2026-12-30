@@ -14,9 +14,10 @@ export const settle = (ms = 60) => new Promise((resolve) => { setTimeout(resolve
  *   params        the route's params
  *   prepare(kit)  changes the kitchen before the screen opens
  *   makeView(controller, repository)
+ *   ai            an AIRecipeService for the test, instead of the demo's
  * test and prepare get { el, repository, binAll(familyId), press(label) }
  */
-export async function onRecipeScreen({ params, prepare, makeView }, test) {
+export async function onRecipeScreen({ params, prepare, makeView, ai }, test) {
   recipeSession.reset();
   cookPicks.clear();
   const phone = h('div', { class: 'pp-phone', 'data-motion': 'reduced' });
@@ -38,7 +39,7 @@ export async function onRecipeScreen({ params, prepare, makeView }, test) {
     },
   };
   await prepare?.(kit);
-  const controller = new RecipeController({ repository });
+  const controller = new RecipeController({ repository, ...(ai ? { ai } : {}) });
   const view = makeView(controller, repository);
   controller.attach(view);
   phone.append(view.render());

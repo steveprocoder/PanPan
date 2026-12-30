@@ -11,7 +11,7 @@ import { SampleRecipeSource } from '../../sources/database/services/SampleRecipe
 import { RecipeController } from '../controllers/RecipeController.js';
 import { RecipeFilter } from '../models/RecipeFilter.js';
 import { recipeSession } from '../services/recipe-session.js';
-import { assert, deepEqual, equal, rejects, throws } from '../../../../tools/assert.js';
+import { assert, deepEqual, equal, rejects } from '../../../../tools/assert.js';
 
 const PASTA = 'rec-chicken-tomato-pasta';
 const PANCAKES = 'rec-banana-pancakes';
@@ -235,9 +235,11 @@ export async function onTheListMeansAnActiveList() {
   deepEqual([after.allListed, after.leftToBuy, after.rows[`${PANCAKES}-i4`].onList], [true, 2, true]);
 }
 
-export async function aiRecipesWaitForPhase7() {
-  const { controller } = await setup();
-  throws(() => controller.generateAIRecipe([]));
+export async function aiRecipesGoToTheIdeasWithoutBeingSaved() {
+  const { controller, repository } = await setup();
+  const recipes = await controller.generateAIRecipe(['fam-banana']);
+  deepEqual([recipes.length, recipes.every((recipe) => recipe.sourceType === 'generated' && !recipe.saved && !recipe.isMine)], [3, true]);
+  equal((await repository.loadSavedRecipes()).some((recipe) => recipe.sourceType === 'generated'), false);
 }
 
 /** S2.9 allows 5 seconds for ideas */

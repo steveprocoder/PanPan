@@ -1,12 +1,15 @@
-/* RecipeController «C» · diagram V2 · feature: recipes · status: stub */
+/* RecipeController «C» · diagram V2 · feature: recipes · status: built */
 import { Controller } from '../../../../core/base/Controller.js';
 import { repository } from '../../../../core/data/LocalRepository.js';
+import { ApiError } from '../../../../core/data/api.js';
+import { DATA_SOURCE } from '../../../../core/data/config.js';
 import { emit } from '../../../../core/event-bus.js';
 import { router } from '../../../../core/router.js';
 import { today } from '../../../../core/util/dates.js';
 import { UnitConversionService } from '../../../../shared/catalogue/services/UnitConversionService.js';
 import { cookPicks } from '../../../inventory/index.js';
 import { RecipeFilter } from '../models/RecipeFilter.js';
+import { AIRecipeService } from '../services/AIRecipeService.js';
 import { isFinished } from '../services/own-recipes.js';
 import { findLink } from '../services/recipe-link.js';
 import { RecipeRankingService } from '../services/RecipeRankingService.js';
@@ -18,6 +21,11 @@ import { sources as allSources } from '../sources.js';
 const USER_ID = 'user-1';
 /** Recipe ideas shows the best few */
 const IDEAS = 3;
+/** "Make something up" uses at most this many of the picked foods first or, with none picked, the ones that go off soonest (the prototype's makeUp) */
+const MOST_PICKED = 4;
+const SOONEST = 2;
+/** The demo has no backend, so there its recipes are canned */
+const MOCK = DATA_SOURCE !== 'database';
 /** The stepper on the recipe page */
 const MIN_SERVINGS = 1;
 const MAX_SERVINGS = 12;
@@ -26,7 +34,7 @@ const MAX_SERVINGS = 12;
  * Links on the diagram:
  *   - - > RecipeRankingService (dependency) ranks recipes
  *   - - > RecipeDatabase (dependency) fetches recipes · through the 'database' source (core/sources.js)
- *   - - > AIRecipeService (dependency) generates recipes · Phase 7
+ *   - - > AIRecipeService (dependency) generates recipes
  *   - - > LocalRepository (dependency) saves recipes
  *
  * One controller class for every recipe screen; each open screen has its own instance. The route's params say which:
@@ -34,24 +42,28 @@ const MAX_SERVINGS = 12;
  *   { screen: 'ideas' }   Recipe ideas         showFilters, then showMatches or showClosestMatches(matches, scene)
  *   { screen: 'saved' }   Recipes (Browse)     showMatches(matches, scene), for one of its tabs: 'saved', 'mine' or 'everyone'
  *   { recipeId }          the Recipe page      showRecipe(recipe, scene) and the other show methods of RecipeDetailView
- * Built: everything but generateAIRecipe (Phase 7). Every operation is async, as the data is.
+ * Every operation is async, as the data is. generateAIRecipe gives a list of up to three to pick from, where V4 says one Recipe. They are kept
+ * in recipeSession, not saved: while they fit the picked foods and the time they take the place of the ideas ("picks").
  * A recipe the person made (isMine) is kept with the saved ones. It is changed on the 'draft' screen (ReelImportController).
  * A saved recipe is a full copy. It is used instead of the source's one, and is all there is when no source can be reached (UC3).
  *
  * The views' second argument, `scene`, is not on V4 (a change for the team to agree, as KitchenView's is). recipe-scenes.js works it out:
  *   pick    { screen, tiles, showCards, showMacros }
- *   ideas   { screen, cards, onlySaved, actions: { limitTime(minutes), clearFilters() } }
+ *   ideas   { screen, cards, onlySaved, mock, picks, busy, actions: { limitTime(minutes), clearFilters(), makeUp(), backToIdeas() } }
+ *           picks: the cards are the three to pick from. busy: they are being made. mock: the demo's are canned
  *   saved   { screen, tab, cards, actions: { openTab(tab), write(), addLink(text), open(recipeId) } }
- *   recipe  recipePage()'s fields, and { match, servings, minServings, maxServings, showCards, showMacros }
+ *   recipe  recipePage()'s fields, and { mock, match, servings, minServings, maxServings, showCards, showMacros }
  * Views call resume() when the kitchen, the list or the saved recipes change.
  *
  * new RecipeController()                                  the app's repository and the registered sources
- * new RecipeController({ repository, sources, units })    others (tests)
+ * new RecipeController({ repository, sources, units, ai })    others (tests)
  */
 export class RecipeController extends Controller {
   #repository;
   #sources;
   #units;
+  #ai;
+  #waitingFor = null;
   #screen = null;
   #tab = 'everyone';
   #recipe = null;
@@ -59,11 +71,12 @@ export class RecipeController extends Controller {
   #saving = false;
   #load = 0;
 
-  constructor({ repository: repo = repository, sources = allSources, units = new UnitConversionService() } = {}) {
+  constructor({ repository: repo = repository, sources = allSources, units = new UnitConversionService(), ai = new AIRecipeService() } = {}) {
     super();
     this.#repository = repo;
     this.#sources = sources;
     this.#units = units;
+    this.#ai = ai;
   }
 
   /** The screen opens. A recipe nobody has (any more) goes back to where it was opened from */
@@ -98,14 +111,22 @@ export class RecipeController extends Controller {
     return (await this.#rank(filter)).matches;
   }
 
-  /** +generateAIRecipe(List<String> familyIds) Recipe */
-  generateAIRecipe(familyIds) {
-    throw new Error('Not built yet: RecipeController.generateAIRecipe');
+  /**
+   * +generateAIRecipe(List<String> familyIds) List<Recipe> · "Make something up": up to three recipes to pick from. familyIds are the picked
+   * foods; with none it uses what goes off soonest. Asked again while it works, it waits for the same ones. When it fails the screen says so,
+   * the ideas stay, and it gives none.
+   */
+  async generateAIRecipe(familyIds) {
+    recipeSession.running ??= this.#makeUp(familyIds).finally(() => { recipeSession.running = null; });
+    const made = this.#waitFor(recipeSession.running);
+    await this.#show();
+    return made;
   }
 
   /** +selectRecipe(String recipeId) Recipe · opens it at its own number of servings. The saved copy, else the source's; null when nobody has it */
   async selectRecipe(recipeId) {
     this.#recipe = await this.#findRecipe(recipeId);
+    recipeSession.open(recipeId);
     this.#servings = this.#recipe?.baseServings ?? null;
     if (this.#recipe) fillIn(this.#recipe, await this.#repository.loadInventory());
     return this.#recipe;
@@ -170,26 +191,69 @@ export class RecipeController extends Controller {
 
   async #showIdeas() {
     const load = ++this.#load;
-    const { filter } = recipeSession;
-    const { matches, onlySaved } = await this.#rank(filter);
-    if (load !== this.#load) return;
+    const { filter, running } = recipeSession;
+    if (running) this.#waitFor(running); // it was started before this screen was opened (again)
+    if (recipeSession.picks?.madeFor !== whatIsAsked()) recipeSession.picks = null; // other foods or another time: they no longer fit
+    const picks = recipeSession.picks?.recipes;
+    const { matches, onlySaved } = picks ? { matches: await this.#matchesOf(picks), onlySaved: false } : await this.#rank(filter);
+    if (load !== this.#load || !this.view) return;
     const best = matches.slice(0, IDEAS);
     const scene = {
-      screen: 'ideas', cards: cardsOf(best), onlySaved,
-      actions: { limitTime: (minutes) => this.#changeFilter(() => { filter.maxPreparationMinutes = minutes; }), clearFilters: () => this.#changeFilter(() => filter.clear()) },
+      screen: 'ideas', cards: cardsOf(best, { withTime: Boolean(picks) }), onlySaved, mock: MOCK, picks: Boolean(picks), busy: Boolean(recipeSession.running),
+      actions: {
+        limitTime: (minutes) => this.#changeFilter(() => { filter.maxPreparationMinutes = minutes; }), clearFilters: () => this.#changeFilter(() => filter.clear()),
+        makeUp: () => this.generateAIRecipe(cookPicks.list()),
+        backToIdeas: () => this.#changeFilter(() => { recipeSession.picks = null; }),
+      },
     };
     this.view.showFilters?.(filter, scene);
-    if (best.length && !best.some((match) => match.isFullyAvailable())) this.view.showClosestMatches?.(best, scene);
+    if (picks) this.view.showMatches?.(best, scene);
+    else if (best.length && !best.some((match) => match.isFullyAvailable())) this.view.showClosestMatches?.(best, scene);
     else this.view.showMatches?.(best, scene);
+  }
+
+  /** Makes the three, for the foods picked and the time chosen now */
+  async #makeUp(familyIds) {
+    const madeFor = whatIsAsked();
+    const store = await this.#repository.loadInventory();
+    const usable = pickTiles(store, {}, today()).map((tile) => tile.familyId); // soonest first
+    const picked = familyIds.filter((familyId) => usable.includes(familyId)).slice(0, MOST_PICKED);
+    const families = (picked.length ? picked : usable.slice(0, SOONEST)).map((familyId) => store.catalogue.findFamily(familyId));
+    if (!families.length) throw new ApiError('There’s no food to cook with yet', 422);
+    const recipes = await this.#ai.generateRecipe(families, store.cookware.filter((item) => item.owned), recipeSession.filter);
+    recipeSession.picks = { recipes, madeFor };
+    return recipes;
+  }
+
+  /** Shows what comes of the recipes being made, once on each screen. Nothing opens by itself */
+  async #waitFor(running) {
+    if (this.#waitingFor === running) return running.catch(() => []);
+    this.#waitingFor = running;
+    try {
+      const recipes = await running;
+      await this.#show();
+      return recipes;
+    } catch (why) {
+      if (why?.status === undefined) console.error(why); // a fault in the app, not the connection
+      await this.#show();
+      this.view?.showAIUnavailableMessage?.(why);
+      return [];
+    }
+  }
+
+  /** The recipes in their own order, each matched to the kitchen for the people it is written for */
+  async #matchesOf(recipes) {
+    const store = await this.#repository.loadInventory();
+    const ranking = this.#rankingOf(recipes, store);
+    return recipes.map((recipe) => ranking.matchRecipe(recipe, store, recipe.baseServings));
   }
 
   async #showSaved() {
     const load = ++this.#load;
     const tab = this.#tab;
-    const [recipes, store] = await Promise.all([this.#recipesOn(tab), this.#repository.loadInventory()]);
+    const recipes = await this.#recipesOn(tab);
+    const matches = await this.#matchesOf(recipes);
     if (load !== this.#load) return;
-    const ranking = this.#rankingOf(recipes, store);
-    const matches = recipes.map((recipe) => ranking.matchRecipe(recipe, store, recipe.baseServings));
     this.view.showMatches?.(matches, {
       screen: 'saved', tab, cards: cardsOf(matches),
       actions: {
@@ -209,7 +273,9 @@ export class RecipeController extends Controller {
     const kept = await this.#repository.loadSavedRecipes();
     if (tab !== 'everyone') return kept.filter((recipe) => recipe.isMine === (tab === 'mine'));
     const found = await Promise.all(this.#sources.map((source) => ask(source, () => source.listRecipes(new RecipeFilter()))));
-    const all = [...kept.filter((recipe) => recipe.isMine && recipe.isPublic && isFinished(recipe)), ...found.flatMap((recipes) => recipes ?? [])];
+    // What the AI made up for you is nobody else's: it is on Recipe ideas, and under Saved with a heart
+    const theirs = found.flatMap((recipes) => recipes ?? []).filter((recipe) => recipe.sourceType !== 'generated');
+    const all = [...kept.filter((recipe) => recipe.isMine && recipe.isPublic && isFinished(recipe)), ...theirs];
     return [...all.filter((recipe) => recipe.creatorName), ...all.filter((recipe) => !recipe.creatorName)];
   }
 
@@ -243,7 +309,7 @@ export class RecipeController extends Controller {
     if (!this.view || load !== this.#load) return match;
     this.view.showRecipe?.(recipe, {
       ...recipePage(match, { store, list, places: namesOf(locations), today: today() }),
-      match, servings, minServings: MIN_SERVINGS, maxServings: MAX_SERVINGS, ...cardChoices(profile),
+      mock: MOCK, match, servings, minServings: MIN_SERVINGS, maxServings: MAX_SERVINGS, ...cardChoices(profile),
     });
     this.view.showAvailability?.(match);
     this.view.showCookwareStatus?.(recipe.getCookware());
@@ -309,5 +375,7 @@ function fillIn(recipe, store) {
 }
 
 const namesOf = (locations) => Object.fromEntries(locations.map((location) => [location.locationId, location.locationName]));
-const cardsOf = (matches) => Object.fromEntries(matches.map((match) => [match.matchId, recipeCard(match)]));
+const cardsOf = (matches, options) => Object.fromEntries(matches.map((match) => [match.matchId, recipeCard(match, options)]));
+/** What "Make something up" would be asked now, to compare: the foods picked and the time */
+const whatIsAsked = () => JSON.stringify([[...cookPicks.list()].sort(), recipeSession.filter.maxPreparationMinutes]);
 const cardChoices = (profile) => ({ showCards: profile?.foodCardsEnabled ?? true, showMacros: profile?.macroTrackingEnabled ?? true });

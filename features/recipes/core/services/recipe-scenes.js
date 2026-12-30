@@ -31,8 +31,8 @@ export function pickTiles(store, places, today) {
     .sort((a, b) => a.days - b.days);
 }
 
-/** A recipe's card on Recipe ideas and Saved: its pictures, how many ingredients are short, and the cookware you don't own */
-export function recipeCard(match) {
+/** A recipe's card on Recipe ideas and Saved: its pictures, how many ingredients are short, and the cookware you don't own. withTime adds how long it takes */
+export function recipeCard(match, { withTime = false } = {}) {
   const { recipe } = match;
   const name = recipe.title || 'No name yet';
   const unfinished = !isFinished(recipe);
@@ -41,16 +41,19 @@ export function recipeCard(match) {
   const names = missing.map(({ name }) => name).join(', ');
   return {
     recipeId: recipe.recipeId, name, icons: recipe.getIngredients().map(iconOf), short, ready: match.isFullyAvailable(), missing, unfinished,
-    notes: cardNotes(recipe, unfinished),
+    notes: [...(withTime ? [{ text: `⏱ ${timeText(recipe)}` }] : []), ...cardNotes(recipe, unfinished)],
     label: name + (unfinished ? ', not finished' : short ? `, ${short} missing` : match.isFullyAvailable() ? ', you have everything' : '') + (missing.length ? `, needs ${names}` : ''),
     missingLabel: missing.length ? `You don’t have: ${names}` : '',
   };
 }
 
+/** The AI made it up ("Make something up") */
+const isGenerated = (recipe) => recipe.sourceType === 'generated';
+
 /** The small print on a card: { icon, text } each. Who made it, or for your own, where it is from and who can see it */
 function cardNotes(recipe, unfinished) {
   const { from, seenBy, by } = originOf(recipe);
-  return [by && { text: by }, recipe.isMine && from && { icon: from.icon, text: from.name }, unfinished ? { text: 'Not finished' } : seenBy && { text: seenBy }].filter(Boolean);
+  return [isGenerated(recipe) && { text: 'Generated' }, by && { text: by }, recipe.isMine && from && { icon: from.icon, text: from.name }, unfinished ? { text: 'Not finished' } : seenBy && { text: seenBy }].filter(Boolean);
 }
 
 /** Where a recipe comes from: { by: 'By Sam', seenBy: 'Public' or 'Private' for your own, from: placeOf() its link, link }, each null when it has none */
@@ -71,6 +74,7 @@ export function recipePage(match, { store, list, places, today }) {
   const shortfalls = match.getShortfalls();
   return {
     time: timeText(recipe),
+    generated: isGenerated(recipe),
     hero: heroIcons(recipe),
     origin: originOf(recipe),
     ready: match.getAvailableIngredients().length,

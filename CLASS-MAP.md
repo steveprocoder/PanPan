@@ -73,9 +73,9 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | IngredientAvailability | «M» | `features/recipes/core/models/IngredientAvailability.js` | V2 | built | worked out each time, never stored; schema `ingredient-availability.schema.js`. Runtime fields `ingredient`, `pool`, `substitute` |
 | RecipeFilter | «M» | `features/recipes/core/models/RecipeFilter.js` | V2 | built | one for the session (`core/services/recipe-session.js`), never stored; schema `recipe-filter.schema.js` |
 | RecipeRankingService | «M» | `features/recipes/core/services/RecipeRankingService.js` | V2 | built | made with the recipes to rank: `new RecipeRankingService({ recipes, units })` (not on V4). Remembers the kitchen, servings and filter of its last `rank()` or `matchRecipe()` |
-| AIRecipeService | «M» | `features/recipes/core/services/AIRecipeService.js` | V4 | stub | changed in V4. Built: `extractRecipeDraft`, `validateRecipe`, `isAvailable` (Gemini, asked by `backend/recipe_import.py`). `generateRecipe` is Phase 7 |
-| RecipeController | «C» | `features/recipes/core/controllers/RecipeController.js` | V2 | stub | Built (Phase 5): everything but `generateAIRecipe` (Phase 7). `swapIngredient` has no button on any screen. Gives its views a `scene` (not on V4) |
-| RecipeSuggestionView | «V» | `features/recipes/core/views/RecipeSuggestionView.js` | V2 | stub | Built (Phase 5): `showFilters`, `showMatches`, `showClosestMatches`. `showAIUnavailableMessage` is Phase 7. One view, three routes: `cook`, `recipes`, `saved` |
+| AIRecipeService | «M» | `features/recipes/core/services/AIRecipeService.js` | V4 | built | changed in V4. Gemini, asked by `backend/recipe_import.py`. `generateRecipe` gives a list of up to three (V4: one Recipe); MOCK in the demo |
+| RecipeController | «C» | `features/recipes/core/controllers/RecipeController.js` | V2 | built | `generateAIRecipe` gives a list of up to three (V4: one Recipe). `swapIngredient` has no button on any screen. Gives its views a `scene` (not on V4) |
+| RecipeSuggestionView | «V» | `features/recipes/core/views/RecipeSuggestionView.js` | V2 | built | `showAIUnavailableMessage` gets `why`, the error (not on V4). One view, three routes: `cook`, `recipes`, `saved` |
 | RecipeDetailView | «V» | `features/recipes/core/views/RecipeDetailView.js` | V2 | stub | Built (Phase 5): everything but `showMacrosPerServing` (Phase 6). Makes its own ShoppingListController; opens `cookhow` for the CookingController |
 | RecipeDatabase | «M» | `features/recipes/sources/database/services/RecipeDatabase.js` | V2 | built | async; asks the source `recipe-config.js` names: the backend's database, or sample data |
 | ReelImport | «M» | `features/recipes/sources/reel-import/models/ReelImport.js` | V2 | built | schema `reel-import.schema.js`, collection `reelImports`. Not stored: the recipe keeps the link |
@@ -319,15 +319,16 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/recipes/core/data/recipes.seed.js` | Seed: the two saved recipes | working |
 | `features/recipes/core/data/recipeIngredients.seed.js` | Seed: their ingredients | working |
 | `features/recipes/core/data/recipeSteps.seed.js` | Seed: their steps | working |
-| `features/recipes/core/services/recipe-session.js` | The one RecipeFilter every RecipeController shares for the session | working |
+| `features/recipes/core/services/recipe-session.js` | What every RecipeController shares for the session: the one RecipeFilter, and the recipes the AI made up | working |
+| `features/recipes/core/services/mock-ideas.js` | MOCK "Make something up" for the demo: three canned recipes | working (MOCK) |
 | `features/recipes/core/services/recipe-text.js` | How recipes read: the whole time, the first foods' pictures, an ingredient's amount | working |
 | `features/recipes/core/services/recipe-scenes.js` | What the recipe screens draw, as plain text and numbers: `pickTiles`, `recipeCard`, `recipePage` | working |
 | `features/recipes/core/data/mock-recipes.js` | Mock recipes for the backend's test account and Mia | working |
-| `features/recipes/core/services/own-recipes.js` | Your own recipes: starting one, its ids, and when it is finished | working |
+| `features/recipes/core/services/own-recipes.js` | Your own recipes and made-up ones: starting one, its ids, and when it is finished | working |
 | `features/recipes/core/services/recipe-link.js` | Finds the link in pasted or shared text, and says where it goes | working |
 | `features/recipes/core/services/recipe-rows.js` | A Recipe from a source's plain row | working |
 | `features/recipes/core/views/parts/WhatDoICook.js` | Draws What Do I Cook? | working |
-| `features/recipes/core/views/parts/RecipeIdeas.js` | Draws Recipe ideas | working |
+| `features/recipes/core/views/parts/RecipeIdeas.js` | Draws Recipe ideas, with "Make something up" and its three recipes | working |
 | `features/recipes/core/views/parts/SavedRecipes.js` | Draws Recipes (Browse recipes): its tabs and cards | working |
 | `features/recipes/core/views/parts/AddRecipe.js` | "Add a recipe" on Saved: the three ways, and the box for a link | working |
 | `features/recipes/core/views/parts/MatchCard.js` | A recipe card with its badge and missing cookware | working |
@@ -337,6 +338,8 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/recipes/core/tests/RecipeRankingService.test.js` | Tests for the ranking (the evidence for T2.3) | working |
 | `features/recipes/core/tests/RecipeController.test.js` | Tests for RecipeController, with a time limit on `suggestRecipes` | working |
 | `features/recipes/core/tests/suggestion-screens.test.js` | Tests for What Do I Cook?, Recipe ideas and Saved (need a page) | working |
+| `features/recipes/core/tests/ai-ideas.test.js` | Tests for "Make something up" and the ai-generated source | working |
+| `features/recipes/core/tests/ai-ideas-screens.test.js` | Tests for "Make something up" on its screens (need a page) | working |
 | `features/recipes/core/tests/recipe-page.test.js` | Tests for the Recipe page (need a page) | working |
 | `features/recipes/core/tests/recipe-link.test.js` | Tests for finding a link and where it goes | working |
 | `features/recipes/core/tests/own-recipes.test.js` | Tests for your own and other people's recipes on the recipe screens (need a page) | working |
@@ -348,7 +351,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/recipes/sources/database/services/SampleRecipeSource.js` | The sample recipe source (`?recipes=offline`) | working |
 | `features/recipes/sources/database/data/recipes-sample.js` | Sample data: the prototype's nine recipes, with grams, steps and timers | working |
 | `features/recipes/sources/database/tests/RecipeDatabase.test.js` | Tests for the recipe database seam and the sample data | working |
-| `features/recipes/sources/ai-generated/source.js` | The AI generated source: not available until Phase 7 | working |
+| `features/recipes/sources/ai-generated/source.js` | The AI generated source: the recipes made up this session | working |
 | `features/recipes/sources/reel-import/source.js` | The reel import source: offers no recipes itself | working |
 | `features/recipes/sources/reel-import/services/recipe-draft.js` | What Check recipe shows and changes, and what the recipe still needs | working |
 | `features/recipes/sources/reel-import/views/parts/RecipeEditor.js` | Draws Check recipe | working |

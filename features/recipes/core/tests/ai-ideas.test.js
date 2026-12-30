@@ -1,0 +1,207 @@
+/* Helper, not on class diagram · tests for "Make something up": what it is made from, the demo's canned recipes, what the backend is sent, two taps, errors, and what the ai-generated source offers */
+import { HardcodedDataSource } from '../../../../core/data/sources/HardcodedDataSource.js';
+import { LocalRepository } from '../../../../core/data/LocalRepository.js';
+import { ApiError } from '../../../../core/data/api.js';
+import { collections } from '../../../../core/feature-registry.js';
+import { InventoryController, cookPicks } from '../../../inventory/index.js';
+import aiGenerated from '../../sources/ai-generated/source.js';
+import { RecipeController } from '../controllers/RecipeController.js';
+import { RecipeFilter } from '../models/RecipeFilter.js';
+import { AIRecipeService } from '../services/AIRecipeService.js';
+import { pickTiles } from '../services/recipe-scenes.js';
+import { recipeSession } from '../services/recipe-session.js';
+import { today } from '../../../../core/util/dates.js';
+import { assert, deepEqual, equal } from '../../../../tools/assert.js';
+
+/** What the backend answers with (backend/recipe_idea.py) */
+const FOUND = {
+  title: 'Mushroom omelette', baseServings: 2, preparationMinutes: 5, cookingMinutes: 10, cookwareIds: ['cw-hob'],
+  ingredients: [{ displayText: 'Eggs', itemId: 'item-eggs', familyId: 'fam-eggs', quantity: 4, unit: 'unit', grams: 240, optional: false }],
+  steps: [{ instruction: 'Fry the eggs.', uses: [0], timerSeconds: 300, videoTimestampSeconds: null }],
+};
+const found = (...titles) => ({ recipes: titles.map((title) => ({ ...FOUND, title })) });
+const titles = (recipes) => recipes.map((recipe) => recipe.title);
+
+async function setup({ ai } = {}) {
+  recipeSession.reset();
+  cookPicks.clear();
+  const source = new HardcodedDataSource({ collections });
+  await source.loadSeeds();
+  const repository = new LocalRepository({ source, collections });
+  const errors = [];
+  const shown = [];
+  const open = async (screen = 'ideas') => {
+    const controller = new RecipeController({ repository, sources: [aiGenerated], ...(ai ? { ai } : {}) });
+    controller.attach({ showFilters: () => {}, showMatches: (matches, scene) => shown.push(scene), showClosestMatches: (matches, scene) => shown.push(scene), showAIUnavailableMessage: (why) => errors.push(why) });
+    await controller.enter({ screen });
+    return controller;
+  };
+  return { repository, open, errors, shown, scene: () => shown.at(-1) };
+}
+
+/** An AI whose answers the test gives, one by one */
+function slowAI() {
+  const waiting = [];
+  const ai = new AIRecipeService({ api: (...sent) => new Promise((resolve, reject) => { waiting.push({ sent, resolve, reject }); }) });
+  return { ai, waiting };
+}
+const tick = () => new Promise((resolve) => { setTimeout(resolve, 30); });
+
+export async function theDemoMakesThreeFromThePickedFoodsWithoutTheInternet() {
+  const { open } = await setup();
+  const real = globalThis.fetch;
+  globalThis.fetch = () => { throw new Error('it asked the internet'); };
+  try {
+    const recipes = await (await open()).generateAIRecipe(['fam-eggs', 'fam-banana']);
+    deepEqual(titles(recipes), ['Eggs and banana skillet', 'Eggs and banana stir-fry', 'Eggs and banana hash']);
+    deepEqual(recipes.map((recipe) => recipe.preparationMinutes + recipe.cookingMinutes), [20, 15, 25]);
+    const [first] = recipes;
+    deepEqual([first.baseServings, first.cookwareIds, first.ingredients.map((ingredient) => ingredient.familyId)], [2, ['cw-frying-pan', 'cw-hob'], ['fam-eggs', 'fam-banana']]);
+    deepEqual(first.steps.map((step) => step.instruction), ['Chop the eggs and banana into bite-size pieces.', 'Heat a little oil and fry the eggs for 6 minutes.', 'Add the rest and cook for 5 minutes, stirring.', 'Season, taste and serve.']);
+    assert(first.recipeId.startsWith('ai-') && first.ingredients.every((ingredient) => ingredient.ingredientId.startsWith(first.recipeId)));
+    deepEqual([first, ...first.ingredients, ...first.steps].flatMap((model) => model.validate()), []);
+  } finally {
+    globalThis.fetch = real;
+  }
+}
+
+export async function withNothingPickedItUsesTheTwoThatGoOffSoonest() {
+  const { open, repository } = await setup();
+  const [recipe] = await (await open()).generateAIRecipe([]);
+  const soonest = pickTiles(await repository.loadInventory(), {}, today()).slice(0, 2).map((tile) => tile.familyId);
+  deepEqual(recipe.ingredients.map((ingredient) => ingredient.familyId), soonest);
+}
+
+export async function atMostFourPicksAndNeverFoodThatIsGone() {
+  const { open, repository } = await setup();
+  const families = pickTiles(await repository.loadInventory(), {}, today()).slice(0, 6).map((tile) => tile.familyId);
+  const controller = await open();
+  const [recipe] = await controller.generateAIRecipe(['fam-saffron', ...families]);
+  deepEqual(recipe.ingredients.map((ingredient) => ingredient.familyId), families.slice(0, 4));
+}
+
+export async function aNameThatWasUsedGetsANumber() {
+  const { open } = await setup();
+  const controller = await open();
+  await controller.generateAIRecipe(['fam-eggs']);
+  deepEqual(titles(await controller.generateAIRecipe(['fam-eggs'])), ['Eggs skillet 2', 'Eggs stir-fry 2', 'Eggs hash 2']);
+}
+
+export async function theBackendIsSentIdsAndTheTimeOnly() {
+  const { ai, waiting } = slowAI();
+  const { open } = await setup({ ai });
+  recipeSession.filter.maxPreparationMinutes = 30;
+  const made = (await open()).generateAIRecipe(['fam-eggs']);
+  await tick();
+  const [method, path, body] = waiting[0].sent;
+  deepEqual([method, path, body.familyIds, body.maxMinutes, Object.keys(body)], ['POST', 'import/ideas', ['fam-eggs'], 30, ['familyIds', 'cookwareIds', 'maxMinutes']]);
+  equal(body.cookwareIds.includes('cw-blender'), false, 'only what you own');
+  waiting[0].resolve(found('Mushroom omelette'));
+  const [recipe] = await made;
+  const [ingredient] = recipe.ingredients;
+  deepEqual([ingredient.sourceQuantity, ingredient.sourceUnit, ingredient.baseGrams, recipe.steps[0].ingredientIds, recipe.steps[0].timerSeconds], [4, 'unit', 240, [ingredient.ingredientId], 300]);
+}
+
+export async function twoTapsAskOnce() {
+  const { ai, waiting } = slowAI();
+  const { open, scene } = await setup({ ai });
+  const controller = await open();
+  const both = Promise.all([controller.generateAIRecipe([]), controller.generateAIRecipe([])]);
+  await tick();
+  deepEqual([waiting.length, scene().busy, scene().picks], [1, true, false]);
+  waiting[0].resolve(found('One', 'Two', 'Three'));
+  deepEqual((await both).map((recipes) => recipes.length), [3, 3]);
+  deepEqual([scene().busy, scene().picks, Object.values(scene().cards).map((card) => card.name)], [false, true, ['One', 'Two', 'Three']]);
+  deepEqual(Object.values(scene().cards)[0].notes, [{ text: '⏱ 15 min' }, { text: 'Generated' }]);
+}
+
+export async function aScreenOpenedAgainWaitsForTheSameOnes() {
+  const { ai, waiting } = slowAI();
+  const { open, scene, errors } = await setup({ ai });
+  (await open()).generateAIRecipe([]);
+  await open();
+  equal(scene().busy, true);
+  await tick();
+  waiting[0].resolve(found('One'));
+  await tick();
+  deepEqual([waiting.length, scene().picks, errors.length], [1, true, 0]);
+  await open();
+  equal(scene().picks, true, 'and they are there later too');
+}
+
+export async function whenItFailsTheIdeasStayAndTheScreenSaysWhy() {
+  const { ai, waiting } = slowAI();
+  const { open, scene, errors } = await setup({ ai });
+  const controller = await open();
+  const made = controller.generateAIRecipe([]);
+  await tick();
+  waiting[0].reject(new ApiError('x', 502));
+  deepEqual([await made, errors.map((why) => why.status), scene().picks, scene().busy], [[], [502], false, false]);
+  controller.generateAIRecipe([]);
+  await tick();
+  equal(waiting.length, 2, 'it can be asked again');
+}
+
+export async function anEmptyKitchenIsNotAskedAbout() {
+  const { ai, waiting } = slowAI();
+  const { open, errors, repository } = await setup({ ai });
+  const inventory = new InventoryController({ repository });
+  for (const batch of (await repository.loadInventory()).getActiveBatches()) await inventory.removeBatch(batch.batchId);
+  await (await open()).generateAIRecipe([]);
+  deepEqual([waiting.length, errors[0].status, errors[0].message], [0, 422, 'There’s no food to cook with yet']);
+}
+
+export async function otherFoodsAnotherTimeOrGoingBackGivesTheIdeasAgain() {
+  const { open, scene } = await setup();
+  const controller = await open();
+  for (const change of [() => scene().actions.limitTime(15), () => scene().actions.limitTime(null), () => scene().actions.backToIdeas(), async () => { cookPicks.toggle('fam-eggs'); await controller.resume(); }]) {
+    await controller.generateAIRecipe([]);
+    equal(scene().picks, true);
+    await change();
+    equal(scene().picks, false);
+  }
+}
+
+export async function theDemoShowsItsThreeWhateverTheTime() {
+  const { open, scene } = await setup();
+  const controller = await open();
+  await scene().actions.limitTime(15);
+  await controller.generateAIRecipe([]);
+  equal(Object.keys(scene().cards).length, 3);
+}
+
+export async function theSourceFindsEveryOneButOffersOnlyTheOpenedOnes() {
+  const { open } = await setup();
+  equal(await aiGenerated.isAvailable(), false);
+  const [first, second, third] = await (await open()).generateAIRecipe(['fam-eggs']);
+  const listed = async (minutes = null) => titles(await aiGenerated.listRecipes(new RecipeFilter({ maxPreparationMinutes: minutes })));
+  deepEqual([await aiGenerated.isAvailable(), await listed(), (await aiGenerated.getRecipe(third.recipeId)).title, await aiGenerated.getRecipe('ai-x')], [true, [], third.title, null]);
+  const page = await open('recipe');
+  await page.selectRecipe(first.recipeId);
+  await page.selectRecipe(second.recipeId);
+  recipeSession.picks = null;
+  deepEqual([await listed(), await listed(15), await aiGenerated.getRecipe(third.recipeId)], [['Eggs skillet', 'Eggs stir-fry'], ['Eggs stir-fry'], null]);
+}
+
+export async function theHeartKeepsAFullCopyAndTakingItOffShows() {
+  const { open, repository } = await setup();
+  const [recipe] = await (await open()).generateAIRecipe(['fam-eggs']);
+  const page = await open('recipe');
+  await page.selectRecipe(recipe.recipeId);
+  await page.saveRecipe(recipe.recipeId);
+  const saved = (await repository.loadSavedRecipes()).find((other) => other.recipeId === recipe.recipeId);
+  deepEqual([saved.title, saved.isMine, saved.isPublic, saved.ingredients.length, saved.steps.length], ['Eggs skillet', false, false, 1, 3]);
+  recipeSession.reset(); // the app was closed: the saved one still opens
+  equal((await page.selectRecipe(recipe.recipeId)).saved, true);
+  await page.saveRecipe(recipe.recipeId);
+  equal(await page.selectRecipe(recipe.recipeId), null, 'without a heart it is gone');
+}
+
+export async function everyoneHasNothingTheAIMadeUp() {
+  const { open, repository, scene } = await setup();
+  const controller = await open('saved');
+  const [recipe] = await controller.generateAIRecipe(['fam-eggs']);
+  await (await open('recipe')).selectRecipe(recipe.recipeId);
+  await controller.resume();
+  deepEqual([scene().tab, Object.keys(scene().cards).length, (await repository.loadSavedRecipes()).length], ['everyone', 0, 2]);
+}

@@ -1,4 +1,4 @@
-/* RecipeSuggestionView «V» · diagram V2 · feature: recipes · status: stub */
+/* RecipeSuggestionView «V» · diagram V2 · feature: recipes · status: built */
 import { View } from '../../../../core/base/View.js';
 import { h } from '../../../../core/dom.js';
 import { on } from '../../../../core/event-bus.js';
@@ -13,8 +13,8 @@ import { WhatDoICook } from './parts/WhatDoICook.js';
  *
  * What Do I Cook?, Recipe ideas and Saved: three routes, each with its own RecipeSuggestionView. The scene from the controller says
  * which screen to draw; parts/ holds one file per screen. While it is open it asks the controller to show it again whenever the
- * kitchen or the saved recipes change. Built: everything but showAIUnavailableMessage (Phase 7).
- * The second argument of the show methods, `scene`, is not on V4 (see RecipeController).
+ * kitchen or the saved recipes change.
+ * The second argument of the show methods, `scene`, is not on V4 (see RecipeController). Nor is showAIUnavailableMessage's `why`.
  * Picks are screen state, not data, and opening a screen reads and changes no data, so the view does both itself (CLAUDE.md rule 2).
  */
 export class RecipeSuggestionView extends View {
@@ -51,9 +51,9 @@ export class RecipeSuggestionView extends View {
     if (this.el) this.#open(RecipeIdeas).cards(matches, scene, { closest: true });
   }
 
-  /** +showAIUnavailableMessage() void */
-  showAIUnavailableMessage() {
-    throw new Error('Not built yet: RecipeSuggestionView.showAIUnavailableMessage');
+  /** +showAIUnavailableMessage() void · Recipe ideas: "Make something up" failed. why is the error; what is on the screen stays */
+  showAIUnavailableMessage(why) {
+    if (this.el) this.#open(RecipeIdeas).fail(why);
   }
 
   /** The screen's part, built the first time something is shown on it */

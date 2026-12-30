@@ -81,11 +81,22 @@ Open recipe screens load again on `inventory:changed` and `recipes:saved`. What 
 | `recipe-link.js` | finds the link in pasted text, and says which app or website it is |
 | `recipe-rows.js` | a Recipe from a source's plain row |
 
+## "Make something up"
+
+On Recipe ideas. `RecipeController.generateAIRecipe` → `AIRecipeService.generateRecipe` → `POST /api/import/ideas` (`backend/README.md`, "Making recipes up").
+
+- **What goes first:** the picked foods, at most 4. With none picked, the 2 that go off soonest. Never meal prep or expired food. The backend reads the rest of the kitchen itself.
+- **Three to pick from** take the place of the ideas, in kitchen-matched cards. "PanPan’s recipes", other picked foods or another time chip bring the ideas back.
+- **Until the heart** they last for the session only (`recipe-session.js`). The `ai-generated` source finds any of them, but only offers the ones that were opened.
+- **While it works** a second tap asks nothing new. Leaving is fine: the three are there when the screen is opened again.
+- **When it fails** the ideas stay, and `shared/errors/` says why, with "Try again" when that can help.
+- **The Recipe page** has the Generated chip and a line about allergies.
+
 Changes for the team to agree for V5: `isMine` and `isPublic` on Recipe, and an operation to delete a recipe on LocalRepository (today `core/data/remove-recipe.js`).
 
 ## Mocks
 
-None so far; the recipes are sample data (`sources/database/README.md`). Reading a link is real (`sources/reel-import/README.md`). AIRecipeService's `generateRecipe` ("Make something up") will be MOCK (Phase 7).
+"Make something up" is a MOCK in the demo only (`core/services/mock-ideas.js`): three canned recipes from the prototype's rule. With an account it is real. The other recipes are sample data (`sources/database/README.md`), and reading a link is real (`sources/reel-import/README.md`).
 
 ## How to add a datapoint
 
@@ -101,12 +112,11 @@ Never put source-specific code in `core/`.
 
 ## Status
 
-Phase 5: What Do I Cook?, Recipe ideas, Saved and the Recipe page are built, on the `database` source.
+Phase 5: What Do I Cook?, Recipe ideas, Saved and the Recipe page are built, on the `database` source. Phase 7: "Make something up".
 
 | Still to come | Phase |
 |---|---|
 | `RecipeDetailView.showMacrosPerServing` | 6 |
-| "Make something up": `generateAIRecipe`, AIRecipeService, `showAIUnavailableMessage`, the `ai-generated` source | 7 |
 | The rest of `reel-import`: `checkAvailability`, `showHaveAndNeed`, `showCookOptions` | 7 |
 
 Your own recipes have no cookware, timers on steps, or pictures yet. Left out because V4 has nothing for them: the meal and diet chips, and Just bought. `swapIngredient` works, but no screen has a button for it.
