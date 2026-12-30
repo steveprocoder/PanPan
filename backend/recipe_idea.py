@@ -23,6 +23,11 @@ Make real dishes that people know work. A simple dish that tastes good is better
 - Use only foods in KITCHEN, by their id. Never add another food, not even as a garnish or "if you have it".
 - Only salt, pepper, oil and water may be in the method without being in foods.
 - Use at least one food from USE FIRST. Leave out the ones that don't fit. After those, prefer foods with few days left.
+- Each recipe is a full meal for everyone it serves, not a snack or a side dish. When KITCHEN has them, it has a main food (meat, fish, eggs, cheese or beans: a different one in each of the 3), at least one vegetable, and something filling: pasta, rice, potatoes or bread. An omelette comes with toast or potatoes, and fried chicken with rice and a vegetable. When something is missing from KITCHEN, make the best simple dish without it.
+- Give it flavour from KITCHEN: garlic, onion, herbs, spices, stock, tomatoes or a sauce, whichever suits the dish. Butter and salt alone are not enough.
+- Enough for one person is about 75 g of dry pasta or rice, 200 g of potatoes or 2 slices of bread (1 slice is 0.05 of an 800 g loaf), with 80 g or more of vegetables.
+- When USE FIRST only suits something sweet, such as bananas, a filling breakfast is a full meal too.
+- Cook the parts so they are ready together, and say in the steps how to cook the filling part too. When something goes in while another part is still cooking, say so: "After 10 minutes, add the fish to the tray beside the potatoes."
 - Use only COOKWARE, and hand tools such as a knife, a bowl and a spoon.
 - REQUESTS are rules for every recipe.
 - TURNED DOWN are recipes the person didn't want. Never give one again or a near copy. "odd mix": don't put those foods together. "too long": make it clearly quicker than that. "not my taste": try another style. No reason: just offer something else.
@@ -35,7 +40,7 @@ Make real dishes that people know work. A simple dish that tastes good is better
 For each recipe:
 - title: the dish's plain name, at most 40 characters. No "delicious", no "leftover".
 - serves: 2, or 1 when there isn't enough food for 2.
-- prepMinutes, cookMinutes: honest times. Together never more than TIME. In an oven at 200 °C, potato wedges take 35 to 45 minutes, chicken thighs 30 to 40 and a chicken breast 20 to 25.
+- prepMinutes, cookMinutes: honest times. cookMinutes runs from the first heat to the end, so it is never shorter than the longest step. Together never more than TIME. In an oven at 200 °C, potato wedges take 35 to 45 minutes, chicken thighs 30 to 40 and a chicken breast 20 to 25.
 - cookware: the ids of what the method needs.
 - foods: each food once, with the amount for the whole recipe in that food's own measure: g, ml, or how many for "unit" (halves are fine). Never more than there is. Garlic is counted in bulbs: 1 clove is 0.1, and a dish for 2 needs 1 to 3 cloves.
 - steps: 3 to 8, in order, each one or two short sentences. Name the food as you would say it: "Slice the mushrooms", never "Slice them" or "Slice the Mushroom (chestnut)". Every food is used in a step. Start with any chopping.
@@ -331,7 +336,7 @@ def for_the_log(problems):
     kept = []
     for problem in problems:
         problem = problem.split(": ", 1)[-1] if "odd: " not in problem else problem  # without the title
-        for secret, plain in (("REQUESTS", "against a request"), ("turned down", "turned down before"), ("there is only", "more than there is")):
+        for secret, plain in (("REQUESTS", "against a request"), ("turned down", "turned down before"), ("there is only", "more than there is"), ("the same main food", "the same main food as another one")):
             problem = plain if secret in problem else problem
         kept.append(problem)
     return "; ".join(dict.fromkeys(kept))
@@ -362,6 +367,60 @@ def checked_ideas(answer, wishes, good=()):
     return found, problems
 
 
+def make_up(ask, wishes, may_ask_again, log):
+    """Up to three good recipes. ask(extra part or None) gives Gemini's answer, or None when a second question fails; log(problems) is told what was wrong.
+    Asks once more when some are missing or have the same main food. Repeats are only shown when there is nothing better."""
+    good, problems = checked_ideas(ask(None), wishes)
+    kept, repeats, same = _apart(good, wishes)
+    if problems or same:
+        log(problems + same)
+    enough = len(good) == IDEAS_AT_ONCE and not same
+    if not enough and may_ask_again():
+        answer = ask(again(kept, problems + same or ["there were too few recipes"]))
+        good, problems = checked_ideas(answer, wishes, kept)
+        if problems:
+            log(problems)
+        kept, more, _ = _apart(good, wishes)
+        repeats += more
+    for recipe in repeats:
+        if len(kept) < IDEAS_AT_ONCE and not any(_same(recipe, other) for other in kept):
+            kept.append(recipe)
+    return kept
+
+
+MAIN_TYPES, OTHER_MAINS = {"Meat", "Fish", "Seafood"}, {"fam-tuna", "fam-tofu"}
+MAIN_EGGS = 100  # grams: an omelette, not the egg in a pancake
+
+
+def _is_main(family):
+    return family["foodType"] in MAIN_TYPES or family["familyId"] in OTHER_MAINS
+
+
+def _main_food(recipe, wishes):
+    """The family of the meat or fish there is most of, else eggs, else None: a cheese toast and a cheese pasta aren't the same."""
+    mains = [food for food in recipe["ingredients"] if _is_main(wishes.families[food["familyId"]])]
+    if mains:
+        return max(mains, key=lambda food: food["grams"])["familyId"]
+    return next((food["familyId"] for food in recipe["ingredients"] if food["familyId"] == "fam-eggs" and food["grams"] >= MAIN_EGGS), None)
+
+
+def _apart(recipes, wishes):
+    """(the recipes with different main foods, the ones that repeat one, those as problems for Gemini). When only chicken is to be used first, three chicken dishes are no problem."""
+    kept, repeats, problems, mains = [], [], [], set()
+    for recipe in recipes:
+        main = _main_food(recipe, wishes)
+        if main and main in mains:
+            repeats.append(recipe)
+            problems.append(f"{recipe['title']}: another recipe has the same main food, {wishes.families[main]['familyName'].lower()}. Give one without it")
+        else:
+            kept.append(recipe)
+            mains.add(main)
+    first = {wishes.items[item_id]["familyId"] for item_id in wishes.first}
+    if first and all(_is_main(wishes.families[family_id]) or family_id == "fam-eggs" for family_id in first) and len(kept) >= len(first):
+        return list(recipes), [], []  # every recipe needs one of these, so there can't be more
+    return kept, repeats, problems
+
+
 def _same(one, other):
     return _key(one["title"]) == _key(other["title"]) or {food["itemId"] for food in one["ingredients"]} == {food["itemId"] for food in other["ingredients"]}
 
@@ -386,6 +445,8 @@ def checked_idea(answer, wishes):
         problems.append(f"serves must be 1 to {MAX_SERVINGS}")
     if prep is None or cook is None or prep + cook == 0:
         problems.append("the times make no sense")
+    elif (slow := _too_slow(steps, prep, cook)):
+        problems.append(f"a step takes {slow} minutes, and cookMinutes is only {cook}")
     elif wishes.max_minutes and prep + cook > wishes.max_minutes:
         problems.append(f"it takes {prep + cook} minutes, and the limit is {wishes.max_minutes}")
     _check_wishes(title, foods, steps, wishes, problems)
@@ -395,6 +456,18 @@ def checked_idea(answer, wishes):
     return {
         "title": title, "baseServings": serves, "preparationMinutes": prep, "cookingMinutes": cook, "cookwareIds": cookware, "ingredients": foods, "steps": steps,
     }, []
+
+
+WAITS = re.compile(r"\b(marinat|chill|soak|prov(e|ing)\b|ris(e|ing)\b|fridge|freez|rest\b|stand\b|overnight)", re.IGNORECASE)
+
+
+def _too_slow(steps, prep, cook):
+    """The minutes of a step that takes longer than all the cooking, or None. Waiting, as for a marinade, may be in prepMinutes."""
+    for step in steps:
+        minutes = (step["timerSeconds"] or 0) / 60
+        if minutes > cook + (prep if WAITS.search(step["instruction"]) else 0):
+            return f"{minutes:g}"
+    return None
 
 
 def _checked_foods(answers, wishes, problems):
@@ -535,11 +608,7 @@ def _check_wishes(title, foods, steps, wishes, problems):
 
 
 def _add_safety(foods, steps):
-    """The UK's advice for meat that must be cooked through. It doesn't depend on Gemini, so it is always there."""
-    last = set()
-    for place, food in enumerate(foods):
-        if food["familyId"] in HOT_FAMILIES or food["itemId"].endswith("-mince"):
-            last.add(max(i for i, step in enumerate(steps) if place in step["uses"]))
-    for i in last:
-        text = _text(steps[i]["instruction"], MAX_STEP - len(SAFE) - 2)
-        steps[i]["instruction"] = f"{text}{'' if text.endswith(('.', '!', '?')) else '.'} {SAFE}"
+    """The UK's advice for meat that must be cooked through, at the end of the last step. It doesn't depend on Gemini, so it is always there."""
+    if any(food["familyId"] in HOT_FAMILIES or food["itemId"].endswith("-mince") for food in foods):
+        text = _text(steps[-1]["instruction"], MAX_STEP - len(SAFE) - 2)
+        steps[-1]["instruction"] = f"{text}{'' if text.endswith(('.', '!', '?')) else '.'} {SAFE}"

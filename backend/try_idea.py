@@ -25,6 +25,25 @@ def mock_wishes(requests=()):
     return recipe_idea.Wishes(mine["foodBatches"], items, families, first, owned, None, list(requests))
 
 
+def _ask(settings, wishes, extra):
+    """One question. A second one has an extra part, and may fail: the first answer still counts."""
+    if extra:
+        print(f"\n--- PanPan asks once more ---\n{extra}")
+    try:
+        answer = gemini.ask(settings, recipe_idea.IDEAS, [*wishes.parts(), *([extra] if extra else [])], wishes.schema(), "medium")
+    except gemini.AiProblem as problem:
+        if not extra:
+            raise
+        print(f"Gemini gave no answer: {problem}")
+        return None
+    _show("Gemini's recipes", answer.get("recipes"))
+    return answer
+
+
+def _show(title, found):
+    print(f"\n--- {title} ---\n{json.dumps(found, ensure_ascii=False, indent=2)}")
+
+
 def main(arguments=None):
     parser = argparse.ArgumentParser(description="Asks the real Gemini to make recipes up from the mock kitchen. Every try uses the key's real limit.")
     parser.add_argument("tries", nargs="?", type=int, default=1, help=f"how many times to ask, 1 to {MOST}; each gives three recipes")
@@ -36,18 +55,16 @@ def main(arguments=None):
     if not settings:
         print("There is no GEMINI_API_KEY, so nothing was asked.")
         return 1
-    print(f"This asks the real Gemini {options.tries} time(s) and uses the key's real limit.")
+    print(f"This asks the real Gemini {options.tries} time(s), or up to twice that when recipes are refused or alike, and uses the key's real limit.")
     wishes = mock_wishes(options.request)
     for number in range(1, options.tries + 1):
         print(f"\n===== Try {number} =====\n{wishes.parts()[1]}")
         try:
-            answer = gemini.ask(settings, recipe_idea.IDEAS, wishes.parts(), wishes.schema(), "medium")
+            good = recipe_idea.make_up(lambda extra: _ask(settings, wishes, extra), wishes, lambda: True, lambda problems: _show("Problems", problems))
         except gemini.AiProblem as problem:
             print(f"Gemini gave no answer: {problem}")
             continue
-        good, problems = recipe_idea.checked_ideas(answer, wishes)
-        for title, found in (("Gemini's recipes", answer.get("recipes")), ("PanPan's versions", good), ("Problems", problems or "none")):
-            print(f"\n--- {title} ---\n{json.dumps(found, ensure_ascii=False, indent=2)}")
+        _show("PanPan's versions", good)
     return 0
 
 

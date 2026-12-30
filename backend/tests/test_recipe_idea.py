@@ -199,14 +199,21 @@ class CheckTests(unittest.TestCase):
         self.problem("times", omelette(prepMinutes=0, cookMinutes=0))
         self.problem("serves", omelette(serves=0))
 
+    def test_no_step_takes_longer_than_the_cooking(self):
+        """A real answer of Gemini's: 25 minutes of cooking, with wedges that bake for 35."""
+        self.problem("a step takes 35 minutes, and cookMinutes is only 15", omelette(step("Bake the eggs for 35 minutes.", 0, timer=2100)))
+        self.fine(omelette(step("Bake the eggs for 15 minutes.", 0, timer=900)))
+        self.fine(omelette(step("Chill the eggs for 20 minutes.", 0, timer=1200)))  # waiting may be in prepMinutes
+        self.problem("a step takes 30 minutes", omelette(step("Chill the eggs for 30 minutes.", 0, timer=1800)))
+
     def test_raw_food_is_cooked(self):
         chicken = [("item-chicken-breast", 2)]
         self.problem("never cooked", dish("Chicken", chicken, step("Slice the chicken breast and serve.", 0)))
         self.problem("never cooked", dish("Beaten eggs", [EGGS, ("item-onion-brown", 1)], step("Beat the eggs with the brown onion.", 0, 1)))
         recipe = self.fine(dish("Roast chicken", chicken, step("Roast the chicken at 200°C for 25 minutes", 0), step("Slice the chicken.", 0), step("Serve.")))
-        self.assertEqual([recipe_idea.SAFE in s["instruction"] for s in recipe["steps"]], [False, True, False])
+        self.assertEqual([recipe_idea.SAFE in s["instruction"] for s in recipe["steps"]], [False, False, True])  # at the end, where "before serving" belongs
         mince = self.fine(dish("Mince and rice", [("item-beef-mince", 400), ("item-rice-basmati", 150)], step("Brown the beef mince.", 0), step("Boil the rice.", 1)))
-        self.assertEqual(mince["steps"][0]["instruction"], f"Brown the beef mince. {recipe_idea.SAFE}")
+        self.assertEqual([one["instruction"] for one in mince["steps"]], ["Brown the beef mince.", f"Boil the rice. {recipe_idea.SAFE}"])
         self.assertNotIn(recipe_idea.SAFE, json.dumps(self.fine(omelette())))
 
     def test_a_long_step_keeps_the_advice_whole(self):
@@ -284,6 +291,47 @@ class ThreeTests(unittest.TestCase):
         good, _ = recipe_idea.checked_ideas({"recipes": [omelette(), same_title, omelette(title="Another name")]}, wishes())
         self.assertEqual(len(good), 1)
         self.assertEqual(len(recipe_idea.checked_ideas({"recipes": [omelette(title=f"Dish {n}", foods=((f"item-{n}", 1),)) for n in range(9)] + [BANANA]}, wishes())[0]), 0)  # only the first three are read
+
+
+class VarietyTests(unittest.TestCase):
+    """Three recipes have three main foods. Gemini was told so, and still gave three chicken dishes."""
+
+    BREAST, THIGHS, DICED = (dish(f"Fried {name}", [(f"item-chicken-{name}", amount)], step("Fry the chicken.", 0)) for name, amount in (("breast", 2), ("thighs", 4), ("diced", 300)))
+    CHEESE = dish("Cheese and rice", [("item-cheese-cheddar", 100), ("item-rice-basmati", 150)], step("Boil the rice and stir in the cheddar.", 0, 1))
+    KITCHEN = [*FOOD, batch("item-chicken-thighs", 6, 60), batch("item-chicken-diced", 400, 1)]
+
+    def make(self, *answers, first=("fam-chicken", "fam-cheese"), again=True):
+        """(titles, the extra parts Gemini was asked with)"""
+        asked, left = [], [answer and {"recipes": list(answer)} for answer in answers]
+        good = recipe_idea.make_up(lambda extra: (asked.append(extra), left.pop(0))[1], wishes(self.KITCHEN, first=first), lambda: again, lambda problems: None)
+        return [recipe["title"] for recipe in good], asked
+
+    def test_a_repeat_is_asked_for_again(self):
+        titles, asked = self.make([self.BREAST, self.THIGHS, self.DICED], [self.CHEESE, omelette(foods=(EGGS, MUSHROOMS, ("item-cheese-cheddar", 50)), steps=[*FRY, step("Scatter over the cheddar.", 2)])])
+        self.assertEqual((titles, len(asked)), (["Fried breast", "Cheese and rice", "Mushroom omelette"], 2))
+        self.assertIn("Write 2 new ones, different from these good ones: Fried breast.", asked[1])
+        self.assertIn("Fried thighs: another recipe has the same main food, chicken. Give one without it", asked[1])
+
+    def test_repeats_are_better_than_nothing(self):
+        chicken = [self.BREAST, self.THIGHS, self.DICED]
+        self.assertEqual(self.make(chicken, [self.CHEESE])[0], ["Fried breast", "Cheese and rice", "Fried thighs"])
+        for second in (None, [], [self.THIGHS, self.DICED]):  # it failed, gave nothing, or gave chicken again
+            with self.subTest(str(second)[:40]):
+                self.assertEqual(self.make(chicken, second)[0], ["Fried breast", "Fried thighs", "Fried diced"])
+        self.assertEqual(self.make(chicken, again=False), (["Fried breast", "Fried thighs", "Fried diced"], [None]))
+
+    def test_only_chicken_picked_is_three_times_chicken(self):
+        self.assertEqual(len(self.make([self.BREAST, self.THIGHS, self.DICED], first=["fam-chicken"])[1]), 1)
+
+    def test_what_is_a_main_food(self):
+        asked = wishes([*self.KITCHEN, batch("item-bacon", 6)])
+        def main(answer):
+            return recipe_idea._main_food(recipe_idea.checked_idea(answer, asked)[0], asked)
+        self.assertEqual([main(one) for one in (self.BREAST, omelette(), self.CHEESE, BANANA)], ["fam-chicken", "fam-eggs", None, None])
+        self.assertIsNone(main(dish("Pancakes", [("item-banana", 2), ("item-eggs", 1)], step("Fry the banana and egg.", 0, 1))))
+
+    def test_the_log_does_not_say_which(self):
+        self.assertEqual(recipe_idea.for_the_log(["Pie: another recipe has the same main food, chicken. Give one without it"]), "the same main food as another one")
 
 
 BANANA = dish("Fried bananas", [("item-banana", 2)], step("Fry the bananas.", 0))
@@ -416,9 +464,9 @@ class TryItTests(unittest.TestCase):
     def test_it_prints_both_versions_and_never_the_key(self):
         with mock.patch.object(gemini, "ai_settings", return_value=SETTINGS), mock.patch.object(gemini, "ask", return_value={"recipes": [{}]}) as ask, contextlib.redirect_stdout(io.StringIO()) as said:
             self.assertEqual(try_idea.main(["2", "--request", "No mushrooms"]), 0)
-        self.assertEqual(ask.call_count, 2)
+        self.assertEqual(ask.call_count, 4)  # each try asks once more, as the app does
         self.assertNotIn("mushroom-", ask.call_args.args[2][0])
-        for words in ("real limit", "Gemini's recipes", "PanPan's versions", "there is no title"):
+        for words in ("asks once more", "real limit", "Gemini's recipes", "PanPan's versions", "there is no title"):
             self.assertIn(words, said.getvalue())
         self.assertNotIn("secret-key", said.getvalue())
 

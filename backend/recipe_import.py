@@ -157,21 +157,20 @@ def ideas():
         raise ImportProblem("There’s no food to cook with yet", 422)
     started = time.monotonic()
 
-    def invent(good=(), problems=()):
-        settings = _ai(MAKING)  # a second try counts as a question too
-        words = [*wishes.parts(), *([recipe_idea.again(good, problems)] if good or problems else [])]
-        good, problems = recipe_idea.checked_ideas(_ask(settings, recipe_idea.IDEAS, words, wishes.schema(), "medium", MAKING), wishes, good)
-        if problems:
-            current_app.logger.warning("Made-up recipes were refused: %s", recipe_idea.for_the_log(problems))
-        return good, problems
+    def ask(extra):
+        try:
+            settings = _ai(MAKING)  # a second try counts as a question too
+            return _ask(settings, recipe_idea.IDEAS, [*wishes.parts(), *([extra] if extra else [])], wishes.schema(), "medium", MAKING)
+        except ImportProblem:
+            if extra:
+                return None  # what the first answer had still counts
+            raise
+
+    def log(problems):
+        current_app.logger.warning("Made-up recipes were refused: %s", recipe_idea.for_the_log(problems))
 
     with _room(MAKING):
-        good, problems = invent()
-        if len(good) < recipe_idea.IDEAS_AT_ONCE and time.monotonic() - started < SECOND_TRY:
-            try:
-                good, _ = invent(good, problems or ["there were too few recipes"])
-            except ImportProblem:
-                pass  # what the first answer had still counts
+        good = recipe_idea.make_up(ask, wishes, lambda: time.monotonic() - started < SECOND_TRY, log)
     if not good:
         raise ImportProblem(*MAKING["failed"])
     return jsonify(recipes=good)
