@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · tests for "Make something up" on a page (they need one): the button while it works, the three picks, the error messages and Try again, leaving the screen, and the Generated chip on the Recipe page */
+/* Helper, not on class diagram · tests for "Make something up" on a page (they need one): the button while it works, the three picks, asking for others, the error messages and Try again, leaving the screen, and the Generated chip on the Recipe page */
 import { ApiError } from '../../../../core/data/api.js';
 import { cookPicks } from '../../../inventory/index.js';
 import { RecipeDetailView } from '../views/RecipeDetailView.js';
@@ -107,4 +107,46 @@ export async function theRecipePageSaysThatItWasMadeUp() {
     assert(el.textContent.includes('Made up by AI. Check it before you cook, above all for allergies.'));
     assert(![...el.querySelectorAll('button')].some((button) => button.textContent === 'Edit'), 'it isn’t yours to edit');
   });
+}
+
+export async function threeOthersAsksWhatPutYouOffFirst() {
+  await onIdeas(async ({ press, button, part, names, repository }) => {
+    const make = button('Make something up');
+    make.focus();
+    await press('Make something up');
+    deepEqual([make.textContent, document.activeElement === make, part('.pp-ideas-off').hidden], ['Show me 3 others', true, true], 'the same button');
+    await press('Show me 3 others');
+    const chips = [...part('.pp-ideas-off').querySelectorAll('button')];
+    deepEqual([chips.map((chip) => chip.textContent), document.activeElement === chips[0], make.getAttribute('aria-expanded')], [['Odd mix', 'Too long', 'Not my taste', 'Just show me others'], true, 'true']);
+    await press('Show me 3 others');
+    deepEqual([part('.pp-ideas-off').hidden, names()[0]], [true, 'Eggs skillet'], 'a second tap closes it');
+    const reasons = [['Odd mix', 'mix'], ['Too long', 'long'], ['Not my taste', 'taste'], ['Just show me others', null]];
+    for (const [i, [words, reason]] of reasons.entries()) {
+      await press('Show me 3 others');
+      await press(words);
+      deepEqual([names()[0], part('.pp-ideas-off').hidden, document.activeElement === make], [`Eggs skillet ${i + 2}`, true, true]);
+      equal((await repository.loadUserProfile('user-1')).recipeTurnedDown.at(-1).reason, reason);
+    }
+    await press('PanPan’s recipes');
+    deepEqual([make.textContent, make.hasAttribute('aria-expanded')], ['Make something up', false]);
+  }, { prepare: () => cookPicks.toggle('fam-eggs') });
+}
+
+export async function tryAgainKeepsTheReason() {
+  const { ai, waiting } = slowAI();
+  await onIdeas(async ({ press, button, repository }) => {
+    const profile = await repository.loadUserProfile('user-1');
+    equal(profile.recipeTurnedDown.length, 0);
+    await press('Make something up');
+    waiting[0].resolve({ recipes: [{ title: 'One', baseServings: 2, preparationMinutes: 5, cookingMinutes: 5, cookwareIds: [], ingredients: [], steps: [] }] });
+    await settle();
+    await press('Show me 3 others');
+    await press('Too long');
+    waiting[1].reject(new ApiError('x', 502));
+    await settle();
+    equal(button('Show me 3 others'), null);
+    await press('Try again');
+    const rows = (await repository.loadUserProfile('user-1')).recipeTurnedDown;
+    deepEqual([waiting.length, rows.map((row) => row.reason)], [3, ['long']]);
+  }, { ai });
 }

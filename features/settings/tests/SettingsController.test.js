@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · tests for SettingsController: loading, each change saved and announced, the limits of the alert period, pairing and unpairing a watch, the watch face's food, and Reset demo */
+/* Helper, not on class diagram · tests for SettingsController: loading, each change saved and announced, the limits of the alert period, recipe requests and Forget, pairing and unpairing a watch, the watch face's food, and Reset demo */
 import { SettingsController } from '../controllers/SettingsController.js';
 import { MOCKS } from '../data/mocks.js';
 import { LocalRepository } from '../../../core/data/LocalRepository.js';
@@ -145,4 +145,16 @@ export async function recipeRequestsAreTrimmedKeptOnceAndLimited() {
   await Promise.all(Array.from({ length: 12 }, (none, i) => add(`Request ${i}`))); // quick taps
   const kept = (await profile()).recipeRequests;
   deepEqual([kept.length, kept.at(-1), most], [10, 'Request 8', 10]);
+}
+
+export async function forgetClearsWhatWasTurnedDown() {
+  const { controller, shown, profile, repository } = await setUp();
+  const mine = await profile();
+  mine.recipeTurnedDown = [{ title: 'Fish hash', familyIds: ['fam-salmon'], minutes: 25, reason: null, at: '2026-01-01T10:00:00.000Z' }];
+  mine.recipeRequests = ['No olives'];
+  await repository.saveUserProfile(mine);
+  await controller.enter();
+  deepEqual(await changes(() => shown.scene.learned.forget()), ['recipeTurnedDown']);
+  const saved = await profile();
+  deepEqual([saved.recipeTurnedDown, saved.recipeRequests, shown.profile.recipeTurnedDown], [[], ['No olives'], []]);
 }

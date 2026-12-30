@@ -33,10 +33,11 @@ function inTurn(change) {
  * Built: everything but pairHeadset, so the status stays stub until Phase 7.
  *
  * The second argument of the view's showSettings and the third of showPairingStatus are not on V4 (a change for the team to agree):
- *   showSettings(profile, { mock, account, logIn, requests })  mock: the notification engine is the mock (the Mock badge)
+ *   showSettings(profile, { mock, account, logIn, requests, learned })  mock: the notification engine is the mock (the Mock badge)
  *                                                 account: { email, logOut }, who is logged in; null in the demo, which has no accounts
  *                                                 logIn: leaves the demo for the login screen; null unless exploring without an account
  *                                                 requests: { most, longest, add(text), remove(text) }, the recipe requests in the profile's recipeRequests
+ *                                                 learned: { forget() }, empties the recipes turned down, the profile's recipeTurnedDown
  *   showPairingStatus('watch', paired, face)      face: { icon, name, when }, what the paired watch shows
  *
  * new SettingsController()                          the app's repository and notification engine
@@ -72,6 +73,7 @@ export class SettingsController extends Controller {
       account: this.#account && { email: this.#account.email, logOut: () => this.#account.logOut() },
       logIn: this.#logIn,
       requests: { most: MOST_REQUESTS, longest: LONGEST_REQUEST, add: (text) => this.#addRequest(text), remove: (text) => this.#removeRequest(text) },
+      learned: { forget: () => this.#forget() },
     });
     this.view?.showAlertDaysPicker?.(profile.expiryAlertDays);
     await this.#showWatch(profile);
@@ -136,6 +138,11 @@ export class SettingsController extends Controller {
 
   async #removeRequest(text) {
     await this.#change('recipeRequests', (profile) => { profile.recipeRequests = profile.recipeRequests.filter((other) => other !== text); });
+    await this.loadProfile();
+  }
+
+  async #forget() {
+    await this.#change('recipeTurnedDown', (profile) => { profile.recipeTurnedDown = []; });
     await this.loadProfile();
   }
 

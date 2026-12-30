@@ -365,12 +365,16 @@
 .pp-ideas-note:empty { display: none; }
 .pp-ideas-kit { align-self: flex-start; border-style: dashed; border-color: var(--tomato); }
 .pp-ideas-kit-mark { color: var(--tomato); font-weight: 600; }
-/* Recipe ideas: "Make something up" under the cards, its picture pulsing while the AI writes, and why it couldn't */
+/* Recipe ideas: "Make something up" under the cards, its picture pulsing while the AI writes, why it couldn't, and what put you off the last three */
 .pp-ideas-make { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-8); }
 .pp-ideas-make > .pp-pill-button[aria-busy="true"]:disabled { opacity: 1; cursor: progress; }
 .pp-ideas-make > .pp-pill-button[aria-busy="true"] > :first-child { animation: pp-blink 1.2s ease-in-out infinite; }
 .pp-ideas-why { flex-basis: 100%; text-align: center; }
 .pp-ideas-why:empty { display: none; }
+.pp-ideas-off { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-8); }
+.pp-ideas-off[hidden] { display: none; }
+.pp-ideas-off > p { flex-basis: 100%; margin: 0; text-align: center; }
+.pp-ideas-off > .pp-filter { min-height: var(--tap-min); }
 @media (prefers-reduced-motion: reduce) { .pp-ideas-make > .pp-pill-button[aria-busy="true"] > :first-child { animation: none; } }
 [data-motion="reduced"] .pp-ideas-make > .pp-pill-button[aria-busy="true"] > :first-child { animation: none; }
 

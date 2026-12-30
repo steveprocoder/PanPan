@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · tests for "Make something up": what it is made from, the demo's canned recipes, what the backend is sent, two taps, errors, and what the ai-generated source offers */
+/* Helper, not on class diagram · tests for "Make something up": what it is made from, the demo's canned recipes, what the backend is sent, two taps, errors, what is turned down, and what the ai-generated source offers */
 import { HardcodedDataSource } from '../../../../core/data/sources/HardcodedDataSource.js';
 import { LocalRepository } from '../../../../core/data/LocalRepository.js';
 import { ApiError } from '../../../../core/data/api.js';
@@ -204,4 +204,70 @@ export async function everyoneHasNothingTheAIMadeUp() {
   await (await open('recipe')).selectRecipe(recipe.recipeId);
   await controller.resume();
   deepEqual([scene().tab, Object.keys(scene().cards).length, (await repository.loadSavedRecipes()).length], ['everyone', 0, 2]);
+}
+
+export async function othersKeepsTheOnesThatWereNotOpenedWithTheReason() {
+  const { open, repository, scene } = await setup();
+  cookPicks.toggle('fam-eggs');
+  const controller = await open();
+  const turnedDown = async () => (await repository.loadUserProfile('user-1')).recipeTurnedDown;
+  const [first] = await controller.generateAIRecipe(['fam-eggs']);
+  await (await open('recipe')).selectRecipe(first.recipeId);
+  const next = await scene().actions.others('mix');
+  deepEqual(titles(next), ['Eggs skillet 2', 'Eggs stir-fry 2', 'Eggs hash 2']);
+  const rows = await turnedDown();
+  deepEqual(rows.map(({ at, ...row }) => row), [
+    { title: 'Eggs stir-fry', familyIds: ['fam-eggs'], minutes: 15, reason: 'mix' }, { title: 'Eggs hash', familyIds: ['fam-eggs'], minutes: 25, reason: 'mix' }]);
+  assert(rows[0].at === rows[1].at && !Number.isNaN(Date.parse(rows[0].at)), 'one refresh, one time');
+  for (const reason of ['long', 'taste', null]) {
+    await tick();
+    await scene().actions.others(reason);
+    deepEqual((await turnedDown()).slice(-3).map((row) => row.reason), [reason, reason, reason]);
+  }
+  equal(new Set((await turnedDown()).map((row) => row.at)).size, 4);
+  deepEqual((await repository.loadUserProfile('user-1')).validate(), []);
+}
+
+export async function goingBackOrClosingTurnsNothingDown() {
+  const { open, repository, scene } = await setup();
+  const controller = await open();
+  await controller.generateAIRecipe([]);
+  await scene().actions.backToIdeas();
+  await controller.generateAIRecipe([]);
+  await scene().actions.limitTime(15);
+  await controller.generateAIRecipe([]);
+  await open();
+  deepEqual((await repository.loadUserProfile('user-1')).recipeTurnedDown, []);
+}
+
+export async function onlyTheNewest20AreKept() {
+  const { open, repository, scene } = await setup();
+  await (await open()).generateAIRecipe([]);
+  for (let i = 0; i < 8; i += 1) { await scene().actions.others(null); await tick(); }
+  const rows = (await repository.loadUserProfile('user-1')).recipeTurnedDown;
+  deepEqual([rows.length, rows.at(-1).title.endsWith(' 8'), rows[0].title.endsWith(' 2')], [20, true, true]);
+}
+
+export async function aFailedTryCountsOnceAndIsSavedBeforeAsking() {
+  const { ai, waiting } = slowAI();
+  const { open, repository, scene } = await setup({ ai });
+  const turnedDown = async () => (await repository.loadUserProfile('user-1')).recipeTurnedDown.map((row) => `${row.title} ${row.reason}`);
+  const made = (await open()).generateAIRecipe([]);
+  await tick();
+  waiting[0].resolve(found('One', 'Two', 'Three'));
+  const [one] = await made;
+  const others = scene().actions.others('mix');
+  scene().actions.others('long'); // a second tap
+  await tick();
+  deepEqual([waiting.length, await turnedDown()], [2, ['One mix', 'Two mix', 'Three mix']], 'saved before the answer');
+  waiting[1].reject(new ApiError('x', 502));
+  await others;
+  equal(scene().picks, true, 'the three stay');
+  const again = scene().actions.others('mix');
+  await tick();
+  deepEqual(await turnedDown(), ['One mix', 'Two mix', 'Three mix']);
+  waiting[2].reject(new ApiError('x', 502));
+  await again;
+  await (await open('recipe')).selectRecipe(one.recipeId);
+  deepEqual(await turnedDown(), ['Two mix', 'Three mix'], 'opened after all');
 }

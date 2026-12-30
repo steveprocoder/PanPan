@@ -4,7 +4,8 @@ import { RecipeFilter } from '../models/RecipeFilter.js';
 /**
  *   filter         the one RecipeFilter, so the ideas keep their time limit when the screen is opened again. Its prioritisedFamilyIds are
  *                  taken from cookPicks every time ideas are worked out (RecipeController.suggestRecipes)
- *   picks          the three to pick from, { recipes, madeFor }, or null. madeFor says which foods and time they were made for
+ *   picks          the three to pick from, { recipes, madeFor, turnedDown }, or null. madeFor says which foods and time they were made for;
+ *                  turnedDown is set when others were asked for: { reason, at }, so a second try doesn't count as a second refresh
  *   opened         every made-up recipe that was opened, by its id: these are offered among the ideas (sources/ai-generated)
  *   running        the promise of the ones being made now, or null, so two taps ask once and a screen opened again waits for the same ones
  *   names          names the demo has used

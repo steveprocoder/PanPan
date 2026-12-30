@@ -24,6 +24,8 @@ const IDEAS = 3;
 /** "Make something up" uses at most this many of the picked foods first or, with none picked, the ones that go off soonest (the prototype's makeUp) */
 const MOST_PICKED = 4;
 const SOONEST = 2;
+/** How many turned-down recipes are remembered: the newest */
+const MOST_TURNED_DOWN = 20;
 /** The demo has no backend, so there its recipes are canned */
 const MOCK = DATA_SOURCE !== 'database';
 /** The stepper on the recipe page */
@@ -44,13 +46,15 @@ const MAX_SERVINGS = 12;
  *   { recipeId }          the Recipe page      showRecipe(recipe, scene) and the other show methods of RecipeDetailView
  * Every operation is async, as the data is. generateAIRecipe gives a list of up to three to pick from, where V4 says one Recipe. They are kept
  * in recipeSession, not saved: while they fit the picked foods and the time they take the place of the ideas ("picks").
+ * Asking for others keeps the ones that weren't opened in the profile's recipeTurnedDown, for Gemini. Nothing else counts as turning down.
  * A recipe the person made (isMine) is kept with the saved ones. It is changed on the 'draft' screen (ReelImportController).
  * A saved recipe is a full copy. It is used instead of the source's one, and is all there is when no source can be reached (UC3).
  *
  * The views' second argument, `scene`, is not on V4 (a change for the team to agree, as KitchenView's is). recipe-scenes.js works it out:
  *   pick    { screen, tiles, showCards, showMacros }
- *   ideas   { screen, cards, onlySaved, mock, picks, busy, actions: { limitTime(minutes), clearFilters(), makeUp(), backToIdeas() } }
- *           picks: the cards are the three to pick from. busy: they are being made. mock: the demo's are canned
+ *   ideas   { screen, cards, onlySaved, mock, picks, busy, actions: { limitTime(minutes), clearFilters(), makeUp(), others(reason), backToIdeas() } }
+ *           picks: the cards are the three to pick from. busy: they are being made. mock: the demo's are canned.
+ *           others(reason): three others; reason is 'mix', 'long', 'taste' or null
  *   saved   { screen, tab, cards, actions: { openTab(tab), write(), addLink(text), open(recipeId) } }
  *   recipe  recipePage()'s fields, and { mock, match, servings, minServings, maxServings, showCards, showMacros }
  * Views call resume() when the kitchen, the list or the saved recipes change.
@@ -117,16 +121,14 @@ export class RecipeController extends Controller {
    * the ideas stay, and it gives none.
    */
   async generateAIRecipe(familyIds) {
-    recipeSession.running ??= this.#makeUp(familyIds).finally(() => { recipeSession.running = null; });
-    const made = this.#waitFor(recipeSession.running);
-    await this.#show();
-    return made;
+    return this.#ask(() => this.#makeUp(familyIds));
   }
 
   /** +selectRecipe(String recipeId) Recipe · opens it at its own number of servings. The saved copy, else the source's; null when nobody has it */
   async selectRecipe(recipeId) {
     this.#recipe = await this.#findRecipe(recipeId);
     recipeSession.open(recipeId);
+    await this.#takeBack(recipeId);
     this.#servings = this.#recipe?.baseServings ?? null;
     if (this.#recipe) fillIn(this.#recipe, await this.#repository.loadInventory());
     return this.#recipe;
@@ -203,6 +205,7 @@ export class RecipeController extends Controller {
       actions: {
         limitTime: (minutes) => this.#changeFilter(() => { filter.maxPreparationMinutes = minutes; }), clearFilters: () => this.#changeFilter(() => filter.clear()),
         makeUp: () => this.generateAIRecipe(cookPicks.list()),
+        others: (reason) => this.#others(reason),
         backToIdeas: () => this.#changeFilter(() => { recipeSession.picks = null; }),
       },
     };
@@ -210,6 +213,53 @@ export class RecipeController extends Controller {
     if (picks) this.view.showMatches?.(best, scene);
     else if (best.length && !best.some((match) => match.isFullyAvailable())) this.view.showClosestMatches?.(best, scene);
     else this.view.showMatches?.(best, scene);
+  }
+
+  /** One question at a time: asked again while it works, it waits for the same answer */
+  async #ask(question) {
+    recipeSession.running ??= question().finally(() => { recipeSession.running = null; });
+    const made = this.#waitFor(recipeSession.running);
+    await this.#show();
+    return made;
+  }
+
+  /** "Show me 3 others": the backend reads what was turned down, so that is saved first */
+  #others(reason) {
+    return this.#ask(async () => {
+      await this.#turnDown(reason);
+      return this.#makeUp(cookPicks.list());
+    });
+  }
+
+  /** Keeps the shown recipes that weren't opened. Trying again after an error replaces what was kept the first time: it is one refresh */
+  async #turnDown(reason) {
+    const { picks, opened } = recipeSession;
+    if (!picks) return;
+    const at = picks.turnedDown?.at ?? new Date().toISOString();
+    picks.turnedDown = { reason, at };
+    const rows = picks.recipes.filter((recipe) => !opened.has(recipe.recipeId)).map((recipe) => ({
+      title: recipe.title, familyIds: [...new Set(recipe.ingredients.map((ingredient) => ingredient.familyId))],
+      minutes: recipe.preparationMinutes + recipe.cookingMinutes, reason, at,
+    }));
+    const profile = await this.#repository.loadUserProfile(USER_ID);
+    profile.recipeTurnedDown = [...profile.recipeTurnedDown.filter((row) => row.at !== at), ...rows].slice(-MOST_TURNED_DOWN);
+    await this.#repository.saveUserProfile(profile);
+  }
+
+  /** Others were asked for, that failed, and then this one was opened after all: it isn't turned down any more */
+  async #takeBack(recipeId) {
+    const { picks } = recipeSession;
+    const recipe = picks?.turnedDown && picks.recipes.find((other) => other.recipeId === recipeId);
+    if (!recipe) return;
+    try {
+      const profile = await this.#repository.loadUserProfile(USER_ID);
+      const left = profile.recipeTurnedDown.filter((row) => row.at !== picks.turnedDown.at || row.title !== recipe.title);
+      if (left.length === profile.recipeTurnedDown.length) return;
+      profile.recipeTurnedDown = left;
+      await this.#repository.saveUserProfile(profile);
+    } catch {
+      // The recipe opens all the same; the app has said that it wasn't saved
+    }
   }
 
   /** Makes the three, for the foods picked and the time chosen now */

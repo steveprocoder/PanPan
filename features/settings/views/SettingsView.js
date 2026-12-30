@@ -15,7 +15,7 @@ const MAX_DAYS = 7;
  * Links on the diagram:
  *   ───> SettingsController (association) changes settings
  *
- * Settings, in the prototype's order: animations, food cards and the undo pop-up; macro tracking; recipe requests (not in the prototype); use-soon alerts with their period and the
+ * Settings, in the prototype's order: animations, food cards and the undo pop-up; macro tracking; recipe requests and what PanPan has learned (not in the prototype); use-soon alerts with their period and the
  * watch; what's mocked; Reset demo. With an account: who is logged in and Log out come first, and Reset demo is Start again. Exploring without an account: Log in comes first. The screen is built once, and the show methods only change what it says, so a switch slides and keeps
  * its focus. The extra arguments of showSettings and showPairingStatus are not on V4 (see SettingsController).
  *
@@ -49,6 +49,9 @@ export class SettingsView extends View {
   #askButton = null;
   #askNote = null;
   #askList = [];
+  #learned = null;
+  #learnedText = null;
+  #forgetButton = null;
 
   constructor(controller, { restart = () => location.assign(location.pathname) } = {}) {
     super(controller);
@@ -81,6 +84,9 @@ export class SettingsView extends View {
     this.#askButton = h('button', { type: 'button', class: 'pp-pill-button', onClick: () => this.#addRequest() }, 'Add');
     this.#askNote = h('div', { class: 'caption pp-muted', role: 'status' });
 
+    this.#learnedText = h('span', { role: 'status' });
+    this.#forgetButton = h('button', { type: 'button', class: 'pp-pill-button', 'aria-label': 'Forget the recipes you turned down', onClick: () => this.#learned?.forget() }, 'Forget');
+
     this.el = h('div', { class: 'pp-screen', 'data-screen-label': 'Settings' },
       h('div', { class: 'pp-screen-head' }, PanPan.BackButton({ onClick: () => router.back() }),
         h('div', { class: 'pp-screen-title' }, PanPan.TitlePill({ children: 'Settings' }))),
@@ -93,7 +99,8 @@ export class SettingsView extends View {
         this.#card(this.#switch('macroTrackingEnabled', 'Macro tracking', 'My Macros on Home, and macros on every food', prefer('macroTrackingEnabled'))),
         this.#card(
           this.#row('Recipe requests', 'For “Make something up”. Gemini sees these, so leave out anything private.', null),
-          this.#asks, h('div', { class: 'pp-set-add' }, this.#askBox, this.#askButton), this.#askNote),
+          this.#asks, h('div', { class: 'pp-set-add' }, this.#askBox, this.#askButton), this.#askNote,
+          this.#row('What PanPan has learned', this.#learnedText, this.#forgetButton)),
         this.#card(
           this.#switch('notificationsEnabled', 'Use-soon alerts', 'Notifications about food going off', (on) => this.controller?.setNotifications(on), 'Use-soon notifications'),
           h('div', { class: 'pp-set-more' },
@@ -109,7 +116,7 @@ export class SettingsView extends View {
   }
 
   /** +showSettings(UserProfile profile) void · every switch as it is saved. Animations shows the opposite of reducedMotion */
-  showSettings(profile, { mock = false, account = null, logIn = null, requests = null } = {}) {
+  showSettings(profile, { mock = false, account = null, logIn = null, requests = null, learned = null } = {}) {
     if (!this.el) return; // closed while the profile was loading
     for (const [key, button] of Object.entries(this.#switches)) button.setAttribute('aria-checked', String(key === 'reducedMotion' ? !profile[key] : profile[key]));
     this.#alertsOn.hidden = !profile.notificationsEnabled;
@@ -117,6 +124,10 @@ export class SettingsView extends View {
     this.#showAccount(account, logIn);
     this.#requests = requests;
     this.#showRequests(profile.recipeRequests);
+    this.#learned = learned;
+    const count = profile.recipeTurnedDown.length;
+    this.#learnedText.textContent = count ? `${count} ${count === 1 ? 'recipe' : 'recipes'} you turned down` : 'Nothing yet';
+    this.#forgetButton.disabled = !count;
   }
 
   /** +showAlertDaysPicker(int days) void · "Alert me 3 days", from 1 to 7 */

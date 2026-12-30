@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · tests for the Settings screen on a page (they need one): the switches, the stepper's ends, the watch, recipe requests, and Reset demo asking first */
+/* Helper, not on class diagram · tests for the Settings screen on a page (they need one): the switches, the stepper's ends, the watch, recipe requests, Forget, and Reset demo asking first */
 import { SettingsController } from '../controllers/SettingsController.js';
 import { SettingsView } from '../views/SettingsView.js';
 import { LocalRepository } from '../../../core/data/LocalRepository.js';
@@ -26,7 +26,7 @@ async function onSettings(test, { name = 'mock', account = null, logIn = null } 
   try {
     await controller.enter();
     await test({
-      el: view.el, byLabel, restarts: () => restarts, find: () => found(true), profile: () => repository.loadUserProfile('user-1'),
+      el: view.el, controller, repository, byLabel, restarts: () => restarts, find: () => found(true), profile: () => repository.loadUserProfile('user-1'),
       press: async (label) => { byLabel(label).click(); await settle(); },
     });
   } finally {
@@ -152,5 +152,24 @@ export async function recipeRequestsAreAddedAndRemoved() {
     deepEqual([rows().length, box.disabled, add.disabled, el.textContent.includes('That’s the most. Remove one first.')], [10, true, true, true]);
     await press('Remove Request 3');
     deepEqual([box.disabled, add.disabled, el.textContent.includes('That’s the most')], [false, false, false]);
+  });
+}
+
+export async function whatPanPanHasLearnedCanBeForgotten() {
+  await onSettings(async ({ el, press, byLabel, profile, controller, repository }) => {
+    const says = (words) => assert(el.textContent.includes(`What PanPan has learned${words}Forget`), words);
+    says('Nothing yet');
+    equal(byLabel('Forget the recipes you turned down').disabled, true);
+    const row = { title: 'Fish hash', familyIds: [], minutes: 25, reason: 'mix', at: '2026-01-01T10:00:00.000Z' };
+    for (const [count, words] of [[1, '1 recipe you turned down'], [6, '6 recipes you turned down']]) {
+      const mine = await profile();
+      mine.recipeTurnedDown = Array(count).fill(row);
+      await repository.saveUserProfile(mine);
+      await controller.resume();
+      says(words);
+    }
+    await press('Forget the recipes you turned down');
+    says('Nothing yet');
+    equal((await profile()).recipeTurnedDown.length, 0);
   });
 }

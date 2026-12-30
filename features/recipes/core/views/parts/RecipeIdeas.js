@@ -8,14 +8,18 @@ import { MatchCard } from './MatchCard.js';
 /** The time chips, in minutes. The prototype's meal and diet chips need a meal type and diet tags on Recipe (not on V4) */
 const LIMITS = [15, 30];
 const MAKE = 'Make something up';
+const OTHERS = 'Show me 3 others';
 const MAKING = 'Making something up…';
 const FAILED = 'PanPan couldn’t make one up just now.';
+
+/** "What put you off?": the words, and the reason the controller gets */
+const REASONS = [['Odd mix', 'mix'], ['Too long', 'long'], ['Not my taste', 'taste'], ['Just show me others', null]];
 
 /**
  * RecipeIdeas({ onBack, onOpen }) → { el, filters(filter, scene), cards(matches, scene, { closest }), fail(why) }
  *   filters   the chips; the one that is on turns off again when tapped
  *   cards     a card per match; closest adds the line saying that nothing is ready to cook. Nothing left: "Clear filters".
- *             With scene.picks they are the three that were made up
+ *             With scene.picks they are the three that were made up, and the button asks for 3 others: first it opens "What put you off?"
  *   fail      making something up failed: says why, with "Try again" in the button's place when that can help
  */
 export function RecipeIdeas({ onBack, onOpen }) {
@@ -23,6 +27,7 @@ export function RecipeIdeas({ onBack, onOpen }) {
   let limit = null;
   let ask = null; // what "Try again" asks again
   let hadFocus = false;
+  let hasPicks = false;
   const chips = LIMITS.map((minutes) => h('button', { type: 'button', class: 'pp-chip pp-filter', 'data-minutes': minutes, 'aria-pressed': false,
     onClick: () => actions?.limitTime(limit === minutes ? null : minutes) }, `≤ ${minutes} min`));
   const row = h('div', { class: 'pp-filter-row', role: 'group', 'aria-label': 'Filters' }, chips);
@@ -31,11 +36,14 @@ export function RecipeIdeas({ onBack, onOpen }) {
 
   // The same elements all the time, so the button keeps its focus when the kitchen changes
   const label = h('span', {}, MAKE);
-  const make = h('button', { type: 'button', class: 'pp-pill-button', onClick: () => start(() => actions?.makeUp()) }, PanPan.Emoji({ name: 'cooking', size: 22, alt: '' }), label);
+  const make = h('button', { type: 'button', class: 'pp-pill-button', onClick: () => (hasPicks ? askWhy() : start(() => actions?.makeUp())) }, PanPan.Emoji({ name: 'cooking', size: 22, alt: '' }), label);
   const mock = h('span', { class: 'pp-mock' }, 'Mock');
   const toIdeas = h('button', { type: 'button', class: 'pp-pill-button', onClick: () => actions?.backToIdeas() }, 'PanPan’s recipes');
   const why = h('div', { class: 'caption pp-muted pp-ideas-why', role: 'status' });
-  const making = h('div', { class: 'pp-ideas-make' }, make, why);
+  const off = h('div', { class: 'pp-ideas-off', role: 'group', 'aria-label': 'What put you off?', hidden: true },
+    h('p', { class: 'caption' }, 'What put you off?'),
+    REASONS.map(([words, reason]) => h('button', { type: 'button', class: 'pp-chip pp-filter', onClick: () => start(() => actions?.others(reason)) }, words)));
+  const making = h('div', { class: 'pp-ideas-make' }, make, off, why);
 
   const el = h('div', { class: 'pp-screen', 'data-screen-label': 'Recipe ideas' },
     h('div', { class: 'pp-screen-head' }, PanPan.BackButton({ onClick: onBack }),
@@ -49,9 +57,22 @@ export function RecipeIdeas({ onBack, onOpen }) {
     else part.remove();
   }
 
+  function showReasons(on) {
+    off.hidden = !on;
+    if (hasPicks) make.setAttribute('aria-expanded', String(on));
+    else make.removeAttribute('aria-expanded');
+  }
+
+  /** A second tap closes it again */
+  function askWhy() {
+    showReasons(off.hidden);
+    if (!off.hidden) off.querySelector('button').focus();
+  }
+
   function start(question) {
     if (make.disabled) return;
     ask = question;
+    showReasons(false);
     clearError(why);
     show(make, true, making.firstChild);
     hadFocus = true;
@@ -59,16 +80,17 @@ export function RecipeIdeas({ onBack, onOpen }) {
     ask();
   }
 
-  function working(on, picks = false) {
-    make.disabled = on || picks;
+  function working(on) {
+    make.disabled = on;
     if (on) make.setAttribute('aria-busy', 'true');
     else make.removeAttribute('aria-busy');
-    label.textContent = on ? MAKING : MAKE;
+    label.textContent = on ? MAKING : hasPicks ? OTHERS : MAKE;
     toIdeas.disabled = on;
-    // A disabled button loses the focus: it gets it back, unless something else has it by now
+    // A disabled button loses the focus, and so does a reason when its row closes: the button gets it, unless something else has it by now
     if (!on && hadFocus) {
       hadFocus = false;
-      if (!document.activeElement || document.activeElement === document.body) make.focus();
+      const now = document.activeElement;
+      if (!now || now === document.body || off.contains(now)) make.focus();
     }
   }
 
@@ -86,9 +108,11 @@ export function RecipeIdeas({ onBack, onOpen }) {
     const lines = scene.picks ? ['Pick one'] : [scene.onlySaved && 'Showing your saved recipes', closest && 'Nothing you have everything for. These are closest.'].filter(Boolean);
     note.replaceChildren(...lines.map((line) => h('div', {}, line)));
     list.replaceChildren(...matches.map((match) => MatchCard({ card: scene.cards[match.matchId], onOpen })));
-    show(mock, Boolean(scene.mock), toIdeas.parentNode === making ? toIdeas : why);
-    show(toIdeas, Boolean(scene.picks), why);
-    working(Boolean(scene.busy), Boolean(scene.picks));
+    show(mock, Boolean(scene.mock), toIdeas.parentNode === making ? toIdeas : off);
+    hasPicks = Boolean(scene.picks);
+    show(toIdeas, hasPicks, off);
+    showReasons(hasPicks && !scene.busy && !off.hidden);
+    working(Boolean(scene.busy));
     if (matches.length) return;
     list.append(h('div', { class: 'pp-recipe-empty' }, PanPan.Emoji({ name: 'cooking', size: 44, alt: '' }),
       limit ? h('button', { type: 'button', class: 'pp-pill-button', onClick: () => actions?.clearFilters() }, 'Clear filters') : null));

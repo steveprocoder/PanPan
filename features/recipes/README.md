@@ -87,6 +87,7 @@ On Recipe ideas. `RecipeController.generateAIRecipe` → `AIRecipeService.genera
 
 - **What goes first:** the picked foods, at most 4. With none picked, the 2 that go off soonest. Never meal prep or expired food. The backend reads the rest of the kitchen itself.
 - **Three to pick from** take the place of the ideas, in kitchen-matched cards. "PanPan’s recipes", other picked foods or another time chip bring the ideas back.
+- **"Show me 3 others"** asks "What put you off?" first. The shown recipes that weren't opened go in the profile's `recipeTurnedDown` (the newest 20, with the reason and one time for all three), and then three others are made. Trying again after an error doesn't count twice, and a recipe that is opened after all is taken out. Going back or closing keeps nothing. Gemini is told about them; PanPan itself blocks only a title that was turned down and a mix called odd in two refreshes. Settings shows how many there are, with Forget.
 - **Until the heart** they last for the session only (`recipe-session.js`). The `ai-generated` source finds any of them, but only offers the ones that were opened.
 - **While it works** a second tap asks nothing new. Leaving is fine: the three are there when the screen is opened again.
 - **When it fails** the ideas stay, and `shared/errors/` says why, with "Try again" when that can help.
