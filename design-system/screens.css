@@ -626,6 +626,16 @@
 .pp-set-watch { display: flex; justify-content: center; }
 .pp-set-watch:empty { display: none; }
 .pp-set-mocks { padding: var(--space-8) 0 var(--space-4); }
+/* Settings: your recipe requests, each with its ✕, and the box to add one */
+.pp-set-asks { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.pp-set-asks:empty { display: none; }
+.pp-set-ask { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-6) 0; }
+.pp-set-ask + .pp-set-ask { border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-set-ask > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pp-set-ask > .pp-icon-button { flex: none; }
+.pp-set-add { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) 0; }
+.pp-set-add > :first-child { flex: 1; min-width: 0; }
+.pp-set-add > .pp-pill-button { flex: none; }
 /* Settings: the pop-up that asks before Reset demo, above its button */
 .pp-set-confirm { position: absolute; right: var(--space-10); top: -52px; z-index: 5; }
 .pp-set-reset-sign { padding: 0 var(--space-4) 0 var(--space-8); color: var(--brownie); font: var(--text-stepper); }

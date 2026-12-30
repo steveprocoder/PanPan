@@ -1,6 +1,6 @@
 # Settings
 
-**Purpose.** Your preferences: animations, food cards, the Undo pop-up, macro tracking, use-soon alerts and their period, pairing a smartwatch, what is mocked, and resetting the demo.
+**Purpose.** Your preferences: animations, food cards, the Undo pop-up, macro tracking, recipe requests, use-soon alerts and their period, pairing a smartwatch, what is mocked, and resetting the demo.
 
 ## Screens
 
@@ -23,7 +23,7 @@ None of its own.
 
 | Event | Payload | When |
 |---|---|---|
-| `settings:changed` | `{ key }` | a setting was saved. `key` is the UserProfile field: `reducedMotion`, `foodCardsEnabled`, `undoPromptEnabled`, `macroTrackingEnabled`, `notificationsEnabled`, `expiryAlertDays` or `smartwatchPaired`. `core/app.js` sets `data-motion` from `reducedMotion`; Home refreshes |
+| `settings:changed` | `{ key }` | a setting was saved. `key` is the UserProfile field: `reducedMotion`, `foodCardsEnabled`, `undoPromptEnabled`, `macroTrackingEnabled`, `notificationsEnabled`, `expiryAlertDays`, `recipeRequests` or `smartwatchPaired`. `core/app.js` sets `data-motion` from `reducedMotion`; Home refreshes |
 | `settings:reset` | `{}` | Reset demo put the seeds back. The view then opens the app again |
 
 It listens for nothing.
@@ -36,6 +36,7 @@ It listens for nothing.
 - Screens below Settings show a change when they are back on top (`resume()`).
 - **Animations** shows the opposite of `reducedMotion`.
 - **Alert me** goes from 1 to 7 days; `UserProfile.setExpiryAlertDays` refuses anything else.
+- **Recipe requests** are wishes for "Make something up", such as "Don't mix fish and cheese": at most 10, each at most 80 characters, in the profile's `recipeRequests`. The backend reads them there. Gemini gets all of them, and the clear ones are also checked in code (`backend/README.md`, "Making recipes up"). The demo keeps them, but its canned recipes don't use them.
 - **Pairing** calls the notification engine's `pair('watch', id)`, then `UserProfile.pairSmartwatch(id)`. Unpairing is `pairSmartwatch(null)`. The watch face shows the food to use soonest; it doesn't know which food you kept in Use soon.
 - **Reset demo** asks first, then calls `repository.source.clear()` if the source has it, else `loadSeeds?.()`, as `core/app.js` does at the start. The app opens again with no query in its address, so what is only kept for the session (picks, kept food, alerts, learned corrections) starts again too.
 

@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · tests for the Settings screen on a page (they need one): the switches, the stepper's ends, the watch, and Reset demo asking first */
+/* Helper, not on class diagram · tests for the Settings screen on a page (they need one): the switches, the stepper's ends, the watch, recipe requests, and Reset demo asking first */
 import { SettingsController } from '../controllers/SettingsController.js';
 import { SettingsView } from '../views/SettingsView.js';
 import { LocalRepository } from '../../../core/data/LocalRepository.js';
@@ -129,5 +129,28 @@ export async function resetAsksFirst() {
     await press('Reset demo');
     await press('Yes, reset');
     deepEqual([restarts(), (await profile()).expiryAlertDays], [1, 3]);
+  });
+}
+
+export async function recipeRequestsAreAddedAndRemoved() {
+  await onSettings(async ({ el, press, profile }) => {
+    const box = el.querySelector('.pp-set-add input');
+    const add = el.querySelector('.pp-set-add button');
+    const rows = () => [...el.querySelectorAll('.pp-set-ask > span')].map((row) => row.textContent);
+    equal(box.placeholder, 'Don’t mix fish and cheese');
+    box.value = 'No mushrooms';
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await settle();
+    box.value = '<b>Quick</b> meals';
+    add.click();
+    await settle();
+    deepEqual([rows(), box.value, document.activeElement], [['No mushrooms', '<b>Quick</b> meals'], '', box], 'shown as text');
+    await press('Remove No mushrooms');
+    deepEqual([rows(), (await profile()).recipeRequests, document.activeElement], [['<b>Quick</b> meals'], ['<b>Quick</b> meals'], box]);
+    for (let i = 0; i < 9; i += 1) { box.value = `Request ${i}`; add.click(); }
+    await settle(200);
+    deepEqual([rows().length, box.disabled, add.disabled, el.textContent.includes('That’s the most. Remove one first.')], [10, true, true, true]);
+    await press('Remove Request 3');
+    deepEqual([box.disabled, add.disabled, el.textContent.includes('That’s the most')], [false, false, false]);
   });
 }

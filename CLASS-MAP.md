@@ -151,7 +151,7 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| SettingsController | «C» | `features/settings/controllers/SettingsController.js` | V3 | stub | new in V3. Built (Phase 4): everything but `pairHeadset` (Phase 7) |
+| SettingsController | «C» | `features/settings/controllers/SettingsController.js` | V3 | stub | new in V3. Built (Phase 4): everything but `pairHeadset` (Phase 7). Recipe requests go through `showSettings`' second argument (not on V4) |
 | SettingsView | «V» | `features/settings/views/SettingsView.js` | V3 | built | new in V3. `showPairingStatus` covers the watch; the headset comes in Phase 7 |
 
 ### Intro (`features/intro/`)
@@ -406,7 +406,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/home/tests/home-screen.test.js` | Tests for Home's chip, bubble and buttons (need a page) | working |
 | `features/settings/index.js` | Settings public API: the `settings` route | working |
 | `features/settings/data/mocks.js` | `MOCKS`: what the app fakes, for "What's mocked" | working |
-| `features/settings/tests/SettingsController.test.js` | Tests for SettingsController and Reset demo | working |
+| `features/settings/tests/SettingsController.test.js` | Tests for SettingsController, recipe requests and Reset demo | working |
 | `features/settings/tests/settings-screen.test.js` | Tests for Settings (need a page) | working |
 | `features/intro/index.js` | Intro public API | working (empty) |
 | `features/_template/index.js` | Template: copy to start a new feature | template |

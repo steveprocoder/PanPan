@@ -11,5 +11,6 @@ export const UserProfileSchema = {
   undoPromptEnabled:    { type: 'bool' },
   macroTrackingEnabled: { type: 'bool' },
   introSeen:            { type: 'bool' },
+  recipeRequests:       { type: 'list', of: 'text' },   // wishes for "Make something up". Not on V4 (approved: a change for the team to draw)
   // NEW DATAPOINT: add one line here.
 };

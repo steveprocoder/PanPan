@@ -1,6 +1,6 @@
 {
   "userProfiles": {
-    "user-1": {"userId":"user-1","displayName":"Mia","notificationsEnabled":true,"expiryAlertDays":3,"smartwatchPaired":false,"headsetPaired":false,"reducedMotion":false,"foodCardsEnabled":true,"undoPromptEnabled":true,"macroTrackingEnabled":true,"introSeen":false}
+    "user-1": {"userId":"user-1","displayName":"Mia","notificationsEnabled":true,"expiryAlertDays":3,"smartwatchPaired":false,"headsetPaired":false,"reducedMotion":false,"foodCardsEnabled":true,"undoPromptEnabled":true,"macroTrackingEnabled":true,"introSeen":false,"recipeRequests":[]}
   },
   "recipes": {
     "own-mock-honey-oats": {"recipeId":"own-mock-honey-oats","title":"Honey banana oats","sourceType":"own","sourceUrl":null,"creatorName":null,"baseServings":1,"preparationMinutes":0,"cookingMinutes":10,"saved":true,"isMine":true,"isPublic":true,"cookwareIds":["cw-saucepan","cw-hob"]},

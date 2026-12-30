@@ -132,3 +132,17 @@ export function everyMockSaysWhereItIsAndWhatTheRealThingNeeds() {
   for (const { name, where, real } of MOCKS) assert(name && where && real, name);
   assert(!MOCKS.some(({ where }) => /preview/i.test(where)), 'the Preview button isn’t built');
 }
+
+export async function recipeRequestsAreTrimmedKeptOnceAndLimited() {
+  const { controller, shown, profile } = await setUp();
+  await controller.enter();
+  const { add, remove, most } = shown.scene.requests;
+  deepEqual(await changes(() => add('  No\n mushrooms ')), ['recipeRequests']);
+  for (const text of ['', '   ', 'no MUSHROOMS', `${'x'.repeat(79)} yz`]) await add(text);
+  deepEqual((await profile()).recipeRequests, ['No mushrooms', 'x'.repeat(79)]);
+  await remove('No mushrooms');
+  deepEqual(shown.profile.recipeRequests, ['x'.repeat(79)]);
+  await Promise.all(Array.from({ length: 12 }, (none, i) => add(`Request ${i}`))); // quick taps
+  const kept = (await profile()).recipeRequests;
+  deepEqual([kept.length, kept.at(-1), most], [10, 'Request 8', 10]);
+}
