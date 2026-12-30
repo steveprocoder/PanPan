@@ -127,6 +127,8 @@ What can go wrong:
 - **The server reads the kitchen itself,** so the browser can't claim food that isn't there. Left out: expired food, meal prep, and food that a request in Settings rules out. At most 60 foods are sent.
 - **What Gemini gets:** the foods, cookware and time, the person's recipe requests, the last 12 recipes they turned down, and the titles of made-up recipes they saved. Never a name, an email, an account id or the title of any other recipe.
 - **Every recipe is checked in code** (`recipe_idea.py`): each food is in the kitchen and there is enough of it, the method names no other food or cookware, raw meat, fish and eggs are cooked, and it fits the time, the requests and what was turned down. Food names come from the database, never from Gemini.
+- **Style.** The instructions quote a few steps of PanPan's own recipes, for how they sound, and foods are sent as people say them ("green pepper"). Three different main foods, garlic in cloves and honest oven times are asked for, not checked.
+- **Tidied in code:** a pan brings the hob with it, and a step doesn't use a food that only goes in later, so the cooking screen doesn't show it too soon.
 - **A bad recipe is dropped** without losing the others. The missing ones are asked for once more, unless the first answer took over 30 seconds, as Cloudflare stops a request at 100.
 - **Requests** are read in code when they are clear ("No mushrooms", "Don't mix fish and cheese"). Any other wording is left to Gemini. They are not a safety check for allergies.
 - **A food PanPan has never heard of** isn't noticed in a method: the check only knows the catalogue's names.

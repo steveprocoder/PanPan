@@ -3,6 +3,7 @@
 import contextlib
 import io
 import json
+import re
 import tempfile
 import unittest
 from datetime import date, timedelta
@@ -69,17 +70,32 @@ class KitchenTests(unittest.TestCase):
         found = recipe_idea.kitchen(FOOD, ITEMS, FAMILIES, TODAY)
         self.assertEqual((found["item-eggs"]["name"], found["item-mushroom-chestnut"]["name"]), ("Eggs", "Mushroom (chestnut)"))
 
+    def test_gemini_is_told_names_as_people_say_them(self):
+        sizes, names = recipe_idea._family_sizes(ITEMS), recipe_idea.food_names(ITEMS, FAMILIES)
+        said = {item["itemId"]: recipe_idea.said_name(item, SHARED["foodFamilies"][item["familyId"]], sizes) for item in ITEMS}
+        self.assertEqual([said[item_id] for item_id in ("item-pepper-green", "item-chicken-thighs", "item-chicken-diced", "item-cheese-feta", "item-mushroom-chestnut", "item-garlic")],
+                         ["green pepper", "chicken thighs", "diced chicken", "feta", "chestnut mushroom", "garlic"])
+        for item in ITEMS:  # the checks know every name Gemini is given, so using it is never a problem
+            if sizes[item["familyId"]] > 1 and SHARED["foodFamilies"][item["familyId"]]["foodType"] != "Meal prep":
+                with self.subTest(said[item["itemId"]]):
+                    self.assertTrue(any(item["itemId"] in ids for _, ids in recipe_idea.foods_in(said[item["itemId"]], names)[0]))
+
 
 class QuestionTests(unittest.TestCase):
     def test_the_two_parts(self):
         asked = wishes(first=["fam-eggs", "fam-salmon"], cookware=["cw-hob", "cw-made-up"], minutes=30, requests=["No mushrooms", "quick\nmeals", 5, "x" * 200],
                        turned_down=[down("Egg fried rice", ["fam-eggs", "fam-rice"], "long"), down("Plain eggs", ["fam-eggs"], None), "x", {"title": 4}])
         food, rest = asked.parts()
-        self.assertTrue(food.startswith("KITCHEN (id | food | measure | how much there is | days left)\nitem-eggs | Eggs | unit, 1 is 60 g | 6 | 12\n"))
+        self.assertTrue(food.startswith("KITCHEN (id | food | measure | how much there is | days left)\nitem-eggs | eggs | unit, 1 is 60 g | 6 | 12\n"))
         self.assertNotIn("mushroom", food)
         self.assertEqual(rest, "USE FIRST: item-eggs\nCOOKWARE: cw-hob = hob\nTIME: at most 30 minutes in all\nREQUESTS: \nNo mushrooms\nquick meals\n" + "x" * 80
                          + "\nTURNED DOWN: \nEgg fried rice | Eggs, Rice | 20 | too long\nPlain eggs | Eggs | 20 | no reason\nLIKED: none")
         self.assertEqual(wishes(cookware=[]).parts()[1], "USE FIRST: none\nCOOKWARE: none\nTIME: no limit\nREQUESTS: none\nTURNED DOWN: none\nLIKED: none")
+
+    def test_the_style_examples_are_panpans_own(self):
+        own = {one["instruction"] for recipe in SHARED["recipes"].values() for one in recipe["steps"]}
+        examples = re.findall(r'"([A-Z][^"]+\.)"', recipe_idea.IDEAS.split("Sound like", 1)[1].split("For each recipe", 1)[0])
+        self.assertEqual((len(examples), set(examples) - own), (5, set()))
 
     def test_the_schema_only_has_my_ids(self):
         recipe = wishes(cookware=["cw-hob"]).schema()["properties"]["recipes"]["items"]["properties"]
@@ -140,6 +156,29 @@ class CheckTests(unittest.TestCase):
         self.problem("blender", omelette(step("Whizz the eggs in a blender.", 0)))
         self.problem("blender is not in COOKWARE", omelette(cookware=["cw-blender"]))
         self.fine(omelette(step("Whizz the eggs in a blender.", 0)), cookware=[*OWNED, "cw-blender"])
+
+    def test_a_pan_needs_the_hob(self):
+        self.assertEqual(self.fine(omelette(cookware=["cw-frying-pan"]))["cookwareIds"], ["cw-hob", "cw-frying-pan"])
+        self.assertEqual(self.fine(omelette(cookware=[]), cookware=["cw-frying-pan"])["cookwareIds"], ["cw-frying-pan"])  # only what is owned
+
+    def test_a_step_does_not_use_what_comes_later(self):
+        """Both are real answers of Gemini's: the cheese was already in the step with the pepper."""
+        food = {"batches": [*FOOD, batch("item-pepper-green", 1), batch("item-cheese-mozzarella", 1), batch("item-chicken-diced", 400)]}
+        foods = [("item-chicken-diced", 300), ("item-cheese-mozzarella", 1), ("item-pepper-green", 1)]
+        recipe = self.fine(dish("Cheesy chicken", foods, step("Slice the Pepper (green).", 2), step("Add the Chicken (diced) and cook for 8 minutes until golden brown.", 0),
+                                step("Add the Pepper (green) to the frying pan and cook for 4 minutes until soft.", 1, 2), step("Tear the Cheese (mozzarella) over the chicken and pepper, cover, and melt.", 0, 1, 2)), **food)
+        self.assertEqual([one["uses"] for one in recipe["steps"]], [[2], [0], [2], [0, 1, 2]])
+        recipe = self.fine(dish("Cheesy chicken", foods, step("Fry the chicken until browned.", 0), step("Add the pepper and cook until soft.", 0, 1, 2), step("Grate the mozzarella.", 1), step("Sprinkle it over everything.", 0, 1, 2)), **food)
+        self.assertEqual([one["uses"] for one in recipe["steps"]], [[0], [0, 2], [1], [0, 1, 2]])  # the chicken is still in the pan
+
+    def test_a_step_that_may_mean_more_keeps_its_foods(self):
+        for text in ("Fry the eggs with the vegetables.", "Fry it all gently."):
+            with self.subTest(text):
+                recipe = self.fine(dish("Eggs", [EGGS, ("item-carrot", 1)], step(text, 0, 1), step("Serve when the carrot is soft and the eggs are set.", 0, 1)))
+                self.assertEqual(recipe["steps"][0]["uses"], [0, 1])
+
+    def test_food_that_only_goes_in_later_was_not_cooked_before(self):
+        self.problem("Chicken (breast) is never cooked", dish("Salad", [("item-chicken-breast", 1), ("item-onion-brown", 1)], step("Fry the brown onion.", 0, 1), step("Serve with the chicken breast.", 0)))
 
     def test_amounts(self):
         self.assertEqual(self.fine(omelette(foods=(("item-eggs", 8), MUSHROOMS)))["ingredients"][0]["quantity"], 6)
