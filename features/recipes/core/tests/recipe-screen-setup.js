@@ -16,7 +16,8 @@ export const settle = (ms = 60) => new Promise((resolve) => { setTimeout(resolve
  *   prepare(kit)  changes the kitchen before the screen opens
  *   makeView(controller, repository)
  *   ai            an AIRecipeService for the test, instead of the demo's (which, here, doesn't wait)
- * test and prepare get { el, repository, binAll(familyId), press(label) }
+ * test and prepare get { el, repository, binAll(familyId), press(label) }; test also gets
+ *   open(params)  another screen on the same kitchen and AI, made with makeView: { controller, view, el }. It is closed at the end
  */
 export async function onRecipeScreen({ params, prepare, makeView, ai }, test) {
   recipeSession.reset();
@@ -40,15 +41,22 @@ export async function onRecipeScreen({ params, prepare, makeView, ai }, test) {
     },
   };
   await prepare?.(kit);
-  const controller = new RecipeController({ repository, ai: ai ?? new AIRecipeService({ demoWait: 0 }) });
-  const view = makeView(controller, repository);
-  controller.attach(view);
-  phone.append(view.render());
+  const theAI = ai ?? new AIRecipeService({ demoWait: 0 });
+  const views = [];
+  const open = async (screenParams) => {
+    const controller = new RecipeController({ repository, ai: theAI });
+    const view = makeView(controller, repository);
+    views.push(view);
+    controller.attach(view);
+    phone.append(view.render());
+    await controller.enter(screenParams);
+    return { controller, view, el: view.el };
+  };
   try {
-    await controller.enter(params);
-    await test({ ...kit, view, controller, el: view.el });
+    const { controller, view, el } = await open(params);
+    await test({ ...kit, view, controller, el, open });
   } finally {
-    view.destroy();
+    for (const view of views) view.destroy();
     phone.remove();
     cookPicks.clear();
     recipeSession.reset();

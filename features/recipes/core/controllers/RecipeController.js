@@ -42,6 +42,7 @@ const MAX_SERVINGS = 12;
  * One controller class for every recipe screen; each open screen has its own instance. The route's params say which:
  *   { screen: 'pick' }    What Do I Cook?      showFilters(filter, scene)
  *   { screen: 'ideas' }   Recipe ideas         showFilters, then showMatches or showClosestMatches(matches, scene)
+ *     make: true          "What do I cook?": the three are asked for at once, unless the ones there were made for the same foods and time
  *   { screen: 'saved' }   Recipes (Browse)     showMatches(matches, scene), for one of its tabs: 'saved', 'mine' or 'everyone'
  *   { recipeId }          the Recipe page      showRecipe(recipe, scene) and the other show methods of RecipeDetailView
  * Every operation is async, as the data is. generateAIRecipe gives a list of up to three to pick from, where V4 says one Recipe. They are kept
@@ -84,9 +85,13 @@ export class RecipeController extends Controller {
     this.#ai = ai;
   }
 
-  /** The screen opens. A recipe nobody has (any more) goes back to where it was opened from */
-  async enter({ screen = 'recipe', recipeId = null } = {}) {
+  /**
+   * The screen opens. A recipe nobody has (any more) goes back to where it was opened from. With make ("What do I cook?") the AI is asked
+   * without waiting for it, so the screen opens on the loading picture
+   */
+  async enter({ screen = 'recipe', recipeId = null, make = false } = {}) {
     this.#screen = screen;
+    if (screen === 'ideas' && make && recipeSession.picks?.madeFor !== whatIsAsked()) this.generateAIRecipe(cookPicks.list());
     if (screen === 'recipe' && !await this.selectRecipe(recipeId)) {
       router.backWhenIdle();
       return;
@@ -94,7 +99,7 @@ export class RecipeController extends Controller {
     await this.#show();
   }
 
-  /** Back on top, or something the screen shows has changed: show it as it is now. Your own recipe may have been changed or deleted */
+  /** Back on top, or something the screen shows has changed: show it as it is now (it never asks the AI). Your own recipe may have been changed or deleted */
   async resume() {
     if (this.#screen === 'recipe' && this.#recipe?.isMine) {
       const servings = this.#servings;
@@ -194,8 +199,8 @@ export class RecipeController extends Controller {
 
   async #showIdeas() {
     const load = ++this.#load;
-    const { filter, running } = recipeSession;
-    if (running) {
+    const { filter, running, runningFor } = recipeSession;
+    if (running && runningFor === whatIsAsked()) { // one for other foods is never shown: neither its picture, nor what comes of it
       this.#waitFor(running); // it may have been started before this screen was opened (again)
       await this.#showMaking(load);
       return;
@@ -228,11 +233,17 @@ export class RecipeController extends Controller {
     this.view.showMatches?.([], { screen: 'ideas', cards: {}, mock: MOCK, picks: false, busy: true, making, actions: {} });
   }
 
-  /** One question at a time: asked again while it works, it waits for the same answer */
+  /**
+   * One question at a time: asked again for the same foods and time while it works, it waits for the same answer. For others it waits for
+   * the one that runs (it can't be stopped), then asks; when others again are asked for meanwhile, the one in between is skipped
+   */
   async #ask(question) {
-    if (!recipeSession.running) {
-      recipeSession.running = question().finally(() => { recipeSession.running = null; });
-      recipeSession.runningSince = Date.now();
+    const { running, runningFor } = recipeSession;
+    const asked = whatIsAsked();
+    if (!running || runningFor !== asked) {
+      const mine = (running ? running.catch(() => {}).then(() => (recipeSession.running === mine ? question() : [])) : question())
+        .finally(() => { if (recipeSession.running === mine) recipeSession.running = null; });
+      Object.assign(recipeSession, { running: mine, runningFor: asked, runningSince: Date.now() });
     }
     const made = this.#waitFor(recipeSession.running);
     await this.#show();

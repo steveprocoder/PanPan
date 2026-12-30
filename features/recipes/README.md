@@ -83,7 +83,10 @@ Open recipe screens load again on `inventory:changed` and `recipes:saved`. What 
 
 ## "Make something up"
 
-On Recipe ideas. `RecipeController.generateAIRecipe` → `AIRecipeService.generateRecipe` → `POST /api/import/ideas` (`backend/README.md`, "Making recipes up").
+From What Do I Cook?'s "What do I cook?", and on Recipe ideas. `RecipeController.generateAIRecipe` → `AIRecipeService.generateRecipe` → `POST /api/import/ideas` (`backend/README.md`, "Making recipes up").
+
+- **"What do I cook?"** opens Recipe ideas with `{ make: true }`: `enter()` asks without waiting, so the screen slides in on the loading picture. The kitchen's Cook button opens the same screen without asking. When the three that are there were made for the same foods and time, they show and nothing is asked; while a request for the same foods runs, the screen waits for it (each request counts towards the 40 a day). `resume()` never asks.
+- **One request at a time** (`recipeSession.running`, with `runningFor` and `runningSince`). A request can't be stopped, so one for other foods waits for it, then asks; the old answer or error is never shown, and when the foods change again meanwhile, the one in between is skipped.
 
 - **What goes first:** the picked foods, at most 4. With none picked, the 2 that go off soonest. Never meal prep or expired food. The backend reads the rest of the kitchen itself.
 - **Three to pick from** take the place of the ideas, in kitchen-matched cards. "PanPan’s recipes", other picked foods or another time chip bring the ideas back.

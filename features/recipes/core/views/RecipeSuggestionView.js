@@ -61,7 +61,7 @@ export class RecipeSuggestionView extends View {
     if (!this.#part) {
       this.#part = Part({
         onBack: () => router.back(),
-        onCook: () => router.go('recipes'),
+        onCook: () => router.go('recipes', { make: true }), // "What do I cook?" asks the AI at once
         onBrowse: () => router.go('saved'),
         onOpen: (recipeId) => router.go('recipe', { recipeId }),
       });

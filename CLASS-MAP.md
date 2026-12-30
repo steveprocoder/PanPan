@@ -342,6 +342,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/recipes/core/tests/ai-ideas.test.js` | Tests for "Make something up", what is turned down and the ai-generated source | working |
 | `features/recipes/core/tests/ai-ideas-screens.test.js` | Tests for "Make something up" on its screens (need a page) | working |
 | `features/recipes/core/tests/making-up.test.js` | Tests for the loading picture (MakingUp): the foods it tosses, the bar, showing it again and taking it away (need a page) | working |
+| `features/recipes/core/tests/recipe-flow.test.js` | Tests for "What do I cook?" asking at once: the picture, one request at a time, nothing asked twice, other foods, failing and Back (need a page) | working |
 | `features/recipes/core/tests/recipe-page.test.js` | Tests for the Recipe page (need a page) | working |
 | `features/recipes/core/tests/recipe-link.test.js` | Tests for finding a link and where it goes | working |
 | `features/recipes/core/tests/own-recipes.test.js` | Tests for your own and other people's recipes on the recipe screens (need a page) | working |
