@@ -14,6 +14,7 @@ VERSION = "2026-05-20"  # of the API, so a change on Google's side doesn't chang
 MODEL = "gemini-3.5-flash-lite"
 WAIT = 55  # seconds; Cloudflare gives up on the whole request after 100
 BUSY = {500, 502, 503, 504}
+PATIENCE = 10  # seconds to keep trying while Google is busy
 
 
 class AiProblem(Exception):
@@ -34,8 +35,8 @@ def video_part(video, mime_type):
     return {"type": "video", "data": base64.b64encode(video).decode("ascii"), "mime_type": mime_type}
 
 
-def ask(settings, instructions, parts, schema, thinking="low"):
-    """The answer, in the shape of the JSON schema. The shape is all Google promises: check every value. Raises AiProblem."""
+def ask(settings, instructions, parts, schema, thinking="low", patience=PATIENCE):
+    """The answer, in the shape of the JSON schema. The shape is all Google promises: check every value. patience is how many seconds to keep trying while Google is busy. Raises AiProblem."""
     body = json.dumps({
         "model": settings["model"],
         "system_instruction": instructions,
@@ -46,7 +47,7 @@ def ask(settings, instructions, parts, schema, thinking="low"):
     }).encode()
     request = urllib.request.Request(ADDRESS, body, {"Content-Type": "application/json", "x-goog-api-key": settings["key"], "Api-Revision": VERSION})
     try:
-        answer = _send(request)
+        answer = _send(request, patience)
         if answer.get("status", "completed") != "completed":
             raise AiProblem(f"the answer is {answer['status']}")
         texts = [part["text"] for step in answer["steps"] if step["type"] == "model_output" for part in step["content"] if part["type"] == "text"]
@@ -58,7 +59,7 @@ def ask(settings, instructions, parts, schema, thinking="low"):
     return data
 
 
-def _send(request):
+def _send(request, patience):
     started = time.monotonic()
     while True:
         try:
@@ -66,8 +67,9 @@ def _send(request):
                 return json.loads(response.read())
         except urllib.error.HTTPError as error:
             error.close()
-            if error.code in BUSY and time.monotonic() - started < 10:  # often over in a moment
-                time.sleep(2)
+            waited = time.monotonic() - started
+            if error.code in BUSY and waited < patience:  # often over in a moment
+                time.sleep(2 if waited < PATIENCE else 5)
                 continue
             raise AiProblem(f"Google answered {error.code}", full=error.code == 429) from error
         except OSError as error:

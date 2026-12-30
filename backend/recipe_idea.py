@@ -8,6 +8,7 @@ from datetime import date
 from .recipe_draft import COOKWARE, MAX_AMOUNT, MAX_FOODS, MAX_MINUTES, MAX_SERVINGS, MAX_STEP, MAX_STEPS, MAX_TIMER, MAX_TITLE, VAGUE, _dicts, _key, _text, _whole
 
 IDEAS_AT_ONCE = 3
+PATIENCE = 25  # seconds to keep trying while Google is busy. With the wait for a place and for the answer, it stays under the 100 Cloudflare allows
 MAX_SENT = 60  # foods in one question: Google can refuse a schema with a very long list of ids
 MAX_FIRST = 4  # food families to use first
 MAX_REQUESTS, MAX_REQUEST = 10, 80  # as in Settings
@@ -38,7 +39,7 @@ Make real dishes that people know work. A simple dish that tastes good is better
   "Tip in the tomatoes and simmer for 10 minutes." "Sear the steak for 3 minutes each side, then let it rest."
 
 For each recipe:
-- title: the dish's plain name, at most 40 characters. No "delicious", no "leftover".
+- title: the dish's plain name, at most 40 characters, with one capital: "Chicken and pepper pasta". No "delicious", no "leftover".
 - serves: 2, or 1 when there isn't enough food for 2.
 - prepMinutes, cookMinutes: honest times. cookMinutes runs from the first heat to the end, so it is never shorter than the longest step. Together never more than TIME. In an oven at 200 °C, potato wedges take 35 to 45 minutes, chicken thighs 30 to 40 and a chicken breast 20 to 25.
 - cookware: the ids of what the method needs.
@@ -429,7 +430,7 @@ def checked_idea(answer, wishes):
     """(the recipe as /api/import/recipe gives it, or None, its problems as sentences Gemini can act on)."""
     answer = answer if isinstance(answer, dict) else {}
     problems = []
-    title = _text(answer.get("title"), MAX_TITLE)
+    title = _sentence_case(_text(answer.get("title"), MAX_TITLE))
     foods, places = _checked_foods(answer.get("foods"), wishes, problems)
     steps = _checked_steps(answer.get("steps"), places)
     if not title:
@@ -580,6 +581,26 @@ def _checked_cookware(answers, steps, wishes, problems):
     if "cw-hob" in wishes.cookware and listed & ON_THE_HOB:
         listed.add("cw-hob")
     return [cookware_id for cookware_id in COOKWARE if cookware_id in listed]
+
+
+# Words that keep their capital inside a title. The rest of a title is in small letters, like PanPan's own recipes
+NAMES = set("""african american asian british cajun caribbean chinese cornish creole cuban cumberland dutch english ethiopian french german greek hungarian indian indonesian irish italian
+jamaican japanese korean lebanese malaysian mediterranean mexican moroccan persian peruvian polish portuguese russian scottish sicilian spanish swedish swiss thai tunisian turkish vietnamese welsh
+caesar worcestershire yorkshire lancashire cheshire dijon marmite""".split())
+
+
+def _sentence_case(title):
+    """"Thai Chicken and BBQ Beans" as "Thai chicken and BBQ beans"."""
+    shouted = title.isupper()
+
+    def small(found):
+        word = found[0]
+        if word.lower() in NAMES:
+            return word.capitalize()
+        return word if len(word) > 1 and word.isupper() and not shouted else word.lower()
+
+    title = re.sub(r"[^\W\d_]+", small, title)
+    return title[:1].upper() + title[1:]
 
 
 def _check_wishes(title, foods, steps, wishes, problems):

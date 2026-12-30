@@ -162,6 +162,24 @@ class GeminiTests(unittest.TestCase):
     def test_a_busy_moment_is_tried_again(self):
         self.assertEqual(self.ask(503, self.says("{}"))[0], {})
 
+    def test_how_long_a_busy_google_is_tried(self):
+        def pauses(**patience):
+            clock, slept = [0], []
+
+            def sleep(seconds):
+                slept.append(seconds)
+                clock[0] += seconds
+
+            def urlopen(request, timeout):
+                raise urllib.error.HTTPError(request.full_url, 503, "no", {}, io.BytesIO(b"{}"))
+
+            with mock.patch("urllib.request.urlopen", urlopen), mock.patch("time.sleep", sleep), mock.patch("time.monotonic", lambda: clock[0]), self.assertRaises(gemini.AiProblem):
+                gemini.ask(SETTINGS, "Do this", ["words"], {"type": "object"}, **patience)
+            return slept
+
+        self.assertEqual(pauses(), [2] * 5)  # reading a link
+        self.assertEqual(pauses(patience=25), [2] * 5 + [5] * 3)  # making recipes up
+
     def test_answers_that_are_no_use(self):
         for found, full in ((429, True), (400, False), (self.says("{}", "incomplete"), False), (self.says("not json"), False), (self.says("[1]"), False), ({"steps": None}, False), ([], False)):
             with self.subTest(found), self.assertRaises(gemini.AiProblem) as problem:

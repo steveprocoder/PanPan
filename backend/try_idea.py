@@ -30,7 +30,7 @@ def _ask(settings, wishes, extra):
     if extra:
         print(f"\n--- PanPan asks once more ---\n{extra}")
     try:
-        answer = gemini.ask(settings, recipe_idea.IDEAS, [*wishes.parts(), *([extra] if extra else [])], wishes.schema(), "medium")
+        answer = gemini.ask(settings, recipe_idea.IDEAS, [*wishes.parts(), *([extra] if extra else [])], wishes.schema(), "medium", gemini.PATIENCE if extra else recipe_idea.PATIENCE)
     except gemini.AiProblem as problem:
         if not extra:
             raise

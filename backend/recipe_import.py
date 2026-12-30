@@ -160,7 +160,8 @@ def ideas():
     def ask(extra):
         try:
             settings = _ai(MAKING)  # a second try counts as a question too
-            return _ask(settings, recipe_idea.IDEAS, [*wishes.parts(), *([extra] if extra else [])], wishes.schema(), "medium", MAKING)
+            patience = gemini.PATIENCE if extra else recipe_idea.PATIENCE  # a second question starts late, so it has less time
+            return _ask(settings, recipe_idea.IDEAS, [*wishes.parts(), *([extra] if extra else [])], wishes.schema(), "medium", MAKING, patience)
         except ImportProblem:
             if extra:
                 return None  # what the first answer had still counts
@@ -219,9 +220,9 @@ def _ai(words=READING):
     return settings
 
 
-def _ask(settings, instructions, parts, schema, thinking="low", words=READING):
+def _ask(settings, instructions, parts, schema, thinking="low", words=READING, patience=gemini.PATIENCE):
     try:
-        return gemini.ask(settings, instructions, parts, schema, thinking)
+        return gemini.ask(settings, instructions, parts, schema, thinking, patience)
     except gemini.AiProblem as problem:
         current_app.logger.warning("Gemini couldn't give a recipe: %s", problem)
         if problem.full:

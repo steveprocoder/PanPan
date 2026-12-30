@@ -199,6 +199,12 @@ class CheckTests(unittest.TestCase):
         self.problem("times", omelette(prepMinutes=0, cookMinutes=0))
         self.problem("serves", omelette(serves=0))
 
+    def test_titles_are_in_sentence_case(self):
+        for given, shown in (("Chicken and Pepper Pasta", "Chicken and pepper pasta"), ("mushroom omelette", "Mushroom omelette"), ("Pan-Fried Eggs", "Pan-fried eggs"),
+                             ("Eggs with thai Rice", "Eggs with Thai rice"), ("BBQ Beans", "BBQ beans"), ("EGG FRIED RICE", "Egg fried rice"), ("Shepherd’s Pie", "Shepherd’s pie")):
+            with self.subTest(given):
+                self.assertEqual(self.fine({**omelette(), "title": given})["title"], shown)
+
     def test_no_step_takes_longer_than_the_cooking(self):
         """A real answer of Gemini's: 25 minutes of cooking, with wedges that bake for 35."""
         self.problem("a step takes 35 minutes, and cookMinutes is only 15", omelette(step("Bake the eggs for 35 minutes.", 0, timer=2100)))
@@ -332,6 +338,13 @@ class VarietyTests(unittest.TestCase):
 
     def test_the_log_does_not_say_which(self):
         self.assertEqual(recipe_idea.for_the_log(["Pie: another recipe has the same main food, chicken. Give one without it"]), "the same main food as another one")
+
+
+class PatienceTests(unittest.TestCase):
+    def test_it_all_fits_in_the_time_cloudflare_allows(self):
+        last_pause, a_place = 5, 10
+        self.assertLess(a_place + recipe_idea.PATIENCE + last_pause + gemini.WAIT, 100)
+        self.assertLess(recipe_import.SECOND_TRY + gemini.PATIENCE + 2 + gemini.WAIT, 100)
 
 
 BANANA = dish("Fried bananas", [("item-banana", 2)], step("Fry the bananas.", 0))
