@@ -28,7 +28,8 @@ desktop.ini
 *.tmp
 node_modules/
 
-# AI prompt files: local only
+# AI prompt files: local only, kept in prompts/
+/prompts/
 PROMPT-*.md
 
 # USDA FoodData Central download (3.3 GB): local only
