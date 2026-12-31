@@ -209,10 +209,10 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `core/util/dates.js` | `today`, `toISODate`, `addDays`, `isISODate`, `isISODateTime` | working |
 | `core/util/ids.js` | `newId(prefix)` | working |
 | `core/data/config.js` | Which DataSource to use: `'database'` when the backend serves the app, else `'hardcoded'`, also when exploring without an account | working |
-| `core/data/api.js` | One request to the backend, and `ApiError` | working |
+| `core/data/api.js` | One request to the backend, and `ApiError`; gives up after 30 seconds (110 for imports) | working |
 | `core/data/remove-recipe.js` | Deletes a recipe with its ingredients and steps (no operation for it on V4) | working |
 | `core/data/record-id.js` | A record's id, from its model's schema | working |
-| `core/data/sources/DatabaseDataSource.js` | The DataSource on the backend's SQLite: the logged-in account's records | working |
+| `core/data/sources/DatabaseDataSource.js` | The DataSource on the backend's SQLite: the logged-in account's records. Changes asked for together go in one request, and are all saved or none | working |
 | `core/data/tests/DatabaseDataSource.test.js` | Tests for DatabaseDataSource with a pretend backend | working |
 | `backend/app.py` | Flask: serves the frontend and puts the API together | working |
 | `backend/accounts.py` | Signing up, logging in and out | working |

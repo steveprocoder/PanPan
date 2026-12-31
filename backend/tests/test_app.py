@@ -250,6 +250,27 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(client.delete("/api/data/foodBatches/z").get_json(), {"removed": True})
         self.assertEqual(client.delete("/api/data/foodBatches/z").get_json(), {"removed": False})
 
+    def test_changes_sent_together_are_all_saved_or_none(self):
+        client = self.visitor("a@example.com")
+        client.put("/api/data/foodBatches/a", json={"id": "a", "amount": 1})
+        put = {"method": "PUT", "collection": "foodBatches", "id": "b", "record": {"id": "b", "amount": 2}}
+        gone = {"method": "DELETE", "collection": "foodBatches", "id": "a"}
+        batches = lambda: client.get("/api/data").get_json().get("foodBatches", [])
+        for bad, status in (
+            ({"method": "PUT", "collection": "foodItems", "id": "x", "record": {}}, 403),
+            ({"method": "PUT", "collection": "food-batches", "id": "x", "record": {}}, 404),
+            ({"method": "PUT", "collection": "foodBatches", "id": "x"}, 400),
+        ):
+            self.assertEqual(client.post("/api/data/changes", json={"changes": [put, gone, bad]}).status_code, status)
+            self.assertEqual(batches(), [{"id": "a", "amount": 1}], "nothing has changed")
+        with mock.patch("backend.records.MAX_RECORDS", len(client.get("/api/data").get_json()["storageLocations"])):
+            self.assertEqual(client.post("/api/data/changes", json={"changes": [gone, put]}).status_code, 507)
+        self.assertEqual(batches(), [{"id": "a", "amount": 1}], "the removal is taken back too")
+        self.assertEqual(client.post("/api/data/changes", json={"changes": [put, gone]}).get_json(), {"saved": True})
+        self.assertEqual(batches(), [{"id": "b", "amount": 2}])
+        self.assertEqual(client.post("/api/data/changes", json=[put]).status_code, 400)
+        self.assertEqual(self.visitor().post("/api/data/changes", json={"changes": [put]}).status_code, 401)
+
     def test_what_cant_be_saved(self):
         client = self.visitor("a@example.com")
         self.assertEqual(client.put("/api/data/foodItems/item-milk", json={}).status_code, 403)

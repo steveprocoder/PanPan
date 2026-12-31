@@ -83,6 +83,7 @@ JSON in and out. Errors are `{ "error": "words to show" }`. A POST must be sent 
 | `GET /api/data` | the account's collections and the food catalogue, at once | yes |
 | `PUT /api/data/<collection>/<id>` | save one record | yes |
 | `DELETE /api/data/<collection>/<id>` | remove one record | yes |
+| `POST /api/data/changes` | `{ changes: [{ method, collection, id, record }] }`: save and remove several records, all or none | yes |
 | `POST /api/data/reset` | empty the account and start again | yes |
 
 ## People's own recipes

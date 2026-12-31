@@ -7,6 +7,8 @@ import { emit } from '../../event-bus.js';
 /**
  * load() fetches everything once, so reading is instant. A change goes to the server first and is kept here only when the server has it:
  * what the app shows is what is stored. LocalRepository saves a whole kitchen at a time, so a record that hasn't changed isn't sent.
+ * Changes asked for together (Promise.all) go as one request, which the server saves whole or not at all: a lost connection can't
+ * leave half of them behind.
  *
  * When a change can't be saved it throws, after telling core/app.js:
  *   data:not-saved    {}   the server couldn't be reached, or refused
@@ -19,6 +21,7 @@ export class DatabaseDataSource extends DataSource {
   #collections;
   #api;
   #data = null;
+  #together = null; // the changes asked for just now, about to be sent
 
   constructor({ collections = null, api = appApi } = {}) {
     super();
@@ -55,7 +58,7 @@ export class DatabaseDataSource extends DataSource {
     const id = recordId(this.#collections, collection, record);
     const text = JSON.stringify(record);
     if (records.get(id) === text) return true;
-    await this.#send('PUT', pathOf(collection, id), JSON.parse(text));
+    await this.#change({ method: 'PUT', collection, id, record: JSON.parse(text) });
     records.set(id, text);
     return true;
   }
@@ -63,7 +66,7 @@ export class DatabaseDataSource extends DataSource {
   async remove(collection, id) {
     const records = this.#records(collection);
     if (!records.has(id)) return false;
-    await this.#send('DELETE', pathOf(collection, id));
+    await this.#change({ method: 'DELETE', collection, id });
     return records.delete(id);
   }
 
@@ -71,6 +74,23 @@ export class DatabaseDataSource extends DataSource {
     if (!this.#data) throw new Error('DatabaseDataSource: call load() first');
     if (!this.#data.has(collection)) throw new Error(`Unknown collection '${collection}'`);
     return this.#data.get(collection);
+  }
+
+  /** Sends the change with the others asked for at this moment. All of them are saved, or all of them throw */
+  #change(change) {
+    if (!this.#together) {
+      const changes = [];
+      // setTimeout: every change asked for in this turn, also after a read of what is loaded, joins in before it runs
+      const sent = new Promise((resolve) => setTimeout(resolve)).then(() => {
+        this.#together = null;
+        if (changes.length > 1) return this.#send('POST', 'data/changes', { changes });
+        const [{ method, collection, id, record }] = changes;
+        return this.#send(method, pathOf(collection, id), record);
+      });
+      this.#together = { changes, sent };
+    }
+    this.#together.changes.push(change);
+    return this.#together.sent;
   }
 
   async #send(method, path, body) {
