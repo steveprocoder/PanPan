@@ -153,7 +153,7 @@
             .pp-step-row  .pp-step-label  .pp-step-btn  .pp-step-val  .pp-qty  .pp-row-tag
             .pp-suggest  .pp-confirm  .pp-confirm-btn  .pp-list-bubble  .pp-recipe-badge  .pp-toast  .pp-mock  .pp-banner  .pp-switch  .pp-install
             .pp-meter  .pp-r-row  .pp-r-fix  .pp-r-q  .pp-choice  .pp-warn
-            .pp-recipe-list  .pp-recipe-spot  .pp-recipe-notes  .pp-link-button  .pp-recipe-empty  .pp-hero-icons  .pp-exp-tile
+            .pp-recipe-list  .pp-recipe-spot  .pp-recipe-notes  .pp-link-button  .pp-recipe-empty  .pp-hero-icons  .pp-exp-tile  .pp-ideas-note  .pp-food-form
    Type     .wordmark  .title  .section-heading  .button-label  .body  .caption
    JavaScript components in design-system/components/ (they use the classes below):
             PanPan.PrimaryButton  PanPan.TitlePill  PanPan.BackButton  PanPan.Panel
@@ -498,6 +498,8 @@
 
 /* Search suggestion (Shopping Day, receipt): the best match is bolder; free text has a dashed edge */
 .pp-suggest { flex: none; display: flex; align-items: center; gap: var(--space-6); height: 38px; padding: 0 var(--space-12) 0 var(--space-6); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--brownie); font: var(--text-chip); white-space: nowrap; cursor: pointer; }
+.pp-suggest { max-width: 240px; }
+.pp-suggest > span:not([aria-hidden]) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pp-suggest.is-top { background: var(--beige-pressed); border-width: var(--border-large); }
 .pp-suggest.is-typed { border-style: dashed; }
 /* The row of suggestions under a search field (Add or edit food, Receipt summary; moved here from screens.css when the second screen used it) */
@@ -641,6 +643,8 @@
 
 /* 7.2 Title pill */
 .pp-title-row { display: flex; justify-content: center; min-width: 0; max-width: 100%; }
+/* The heading around the pill has no look of its own: the pill inside is a button that goes Home */
+.pp-title-heading { display: flex; min-width: 0; max-width: 100%; margin: 0; }
 .pp-title {
   position: relative;
   display: inline-flex;
@@ -796,7 +800,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .pp-row + .pp-row { border-top: var(--border-divider) solid var(--coffee); }
-.pp-row-name { flex: 1; min-width: 0; }
+.pp-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* List row tag: a small button after the name (My List: a food's calories, tap to edit its macros) */
 .pp-row-tag { flex: none; display: flex; align-items: center; height: 36px; padding: 0 var(--space-8); background: var(--milk); border: var(--border-small) dashed var(--brownie); border-radius: var(--radius-pill); color: var(--brownie); font: var(--text-caption); white-space: nowrap; cursor: pointer; }
 .pp-row-tag:focus-visible { outline: var(--outline); outline-offset: var(--border-small); }
@@ -1014,6 +1018,16 @@
 .pp-hero-icons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); }
 /* 7.31 A food tile in a row of text, 42px (Use soon, Recipe; moved here from screens.css when the second screen used it) */
 .pp-exp-tile { width: 42px; height: 42px; }
+/* 7.32 The line under the chips or the bar: only saved recipes, or none you have everything for (Recipe ideas, Recipes; moved here from screens.css when the second screen used it) */
+.pp-ideas-note { text-align: center; }
+.pp-ideas-note:empty { display: none; }
+
+
+/* 7.33 A food with its big picture, its name and a line under it, above its steppers (Add or edit food, Food macros; moved here from screens.css when the second screen used it) */
+.pp-food-form { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
+.pp-food-form-head { display: flex; align-items: center; gap: var(--space-12); }
+.pp-food-form-names { flex: 1; min-width: 0; }
+.pp-food-form-names > h2 { margin: 0; }
 
 
 /* 8. MOTION ------------------------------------------------------------------- */

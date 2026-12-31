@@ -2,13 +2,13 @@
 import { cookingSession } from '../services/cooking-session.js';
 import { modes } from '../modes.js';
 import { aTick, cookingKit } from './cooking-kit.js';
-import { assert, deepEqual, equal } from '../../../../tools/assert.js';
+import { assert, deepEqual, equal, rejects } from '../../../../tools/assert.js';
 
 /** A controller on Cook with phone, with what its view was last shown */
 async function cooking(kit, recipeId, servings = 2) {
   const controller = kit.controller();
   const shown = {};
-  controller.attach(Object.fromEntries(['showStep', 'showProgress', 'showStepIngredients', 'showTimer', 'showCompletion'].map((name) => [name, (...args) => {
+  controller.attach(Object.fromEntries(['showStep', 'showProgress', 'showStepIngredients', 'showTimer', 'showLogMealPrompt'].map((name) => [name, (...args) => {
     if (name === 'showStep') delete shown.showTimer;
     shown[name] = args;
   }])));
@@ -153,7 +153,7 @@ export async function finishingTakesTheFoodOnceOrNotAtAll() {
     taken.length = 0;
     const controller = kit.controller({ inventory });
     const shown = [];
-    controller.attach({ showCompletion: () => shown.push('completion') });
+    controller.attach({ showLogMealPrompt: (session) => shown.push(session) });
     const session = await controller.startPhoneCooking(await kit.recipe(), 2);
     while (!session.getCurrentStep().hasTimer() && session.nextStep());
     const timer = controller.startStepTimer();
@@ -163,5 +163,33 @@ export async function finishingTakesTheFoodOnceOrNotAtAll() {
   }
   const next = await kit.controller().startPhoneCooking(await kit.recipe(), 2);
   equal(next.status, 'active', 'cooking it again is a new session');
+  kit.done();
+}
+
+export async function doneCanBeTappedAgainWhenItCouldNotBeSaved() {
+  const kit = await cookingKit();
+  let fails = true;
+  const inventory = { consumeForRecipe: async () => { if (fails) throw new Error('No connection'); return true; } };
+  const controller = kit.controller({ inventory });
+  const shown = [];
+  controller.attach({ showLogMealPrompt: (...args) => shown.push(args) });
+  const session = await controller.startPhoneCooking(await kit.recipe(), 2);
+  while (!session.getCurrentStep().hasTimer() && session.nextStep());
+  const timer = controller.startStepTimer();
+  await rejects(() => controller.completeSession(true));
+  deepEqual([session.status, timer.status, shown.length], ['active', 'running', 0], 'nothing has ended');
+  fails = false;
+  await controller.completeSession(true);
+  deepEqual([session.status, timer.status, shown], ['done', 'cancelled', [[session, { tookFood: true }]]]);
+  kit.done();
+}
+
+export async function openingTheRecipeAgainGoesOnAtItsStep() {
+  const kit = await cookingKit();
+  const { controller } = await cooking(kit);
+  controller.nextStep();
+  controller.nextStep();
+  equal((await kit.controller().startPhoneCooking(await kit.recipe(), 2)).currentStepIndex, 2);
+  equal((await kit.controller().startPhoneCooking(await kit.recipe('rec-banana-pancakes'), 2)).currentStepIndex, 0);
   kit.done();
 }

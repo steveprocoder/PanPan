@@ -3,7 +3,7 @@ import { Controller } from '../../../../core/base/Controller.js';
 import { router } from '../../../../core/router.js';
 import { newId } from '../../../../core/util/ids.js';
 import { NotificationService } from '../../../../shared/notifications/services/NotificationService.js';
-import { InventoryController } from '../../../inventory/index.js';
+import { InventoryController, keepMealPrep } from '../../../inventory/index.js';
 import { heroIcons, iconOf, ingredientAmount, timeText } from '../../../recipes/index.js';
 import { CookingSession } from '../models/CookingSession.js';
 import { CookingTimer } from '../models/CookingTimer.js';
@@ -20,12 +20,14 @@ import { cookingSession } from '../services/cooking-session.js';
  * One controller class for both cooking screens; each open screen has its own instance, and they share one session
  * (services/cooking-session.js). The route's params say which screen:
  *   { screen: 'modes', recipe, servings }   How to cook        showModes(modeIds, scene), showModeUnavailable
- *   { screen: 'steps' }                     Cook with phone    showStep(step, scene), showProgress, showStepIngredients, showTimer, showCompletion
+ *   { screen: 'steps' }                     Cook with phone    showStep(step, scene), showProgress, showStepIngredients, showTimer, showLogMealPrompt
  * The recipe travels in the params: V4 has no line from here to RecipeController or LocalRepository. With no recipe, or no session, the
  * screen goes back.
  *
  * The views' second argument, `scene`, is not on V4 (a change for the team to agree, as KitchenView's is):
  *   How to cook        { title, hero, meta, recipe, servings }
+ *   Meal done          { tookFood, keepRest(portions, place) } · tookFood is false when nothing came out of the kitchen; keepRest puts what is left
+ *                      in tubs in the 'fridge' or 'freezer' and gives how many. V4 has no operation for it
  *   Cook with phone    { title, amounts, timers, actions }
  *     amounts    { ingredientId: { icon, text } } for this number of people
  *     timers     the recipe's timers on its other steps, in step order: [{ timerId, stepNumber, status, remainingSeconds }]
@@ -33,19 +35,22 @@ import { cookingSession } from '../services/cooking-session.js';
  *                nextStep and previousStep of the session, and the CookingTimer's own pause, resume and cancel
  *
  * new CookingController()                                                the app's kitchen, notification engine and modes
- * new CookingController({ inventory, engine, modes, hasRoute, now })   others (tests)
+ * new CookingController({ inventory, keepRest, engine, modes, hasRoute, now })   others (tests)
  */
 export class CookingController extends Controller {
   #inventory;
+  #keepRest;
   #engine;
   #modes;
   #hasRoute;
   #now;
   #screen = null;
+  #tookFood = false;
 
-  constructor({ inventory = new InventoryController(), engine, modes = allModes, hasRoute = (name) => router.has(name), now } = {}) {
+  constructor({ inventory = new InventoryController(), keepRest = keepMealPrep, engine, modes = allModes, hasRoute = (name) => router.has(name), now } = {}) {
     super();
     this.#inventory = inventory;
+    this.#keepRest = keepRest;
     this.#engine = engine;
     this.#modes = modes;
     this.#hasRoute = hasRoute;
@@ -67,13 +72,13 @@ export class CookingController extends Controller {
 
   /**
    * +startPhoneCooking(Recipe recipe, int servings) CookingSession · opens Cook with phone at step 1
-   * The same recipe, still being cooked, goes on in its session: its timers keep running. Another one ends, with its timers.
+   * The same recipe, still being cooked, goes on in its session: at the step it was at, with its timers running. Another one ends, with its timers.
    */
   async startPhoneCooking(recipe, servings) {
     const open = isCooking(cookingSession.current) && cookingSession.current.recipeId === recipe.recipeId ? cookingSession.current : null;
     if (!open) cookingSession.stopTimers();
     const session = open ?? new CookingSession({ sessionId: newId('cook'), recipeId: recipe.recipeId, guidanceMode: 'phone' });
-    Object.assign(session, { servings, currentStepIndex: 0, status: 'active', recipe });
+    Object.assign(session, { servings, currentStepIndex: open?.currentStepIndex ?? 0, status: 'active', recipe });
     // Called when a timer runs out, also after this controller's screen has closed
     cookingSession.begin(session, (timer) => new NotificationService({ engine: this.#engine }).sendTimerAlert(timer));
     await this.#modes.find((mode) => mode.id === 'phone').start(session);
@@ -106,14 +111,22 @@ export class CookingController extends Controller {
     return timer;
   }
 
-  /** +completeSession(bool updateInventory) void · Done: the timers stop and, if asked, what was used comes out of the kitchen. A second tap does nothing */
+  /**
+   * +completeSession(bool updateInventory) void · Done: what was used comes out of the kitchen, if asked, and the timers stop. A second tap while
+   * that saves does nothing. When it can't be saved it throws, no food has gone, and the recipe goes on: Done can be tapped again.
+   */
   async completeSession(updateInventory) {
     const session = cookingSession.current;
-    if (!isCooking(session)) return;
-    session.complete();
-    cookingSession.stopTimers();
-    if (updateInventory) await this.#inventory.consumeForRecipe(session);
-    this.#show();
+    if (!isCooking(session) || finishing.has(session)) return;
+    finishing.add(session);
+    try {
+      this.#tookFood = updateInventory && await this.#inventory.consumeForRecipe(session);
+      session.complete();
+      if (cookingSession.current === session) cookingSession.stopTimers();
+    } finally {
+      finishing.delete(session);
+    }
+    if (cookingSession.current === session) this.#show();
   }
 
   /** +listModes() List<String> · the cooking modes that can run on this phone: those whose screen the app has, in registry order */
@@ -131,7 +144,7 @@ export class CookingController extends Controller {
     const session = cookingSession.current;
     if (!this.view || !session) return;
     if (!isCooking(session)) {
-      this.view.showCompletion?.();
+      this.view.showLogMealPrompt?.(session, { tookFood: this.#tookFood, keepRest: (portions, place) => this.#keepRest(session, portions, place) });
       return;
     }
     const step = session.getCurrentStep();
@@ -188,5 +201,7 @@ export class CookingController extends Controller {
   }
 }
 
+/** The sessions whose Done is being saved now. Every CookingController shares the session, so they share this too */
+const finishing = new WeakSet();
 const isCooking = (session) => Boolean(session) && session.status !== 'done';
 const timerOf = (session, step) => session.timers.find((timer) => timer.stepId === step.stepId);

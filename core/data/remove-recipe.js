@@ -2,8 +2,9 @@
 
 export async function removeRecipe(repository, recipeId) {
   const { source } = repository;
-  await source.remove('recipes', recipeId); // first, so a recipe that is half deleted never shows
+  const gone = [['recipes', recipeId]];
   for (const [collection, idField] of [['recipeIngredients', 'ingredientId'], ['recipeSteps', 'stepId']]) {
-    for (const part of await source.list(collection)) if (part.recipeId === recipeId) await source.remove(collection, part[idField]);
+    for (const part of await source.list(collection)) if (part.recipeId === recipeId) gone.push([collection, part[idField]]);
   }
+  await Promise.all(gone.map(([collection, id]) => source.remove(collection, id))); // together, so it is never half deleted
 }

@@ -19,7 +19,7 @@ import { h } from './dom.js';
  * when the top route says keepBelow. A screen left in the page below another is inert.
  * Only doors are the router's: anything else in .pp-phone (the notification banner) is left where it is.
  * After back() and backTo(), the controller of the screen on top again gets resume().
- * go(name, params, { replace, below }) can take the current screen's place and put screens under the new one (see go()).
+ * go(name, params, { replace, above, below }) can take the current screen's place and put screens under the new one (see go()).
  * No shuffle for the first screen, a route with transition: 'none', or reduced motion
  * (prefers-reduced-motion, or data-motion="reduced" on .pp-phone or above it).
  */
@@ -29,6 +29,9 @@ export class Router {
   #root = null;
   #busy = false;
   #waiting = [];
+
+  /** Called each time a change is over: core/browser-back.js follows the stack with it */
+  onSettled = null;
 
   /** The element screens are shown in (the .pp-phone frame). */
   mount(root) {
@@ -64,13 +67,14 @@ export class Router {
   /**
    * Open a screen on top of the current one. Waits for the controller's enter(params) before the shuffle starts.
    * Resolves true, or false if it was ignored because another change is still running.
-   * options (both optional, for a screen that takes the place of the one it was opened from):
+   * options (all optional, for a screen that takes the place of the one it was opened from):
    *   replace  true to take the current screen off the stack, so Back doesn't return to it (it is closed after the shuffle)
+   *   above    the name of the screen to put it on: every screen over that one is closed (Meal done opens My Macros right above Home)
    *   below    screens [{ name, params }] to put on the stack under the new one, bottom first, each entered as usual. Back from the
    *            new screen lands on the last of them. A receipt scan uses both: [home, scan-receipt] becomes [home, receipts, receipt].
    * One shuffle runs, from the screen that was on top to the new one.
    */
-  async go(name, params = {}, { replace = false, below = [] } = {}) {
+  async go(name, params = {}, { replace = false, above = null, below = [] } = {}) {
     if (!this.#routes.has(name)) throw new Error(`No screen called '${name}'`);
     for (const under of below) if (!this.#routes.has(under.name)) throw new Error(`No screen called '${under.name}'`);
     if (!this.#root) throw new Error('Router is not mounted');
@@ -81,12 +85,13 @@ export class Router {
       for (const { name: underName, params: underParams = {} } of below) unders.push(await this.#open(underName, underParams));
       const entry = await this.#open(name, params);
       const from = this.#stack.at(-1) ?? null;
-      const replaced = replace && from ? this.#stack.pop() : null;
+      const keep = above !== null ? this.stack.lastIndexOf(above) + 1 : this.#stack.length - (replace && from ? 1 : 0);
+      const replaced = this.#stack.splice(keep).reverse();
       this.#stack.push(...unders, entry);
       await this.#change(from?.door ?? null, entry.door, true, entry.route);
-      if (replaced) {
-        replaced.controller?.leave();
-        replaced.view.destroy();
+      for (const old of replaced) {
+        old.controller?.leave();
+        old.view.destroy();
       }
       return true;
     } finally {
@@ -149,6 +154,7 @@ export class Router {
   #free() {
     this.#busy = false;
     for (const resolve of this.#waiting.splice(0)) resolve();
+    this.onSettled?.();
   }
 
   /** The doors that belong in the page now, bottom first: the top screen, and the ones below it while each says keepBelow. */

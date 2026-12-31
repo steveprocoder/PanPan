@@ -1,6 +1,6 @@
 {
   "userProfiles": {
-    "user-1": {"userId":"user-1","displayName":null,"notificationsEnabled":true,"expiryAlertDays":3,"smartwatchPaired":false,"headsetPaired":false,"reducedMotion":false,"foodCardsEnabled":true,"undoPromptEnabled":true,"macroTrackingEnabled":true,"introSeen":false}
+    "user-1": {"userId":"user-1","displayName":null,"notificationsEnabled":true,"expiryAlertDays":3,"smartwatchPaired":false,"headsetPaired":false,"reducedMotion":false,"foodCardsEnabled":true,"undoPromptEnabled":true,"macroTrackingEnabled":true,"introSeen":false,"recipeRequests":[],"recipeTurnedDown":[]}
   },
   "inventoryStores": {
     "inv-1": {"inventoryId":"inv-1","lastUpdated":null,"cookwareIds":["cw-oven","cw-hob","cw-microwave","cw-air-fryer","cw-toaster","cw-kettle","cw-blender","cw-slow-cooker","cw-rice-cooker","cw-frying-pan","cw-saucepan","cw-baking-tray"]}

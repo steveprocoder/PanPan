@@ -238,3 +238,47 @@ export function editingFoodDownToNothingUsesItUpAndCanBeUndone() {
     deepEqual((await batch(id)).toJSON(), before);
   });
 }
+
+export function undoingAnOlderChangeKeepsTheNewerOnes() {
+  return inTheKitchen(async ({ controller, batch, idOf, newest }) => {
+    const id = await idOf('item-milk');
+    const start = await batch(id);
+    await controller.eatPortion(id);
+    const eaten = await newest();
+    await controller.editBatch(Object.assign(await batch(id), { amount: start.amount + 400, bestBeforeDate: addDays(today(), 9) }));
+    const edited = await newest();
+    await controller.eatPortion(id);
+    await controller.undo(eaten.transactionId);
+    deepEqual([(await batch(id)).amount, (await batch(id)).bestBeforeDate], [start.amount + 400, addDays(today(), 9)], 'only the first portion is back');
+    await controller.undo(edited.transactionId);
+    deepEqual([(await batch(id)).amount, (await batch(id)).bestBeforeDate], [start.amount - 100, start.bestBeforeDate], 'only the last portion is gone');
+  });
+}
+
+export function undoingAnOlderEditLeavesWhatALaterOneSet() {
+  return inTheKitchen(async ({ controller, batch, idOf, newest }) => {
+    const id = await idOf('item-milk');
+    const start = (await batch(id)).bestBeforeDate;
+    const setDate = async (days) => {
+      await controller.editBatch(Object.assign(await batch(id), { bestBeforeDate: addDays(today(), days) }));
+      return (await newest()).transactionId;
+    };
+    const [first, second] = [await setDate(20), await setDate(30)];
+    await controller.undo(first);
+    equal((await batch(id)).bestBeforeDate, addDays(today(), 30));
+    await controller.undo(second);
+    equal((await batch(id)).bestBeforeDate, start, 'not the date of the edit that was taken back');
+  });
+}
+
+export function foodWhoseAddingWasUndoneStaysGone() {
+  return inTheKitchen(async ({ controller, batch, newest }) => {
+    await controller.addItem('item-milk', 500, addDays(today(), 4), 'loc-door', false);
+    const added = await newest();
+    await controller.eatPortion(added.batchId);
+    const eaten = await newest();
+    await controller.undo(added.transactionId);
+    await controller.undo(eaten.transactionId);
+    equal(await batch(added.batchId), undefined);
+  });
+}

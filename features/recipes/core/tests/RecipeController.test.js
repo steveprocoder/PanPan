@@ -10,8 +10,9 @@ import { RecipeDatabase } from '../../sources/database/services/RecipeDatabase.j
 import { SampleRecipeSource } from '../../sources/database/services/SampleRecipeSource.js';
 import { RecipeController } from '../controllers/RecipeController.js';
 import { RecipeFilter } from '../models/RecipeFilter.js';
+import { AIRecipeService } from '../services/AIRecipeService.js';
 import { recipeSession } from '../services/recipe-session.js';
-import { assert, deepEqual, equal, rejects, throws } from '../../../../tools/assert.js';
+import { assert, deepEqual, equal, rejects } from '../../../../tools/assert.js';
 
 const PASTA = 'rec-chicken-tomato-pasta';
 const PANCAKES = 'rec-banana-pancakes';
@@ -37,7 +38,7 @@ async function setup(options) {
   const repository = new LocalRepository({ source, collections });
   const sources = [databaseSource(options)];
   const open = async (params) => {
-    const controller = new RecipeController({ repository, sources });
+    const controller = new RecipeController({ repository, sources, ai: new AIRecipeService({ demoWait: 0 }) });
     const shown = {};
     controller.attach(Object.fromEntries(['showFilters', 'showMatches', 'showClosestMatches', 'showRecipe', 'showAvailability', 'showCookwareStatus', 'showScaledIngredients', 'showMissingActions']
       .map((name) => [name, (...args) => { shown[name] = args; shown.last = name; }])));
@@ -50,7 +51,7 @@ async function setup(options) {
     now.getBatchesByFamily(familyId).forEach((batch) => batch.consume(batch.amount));
     await repository.saveInventory(now);
   };
-  return { repository, open, store, binAll, controller: new RecipeController({ repository, sources }) };
+  return { repository, open, store, binAll, controller: new RecipeController({ repository, sources, ai: new AIRecipeService({ demoWait: 0 }) }) };
 }
 const titles = (matches) => matches.map((match) => match.recipe.title);
 
@@ -235,9 +236,11 @@ export async function onTheListMeansAnActiveList() {
   deepEqual([after.allListed, after.leftToBuy, after.rows[`${PANCAKES}-i4`].onList], [true, 2, true]);
 }
 
-export async function aiRecipesWaitForPhase7() {
-  const { controller } = await setup();
-  throws(() => controller.generateAIRecipe([]));
+export async function aiRecipesGoToTheIdeasWithoutBeingSaved() {
+  const { controller, repository } = await setup();
+  const recipes = await controller.generateAIRecipe(['fam-banana']);
+  deepEqual([recipes.length, recipes.every((recipe) => recipe.sourceType === 'generated' && !recipe.saved && !recipe.isMine)], [3, true]);
+  equal((await repository.loadSavedRecipes()).some((recipe) => recipe.sourceType === 'generated'), false);
 }
 
 /** S2.9 allows 5 seconds for ideas */

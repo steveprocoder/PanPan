@@ -1,13 +1,14 @@
 /* Helper, not on class diagram · tests for the nutrition label scanner: the parser on every sample and on the usual UK wording, per-serving scaling, missing values, the mock label values, and LabelScanController's outcomes and event */
 import { NutritionLabelParser } from '../services/NutritionLabelParser.js';
 import { LabelScanController } from '../controllers/LabelScanController.js';
+import { labelDetails } from '../services/label-details.js';
 import { LABEL_FOODS, labelFactor, labelSamples, printPer100Label, printServingLabel } from '../data/mock-labels.js';
 import { OCRService } from '../../../core/services/OCRService.js';
 import { MockEngine } from '../../../core/engines/MockEngine.js';
 import { NutritionProfile } from '../../../../macros/index.js';
 import { on } from '../../../../../core/event-bus.js';
 import { repository } from '../../../../../core/data/LocalRepository.js';
-import { assert, deepEqual, equal, rejects } from '../../../../../tools/assert.js';
+import { assert, deepEqual, equal } from '../../../../../tools/assert.js';
 
 const parser = new NutritionLabelParser();
 const near = (a, b, tolerance, message) => assert(Math.abs(a - b) <= tolerance, `${message}: ${a} is not within ${tolerance} of ${b}`);
@@ -115,6 +116,7 @@ const view = () => {
 const engineSaying = (text, quality = 0.9) => ({ name: 'fake', readText: async () => text, imageQuality: async () => quality });
 
 export async function captureLabelReadsAndAnnouncesWhatItFound() {
+  await repository.source.loadSeeds?.(); // it looks up the food the label says it is
   const controller = new LabelScanController({ ocr: new OCRService(engineSaying(printServingLabel(LABEL_FOODS[0]))) });
   const screen = view();
   controller.attach(screen);
@@ -125,8 +127,7 @@ export async function captureLabelReadsAndAnnouncesWhatItFound() {
   const profile = await controller.captureLabel('mock:food/0');
   stop();
   assert(profile instanceof NutritionProfile);
-  deepEqual(heard, { mode: 'food', itemId: null, servingGrams: 60, kcalPer100g: 350, proteinPer100g: 33.3, carbohydratePer100g: 36.7, fatPer100g: 11.7 }, 'numbers and ids only');
-  assert(Object.values(heard).every((v) => v === null || typeof v === 'number' || typeof v === 'string'));
+  deepEqual(heard, { mode: 'food', itemId: 'item-chocolate', name: 'Protein bar', unit: 'bar', servingGrams: 60, kcalPer100g: 350, proteinPer100g: 33.3, carbohydratePer100g: 36.7, fatPer100g: 11.7, mock: false });
 }
 
 export async function labelModeCarriesTheFoodItWasScannedFor() {
@@ -173,26 +174,8 @@ export async function aLabelWithSomeValuesMissingIsStillAnnouncedWithNullsForThe
   equal(heard.servingGrams, null);
 }
 
-export async function editValuesChecksTheNumbersAndAnnouncesThemAgain() {
-  const controller = new LabelScanController({ ocr: new OCRService(engineSaying('')) });
-  controller.attach(view());
-  await controller.enter({ mode: 'label', itemId: 'item-milk' });
-  const heard = [];
-  const stop = on('ocr:label-read', (detail) => heard.push(detail));
-  await controller.editValues(new NutritionProfile({ kcalPer100g: 60, proteinPer100g: 4, carbohydratePer100g: 5, fatPer100g: 2 }));
-  stop();
-  equal(heard.length, 1);
-  equal(heard[0].kcalPer100g, 60);
-  equal(heard[0].itemId, 'item-milk');
-  await rejects(() => controller.editValues(new NutritionProfile({ kcalPer100g: -5 })), 'a negative value is refused');
-}
-
-export async function theLabelStubsThatBelongToPhase6StillSayNotBuilt() {
-  const controller = new LabelScanController();
-  let error = null;
-  try { controller.confirmForItem('item-milk', null); } catch (e) { error = e; }
-  assert(error?.message.includes('Not built yet'), 'confirmForItem');
-  error = null;
-  try { controller.logScannedFood(null, 100, 'snack'); } catch (e) { error = e; }
-  assert(error?.message.includes('Not built yet'), 'logScannedFood');
+export function aLabelSaysItsNameItsServingAndWhatItIs() {
+  deepEqual(LABEL_FOODS.map((food) => labelDetails(printServingLabel(food))).map(({ name, unit, foodType }) => [name, unit, foodType]),
+    [['Protein bar', 'bar', 'Chocolate'], ['Granola pot', 'pot', 'Yoghurt'], ['Meal deal sandwich', 'pack', 'Bread'], ['Crisps', 'bag', 'Crisps']]);
+  deepEqual(labelDetails('Typical values per 100g\nPer serving (30g)\nEnergy 100kcal'), { name: null, unit: null, foodType: null }, 'it makes nothing up');
 }

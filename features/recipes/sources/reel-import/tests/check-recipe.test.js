@@ -20,7 +20,7 @@ async function kitchen() {
 /** Opens Check recipe with a router that only writes down where it was sent */
 async function open(repository, params, test, stack = ['home', 'saved', 'draft']) {
   const went = [];
-  const router = { stack, back: async () => { went.push('back'); }, backWhenIdle: () => { went.push('back'); }, go: async (name, { recipeId }, { replace }) => { went.push([name, recipeId, replace]); } };
+  const router = { stack, back: async () => { went.push('back'); }, backTo: async (name) => { went.push(`to ${name}`); }, backWhenIdle: () => { went.push('back'); }, go: async (name, { recipeId }, { replace }) => { went.push([name, recipeId, replace]); } };
   const controller = new ReelImportController({ repository, router });
   const view = new ReelImportView(controller);
   controller.attach(view);
@@ -211,6 +211,18 @@ export async function backAsksOnlyWhenSomethingChanged() {
     await press('Keep');
     const [recipe] = await mine();
     deepEqual([went, recipe.title, recipe.isPublic], [['back'], 'Half an idea', false], 'not finished, so not public');
+  });
+}
+
+export async function theTitleGoesHomeAndAsksTheSame() {
+  const repository = await kitchen();
+  await open(repository, {}, async ({ press, went }) => { await press('New recipe'); deepEqual(went, ['to home']); });
+  await open(repository, {}, async ({ press, type, went, mine }) => {
+    type('Recipe name', 'Half an idea');
+    await press('New recipe');
+    deepEqual(went, []);
+    await press('Keep');
+    deepEqual([went, (await mine()).length], [['to home'], 1]);
   });
 }
 

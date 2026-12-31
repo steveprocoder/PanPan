@@ -1,4 +1,5 @@
 /* Helper, not on class diagram · how a change to the kitchen reads in the history and in the message after it (the prototype's hx rows and msg) */
+import { foodEntry, loggedWords } from '../../../../macros/index.js';
 import { MEAL_PREP, amtText, foodName, timeText, useByText } from './food-text.js';
 
 const UNDOING = { bin: 'binning', plate: 'eating', used: 'using up', add: 'adding', edit: 'changing' };
@@ -6,12 +7,13 @@ const UNDOING = { bin: 'binning', plate: 'eating', used: 'using up', add: 'addin
 const MESSAGE = { edit: 'Updated' };
 
 /**
- * changeWords(transaction, { store }) → { icon, name, time, undoLabel, text, sub, locationId }
- *   text, sub    the message: 'Binned banana' and '×6', 'Updated milk' and '1 l · Tomorrow'
+ * changeWords(transaction, { store, nutrition }) → { icon, name, time, undoLabel, text, sub, locationId }
+ *   nutrition    a NutritionService while macro tracking is on: food on the plate is then logged too (macros), and the message says that
+ *   text, sub    the message: 'Binned banana' and '×6', 'Updated milk' and '1 l · Tomorrow', 'Added banana to your calories for today' and '×1 · 107 kcal'
  *   locationId   set for added food instead of sub: the screen says where it went
  * before keeps the item's id, so a food still has its name after its batch has gone.
  */
-export function changeWords(transaction, { store }) {
+export function changeWords(transaction, { store, nutrition = null }) {
   const batch = store.batches.find((b) => b.batchId === transaction.batchId);
   const item = store.catalogue.findItem(transaction.before?.itemId ?? batch?.itemId);
   const family = item && store.catalogue.findFamily(item.familyId);
@@ -28,6 +30,7 @@ export function changeWords(transaction, { store }) {
     text: `${some ? 'Used' : MESSAGE[type] ?? transaction.getDescription()} ${name.toLowerCase()}`,
     sub: type === 'add' ? '' : type === 'edit' ? editedText(batch, amount) : amount(transaction.amount),
     locationId: type === 'add' ? batch?.locationId ?? null : null,
+    ...(type === 'plate' && item && nutrition ? loggedWords(foodEntry(item, item.toGrams(transaction.amount), { catalogue: store.catalogue, nutrition })) : {}),
   };
 }
 

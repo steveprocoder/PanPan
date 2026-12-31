@@ -15,7 +15,7 @@ from .database import get_database, read_seed, to_text
 # Neither is an email, so nobody can sign up as them and no password link is ever sent (passwords.py)
 TEST, MAKER = "test", "mia"
 TEST_PASSWORD = "test"  # not a secret: the account holds only mock data
-DAYS = re.compile(r'"inDays\((-?\d+)\)"')
+DAYS = re.compile(r'"inDays\((-?\d+)\)(T\d\d:\d\d:\d\d)?"')  # a day, and the time if it has one (tools/seed-files.js writes them)
 
 
 def add_mock_accounts():
@@ -52,11 +52,16 @@ def refresh_test_account(account_id=None, again=False):
     return True
 
 
+def with_dates(text):
+    """The seed files' days, counted from today: "inDays(3)" as "2026-03-05", and "inDays(-1)T08:10:00" as "2026-03-01T08:10:00"."""
+    return DAYS.sub(lambda found: f'"{date.today() + timedelta(days=int(found[1]))}{found[2] or ""}"', text)
+
+
 def _write(database, name):
     account_id = database.execute("SELECT id FROM accounts WHERE email = ?", (name,)).fetchone()["id"]
     for collection, rows in read_seed(f"mock-{name}").items():
         for record_id, record in rows.items():
-            data = DAYS.sub(lambda found: f'"{date.today() + timedelta(days=int(found[1]))}"', to_text(record))
+            data = with_dates(to_text(record))
             database.execute(
                 "INSERT INTO account_records (account_id, collection, record_id, data) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT (account_id, collection, record_id) DO UPDATE SET data = excluded.data",

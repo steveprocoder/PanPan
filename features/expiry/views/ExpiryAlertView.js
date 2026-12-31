@@ -4,7 +4,7 @@ import { h } from '../../../core/dom.js';
 import { router } from '../../../core/router.js';
 import { PanPan } from '../../../design-system/components/index.js';
 import { FoodCard, FoodTile, placeCard } from '../../inventory/index.js';
-import { MESSAGE_MS, MessageToast } from './parts/MessageToast.js';
+import { messageSpot } from '../../../shared/notifications/views/message.js';
 
 /**
  * Links on the diagram:
@@ -19,7 +19,7 @@ export class ExpiryAlertView extends View {
   #heading = null;
   #rows = null;
   #card = null;
-  #toast = null;
+  #spot = messageSpot();
   #focused = null;
   /** The last message shown, so drawing the food again doesn't bring one back that has gone */
   #said = null;
@@ -39,7 +39,7 @@ export class ExpiryAlertView extends View {
   }
 
   destroy() {
-    this.#hideMessage();
+    this.#spot.hide();
     super.destroy();
   }
 
@@ -124,26 +124,12 @@ export class ExpiryAlertView extends View {
     this.#card = null;
   }
 
-  /** A new message replaces the last one and goes after MESSAGE_MS */
+  /** A new message replaces the last one and goes by itself */
   #showMessage(message) {
-    if (message && this.#toast?.id === message.id) return;
-    this.#hideMessage();
+    if (message && this.#spot.id === message.id) return;
+    this.#spot.hide();
     if (!message || message.id === this.#said) return;
     this.#said = message.id;
-    const el = MessageToast({
-      ...message,
-      onUndo: () => {
-        this.#hideMessage();
-        this.#scene.undo();
-      },
-    });
-    this.el.append(el);
-    this.#toast = { id: message.id, el, timer: setTimeout(() => this.#hideMessage(), MESSAGE_MS) };
-  }
-
-  #hideMessage() {
-    clearTimeout(this.#toast?.timer);
-    this.#toast?.el.remove();
-    this.#toast = null;
+    this.#spot.show(this.el, { ...message, onUndo: () => this.#scene.undo() });
   }
 }

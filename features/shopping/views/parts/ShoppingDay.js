@@ -22,7 +22,7 @@ export function ShoppingDay({ onRespond }) {
 
   const tiles = new Map(ROWS.map(({ reason }) => [reason, h('div', { class: 'pp-shop-tiles', 'data-row': reason })]));
   const input = PanPan.TextInput({
-    className: 'pp-receipt-input', placeholder: 'Search food to add', 'aria-label': 'Search food to add', autocomplete: 'off', enterkeyhint: 'done',
+    className: 'pp-receipt-input', placeholder: 'Search food to add', 'aria-label': 'Search food to add', maxlength: 40, autocomplete: 'off', enterkeyhint: 'done',
     onInput: () => drawStrip(),
     onKeydown: (e) => {
       if (e.key === 'Enter') addTop();

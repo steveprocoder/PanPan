@@ -1,9 +1,9 @@
-/* Helper, not on class diagram · sample nutrition data (not a mock): kcal, protein, carbohydrate and fat per 100 g (or 100 ml) for every seeded food item, keyed by profileId */
+/* Helper, not on class diagram · PanPan's estimates (not a mock): kcal, protein, carbohydrate and fat per 100 g (or 100 ml) for every seeded food item, keyed by profileId */
 
 /*
  * Worked out once from the prototype's tables, in its order: MACRO_100 for the item ('family/item'), then for the family,
  * then MACRO_TYPE by the family's food type, then [100, 3, 15, 3]. Meal prep: its macros per portion over the portion's grams.
- * A real source (UK CoFID, Open Food Facts) replaces this file through services/nutrition-config.js.
+ * USDA's values (nutrition-usda.js) are used instead for every food that is in usda-foods.js. These still count for the others.
  * [kcalPer100g, proteinPer100g, carbohydratePer100g, fatPer100g]
  */
 export default {

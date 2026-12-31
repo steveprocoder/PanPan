@@ -18,9 +18,12 @@ const SOURCES = { hardcoded: HardcodedDataSource, database: DatabaseDataSource }
  * after validate(). Which model a collection holds comes from the collection registry ({ name: { model, seed } }),
  * so core/ never imports a feature's models.
  *
+ * An operation that saves several records asks for all of them at once (#saveAll), so a source that can saves all or none.
+ *
  * Built so far: loadUserProfile, saveUserProfile (Phase 1); loadInventory, saveInventory, saveTransaction, loadCatalogue,
  * loadStorageLocations, saveStorageLocation (Phase 2); loadReceipts, saveReceipt (Phase 3);
- * loadShoppingList, saveShoppingList (Phase 4); loadSavedRecipes, saveRecipe (Phase 5). The rest are built in the phase that needs them.
+ * loadShoppingList, saveShoppingList (Phase 4); loadSavedRecipes, saveRecipe (Phase 5);
+ * loadNutritionLog, saveNutritionLog, loadMacroGoal, saveMacroGoal (Phase 6). saveConfirmedImport is not built.
  *
  * repository                                       the app's one shared instance
  * new LocalRepository({ source, collections })     another one (tests)
@@ -65,15 +68,11 @@ export class LocalRepository {
     const parts = [['inventoryStores', inventory], ...inventory.batches.map((batch) => ['foodBatches', batch]), ...inventory.cookware.map((item) => ['cookwareItems', item])];
     for (const [collection, model] of parts) this.#check(collection, model);
     const batchIds = new Set(inventory.batches.map((batch) => batch.batchId));
-    for (const record of await this.source.list('foodBatches')) {
-      if (record.inventoryId === inventory.inventoryId && !batchIds.has(record.batchId)) await this.source.remove('foodBatches', record.batchId);
-    }
-    const before = await this.source.get('inventoryStores', inventory.inventoryId);
-    for (const id of before?.cookwareIds ?? []) {
-      if (!inventory.cookwareIds.includes(id)) await this.source.remove('cookwareItems', id);
-    }
-    for (const [collection, model] of parts) await this.#save(collection, model);
-    return true;
+    const [records, before] = await Promise.all([this.source.list('foodBatches'), this.source.get('inventoryStores', inventory.inventoryId)]);
+    return this.#saveAll(parts, [
+      ...records.filter((record) => record.inventoryId === inventory.inventoryId && !batchIds.has(record.batchId)).map((record) => ['foodBatches', record.batchId]),
+      ...(before?.cookwareIds ?? []).filter((id) => !inventory.cookwareIds.includes(id)).map((id) => ['cookwareItems', id]),
+    ]);
   }
 
   /**
@@ -94,11 +93,8 @@ export class LocalRepository {
     const parts = [['shoppingLists', list], ...list.entries.map((entry) => ['shoppingListEntries', entry])];
     for (const [collection, model] of parts) this.#check(collection, model);
     const kept = new Set(list.entries.map((entry) => entry.entryId));
-    for (const record of await this.source.list('shoppingListEntries')) {
-      if (record.listId === list.listId && !kept.has(record.entryId)) await this.source.remove('shoppingListEntries', record.entryId);
-    }
-    for (const [collection, model] of parts) await this.#save(collection, model);
-    return true;
+    const gone = (await this.source.list('shoppingListEntries')).filter((record) => record.listId === list.listId && !kept.has(record.entryId));
+    return this.#saveAll(parts, gone.map((record) => ['shoppingListEntries', record.entryId]));
   }
 
   /** +loadSavedRecipes() List<Recipe> · the recipes with saved true, with their ingredients and steps; the one added last comes first */
@@ -117,14 +113,14 @@ export class LocalRepository {
   async saveRecipe(recipe) {
     const parts = [['recipes', recipe], ...recipe.ingredients.map((ingredient) => ['recipeIngredients', ingredient]), ...recipe.steps.map((step) => ['recipeSteps', step])];
     for (const [collection, model] of parts) this.#check(collection, model);
+    const gone = [];
     for (const [collection, idField, models] of [['recipeIngredients', 'ingredientId', recipe.ingredients], ['recipeSteps', 'stepId', recipe.steps]]) {
       const kept = new Set(models.map((model) => model[idField]));
       for (const record of await this.source.list(collection)) {
-        if (record.recipeId === recipe.recipeId && !kept.has(record[idField])) await this.source.remove(collection, record[idField]);
+        if (record.recipeId === recipe.recipeId && !kept.has(record[idField])) gone.push([collection, record[idField]]);
       }
     }
-    for (const [collection, model] of parts) await this.#save(collection, model);
-    return true;
+    return this.#saveAll(parts, gone);
   }
 
   /** +saveTransaction(InventoryTransaction item) bool · throws if it is not valid */
@@ -137,24 +133,37 @@ export class LocalRepository {
     throw new Error('Not built yet: LocalRepository.saveConfirmedImport');
   }
 
-  /** +loadNutritionLog(String userId) NutritionLog */
+  /** +loadNutritionLog(String userId) NutritionLog · their food log with its entries, or null if they have logged nothing yet */
   async loadNutritionLog(userId) {
-    throw new Error('Not built yet: LocalRepository.loadNutritionLog');
+    const [logs, entries] = await Promise.all([this.#list('nutritionLogs'), this.#list('mealLogEntries')]);
+    const log = logs.find((other) => other.userId === userId);
+    if (!log) return null;
+    log.entries = entries.filter((entry) => entry.logId === log.logId);
+    return log;
   }
 
-  /** +saveNutritionLog(String userId, NutritionLog log) bool */
+  /** +saveNutritionLog(String userId, NutritionLog log) bool · saves the log and its entries, and removes the entries that were taken out. Throws, saving nothing, if any is not valid or the log is someone else's */
   async saveNutritionLog(userId, log) {
-    throw new Error('Not built yet: LocalRepository.saveNutritionLog');
+    if (log.userId !== userId) throw new Error('A food log can only be saved for the person it belongs to');
+    const parts = [['nutritionLogs', log], ...log.entries.map((entry) => ['mealLogEntries', entry])];
+    for (const [collection, model] of parts) this.#check(collection, model);
+    const kept = new Set(log.entries.map((entry) => entry.entryId));
+    const gone = [];
+    for (const record of await this.source.list('mealLogEntries')) {
+      if (record.logId === log.logId && !kept.has(record.entryId)) gone.push(['mealLogEntries', record.entryId]);
+    }
+    return this.#saveAll(parts, gone);
   }
 
-  /** +loadMacroGoal(String userId) MacroGoal */
+  /** +loadMacroGoal(String userId) MacroGoal · null if they haven't set one */
   async loadMacroGoal(userId) {
-    throw new Error('Not built yet: LocalRepository.loadMacroGoal');
+    return (await this.#list('macroGoals')).find((goal) => goal.userId === userId) ?? null;
   }
 
-  /** +saveMacroGoal(String userId, MacroGoal goal) bool */
+  /** +saveMacroGoal(String userId, MacroGoal goal) bool · throws if the goal is not valid, or is someone else's */
   async saveMacroGoal(userId, goal) {
-    throw new Error('Not built yet: LocalRepository.saveMacroGoal');
+    if (goal.userId !== userId) throw new Error('Goals can only be saved for the person they belong to');
+    return this.#save('macroGoals', goal);
   }
 
   /**
@@ -172,11 +181,8 @@ export class LocalRepository {
     const parts = [['receipts', receipt], ...receipt.lines.map((line) => ['receiptLines', line])];
     for (const [collection, model] of parts) this.#check(collection, model);
     const kept = new Set(receipt.lines.map((line) => line.lineId));
-    for (const record of await this.source.list('receiptLines')) {
-      if (record.receiptId === receipt.receiptId && !kept.has(record.lineId)) await this.source.remove('receiptLines', record.lineId);
-    }
-    for (const [collection, model] of parts) await this.#save(collection, model);
-    return true;
+    const gone = (await this.source.list('receiptLines')).filter((record) => record.receiptId === receipt.receiptId && !kept.has(record.lineId));
+    return this.#saveAll(parts, gone.map((record) => ['receiptLines', record.lineId]));
   }
 
   /** +loadUserProfile(String userId) UserProfile · null if there is no such user */
@@ -189,12 +195,16 @@ export class LocalRepository {
     return this.#save('userProfiles', profile);
   }
 
-  /** +loadCatalogue() FoodCatalogue · every food family with its items */
+  /** +loadCatalogue() FoodCatalogue · every food family with its items, and the person's own meal prep, whose items hold their NutritionProfile (meal-prep-food.js) */
   async loadCatalogue() {
-    const [families, items] = await Promise.all([this.#list('foodFamilies'), this.#list('foodItems')]);
-    const byId = new Map(families.map((family) => [family.familyId, family]));
-    for (const item of items) byId.get(item.familyId)?.addItem(item);
-    return new FoodCatalogue(families);
+    const hasProfiles = 'mealPrepProfiles' in await this.#registry(); // a test may leave the macros out
+    const [families, items, ownFamilies, ownItems, profiles] = await Promise.all([
+      this.#list('foodFamilies'), this.#list('foodItems'), this.#list('mealPrepFamilies'), this.#list('mealPrepItems'), hasProfiles ? this.#list('mealPrepProfiles') : []]);
+    for (const item of ownItems) item.profile = profiles.find((profile) => profile.profileId === item.profileId) ?? null;
+    const all = [...families, ...ownFamilies];
+    const byId = new Map(all.map((family) => [family.familyId, family]));
+    for (const item of [...items, ...ownItems]) byId.get(item.familyId)?.addItem(item);
+    return new FoodCatalogue(all);
   }
 
   /** +loadStorageLocations() List<StorageLocation> · every place food is kept, in display order */
@@ -240,6 +250,12 @@ export class LocalRepository {
   #check(collection, model) {
     const errors = model.validate();
     if (errors.length) throw new Error(`Can't save to ${collection}: ${errors.join('; ')}`);
+  }
+
+  /** Take records out ([collection, id] each) and save models ([collection, model] each, already checked), all asked for at once */
+  async #saveAll(parts, gone = []) {
+    await Promise.all([...gone.map(([collection, id]) => this.source.remove(collection, id)), ...parts.map(([collection, model]) => this.source.save(collection, model.toJSON()))]);
+    return true;
   }
 
   /** Validate a model and save it as a JSON record. */

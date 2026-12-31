@@ -11,7 +11,7 @@ This folder sets up the PanPan repository for building with Claude Code. It hold
 | `ARCHITECTURE.md` | The file structure, who owns which folders, how features plug together, the data layer and the build phases. |
 | `design-system/` | The locked design system: `panpan.css`, `screens.css`, the logo, and `CLAUDE.md` with the design rules for JavaScript. |
 | `_reference/` | Read-only inputs: the class diagram as text and the latest prototype. |
-| `PROMPT-PHASE-0.md` | The first prompt to paste into Claude Code. |
+| `prompts/` | The prompts to paste into Claude Code, starting with `PROMPT-PHASE-0.md`. Local only: git ignores this folder. |
 | `.gitignore` | Keeps keys, secrets and system files out of the repository. |
 
 ## 1. Put the kit into the repository
@@ -55,7 +55,7 @@ git checkout -b feature/phase-0-scaffold
 ```
 
 1. Install the **Live Server** extension in VS Code (no admin rights needed). ES modules need it.
-2. Open Claude Code in the `PanPan` folder and paste the whole of `PROMPT-PHASE-0.md`. It starts in plan mode: read its plan before you approve it.
+2. Open Claude Code in the `PanPan` folder and paste the whole of `prompts/PROMPT-PHASE-0.md`. It starts in plan mode: read its plan before you approve it.
 3. When it reports back, check:
    - `index.html` opens in Live Server with no console errors
    - `tools/design-check.html` shows 0 problems

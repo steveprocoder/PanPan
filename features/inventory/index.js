@@ -36,6 +36,9 @@ export { OFF_DAYS } from './kinds/food/services/food-tiles.js';
 /** For recipes: which batches an ingredient draws on (poolFor). consumeForRecipe takes from the same ones */
 export { poolFor } from './kinds/food/services/recipe-pool.js';
 
+/** For cooking: keepMealPrep(session, portions, 'fridge' or 'freezer') keeps what is left of a meal as tubs */
+export { keepMealPrep } from './kinds/food/services/meal-prep.js';
+
 /** Screens: { name, view, controller, params, transition, keepBelow }, from every kind. */
 export const routes = kinds.flatMap((kind) => kind.routes);
 

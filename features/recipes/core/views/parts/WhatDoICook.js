@@ -23,7 +23,7 @@ export function WhatDoICook({ onBack, onCook, onBrowse }) {
         h('div', { class: 'pp-shine-line' }),
         h('div', { class: 'pp-cook-head' },
           h('h2', { class: 'section-heading' }, 'My ingredients'),
-          h('div', { class: 'caption' }, 'Tap what you want to use'),
+          h('div', { class: 'caption' }, 'Tap what to use first, or just cook'),
           h('div', { class: 'caption pp-muted' }, 'Red: 1-2 days', h('br'), 'Amber: 3-5 days')),
         h('div', { class: 'pp-cook-tiles pp-scroll-tiles' }, tiles)),
       h('div', { class: 'pp-cook-actions' }, cook), browse));
@@ -43,7 +43,7 @@ export function WhatDoICook({ onBack, onCook, onBrowse }) {
 
   function showPicks() {
     for (const spot of tiles.querySelectorAll('[data-tile]')) setPicked(spot, cookPicks.has(spot.dataset.family));
-    cook.disabled = !tiles.querySelector('[aria-pressed="true"]');
+    cook.disabled = !tiles.children.length; // with nothing picked, what goes off soonest is used first
   }
 
   function update(next) {

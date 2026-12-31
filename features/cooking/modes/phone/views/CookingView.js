@@ -4,18 +4,26 @@ import { h } from '../../../../../core/dom.js';
 import { on } from '../../../../../core/event-bus.js';
 import { router } from '../../../../../core/router.js';
 import { PanPan } from '../../../../../design-system/components/index.js';
+import { MacroController } from '../../../../macros/index.js';
 import { mmss, percentLeft, timerChipText } from '../../../core/services/cooking-text.js';
+import { MealDone } from './parts/MealDone.js';
+
+/** Two taps this close together, in ms, are one double tap */
+const DOUBLE_TAP_MS = 500;
 
 /**
  * Links on the diagram:
  *   ───> CookingController (association) navigates steps and timers
- *   ───> MacroController (association) logs confirmed portion eaten · Phase 6
+ *   ───> MacroController (association) logs confirmed portion eaten · one of its own, from macros' index.js
  *
- * Cook with phone: one step at a time with the food it uses and its timer, then "Enjoy!". The controller calls showStep, showProgress,
+ * Cook with phone: one step at a time with the food it uses and its timer, then Meal done (parts/MealDone.js). The controller calls showStep, showProgress,
  * showStepIngredients and, when the step has a time, showTimer. On each tick only the time and the bar change, so the timer's buttons
  * keep their focus and every tap counts.
- * Built: everything but showLogMealPrompt (Meal done, Phase 6) and showSourceReference (imported recipes, Phase 7).
+ * Built: everything but showSourceReference (imported recipes, Phase 7).
  * The second argument of showStep, `scene`, is not on V4 (see CookingController).
+ *
+ * new CookingView(controller)               the app's macros
+ * new CookingView(controller, { macros, now })   another MacroController and clock, in ms (tests)
  */
 export class CookingView extends View {
   #scene = null;
@@ -25,6 +33,16 @@ export class CookingView extends View {
   #last = false;
   #parts = null;
   #stop = null;
+  #macros;
+  #meal = null;
+  #now;
+  #nextAt = -Infinity; // when Next was last tapped
+
+  constructor(controller = null, { macros = new MacroController(), now = Date.now } = {}) {
+    super(controller);
+    this.#now = now;
+    this.#macros = macros;
+  }
 
   render() {
     this.el = h('div', { class: 'pp-screen', 'data-screen-label': 'Cook with phone' });
@@ -105,26 +123,32 @@ export class CookingView extends View {
     throw new Error('Not built yet: CookingView.showSourceReference');
   }
 
-  /** +showCompletion() void · "Enjoy!", and the way Home */
+  /** +showCompletion() void · the meal is saved: what was logged, and the way Home or to My Macros */
   showCompletion() {
-    if (!this.el || !this.#parts || this.#parts.finished) return;
-    const home = PanPan.PrimaryButton({ onClick: () => router.backTo('home'), children: [PanPan.Emoji({ name: 'kitchen', size: 26, alt: '' }), h('span', {}, 'Home')] });
-    this.#parts.finished = true;
-    this.#parts.body.replaceChildren(h('div', { class: 'pp-steps-finished' },
-      PanPan.Emoji({ name: 'done', size: 72, alt: '' }),
-      h('h2', { class: 'section-heading' }, 'Enjoy!'),
-      h('div', { class: 'body pp-muted pp-steps-words' }, 'What you used has come out of your kitchen. Undo it from the history by the bin if you need to.'),
-      h('div', { class: 'pp-steps-home' }, home)));
-    home.focus();
+    this.#meal?.saved();
   }
 
-  /** +showLogMealPrompt(CookingSession session) void */
-  showLogMealPrompt(session) {
-    throw new Error('Not built yet: CookingView.showLogMealPrompt');
+  /** +showLogMealPrompt(CookingSession session) void · Meal done: "Enjoy!", how much of it you ate and where the rest goes */
+  showLogMealPrompt(session, { tookFood = true, keepRest } = {}) {
+    if (!this.el || !this.#parts || this.#parts.finished) return;
+    this.#parts.finished = true;
+    this.#meal = MealDone({ session, tookFood, keepRest, macros: this.#macros, onSaved: () => this.showCompletion() });
+    this.el.dataset.screenLabel = 'Meal done';
+    this.#parts.body.replaceChildren(...this.#meal.children);
+    this.#parts.body.scrollTop = 0;
+    this.#meal.focus();
   }
 
   #build() {
     const button = (label, onClick, name) => PanPan.PrimaryButton({ onClick, 'aria-label': name, children: h('span', {}, label) });
+    // Next turns into Done on the last step: the second tap of a double tap mustn't finish the recipe
+    const onNext = () => {
+      if (!this.#last) {
+        this.#nextAt = this.#now();
+        return this.controller?.nextStep();
+      }
+      return this.#now() - this.#nextAt < DOUBLE_TAP_MS ? undefined : this.controller?.completeSession(true);
+    };
     const parts = {
       dots: h('div', { class: 'pp-steps-dots', 'aria-hidden': true }),
       number: h('span', { class: 'pp-steps-number', 'aria-hidden': true }),
@@ -134,7 +158,7 @@ export class CookingView extends View {
       timer: h('div', { class: 'pp-steps-timer' }),
       others: h('div', { class: 'pp-steps-others' }),
       back: button('Back', () => this.controller?.previousStep(), 'Back one step'),
-      next: button('Next', () => (this.#last ? this.controller?.completeSession(true) : this.controller?.nextStep())),
+      next: button('Next', onNext),
       finished: false,
     };
     parts.card = h('section', { class: 'pp-card pp-steps-card' }, h('div', { class: 'pp-shine-line' }),

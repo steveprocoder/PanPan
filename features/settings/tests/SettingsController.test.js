@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · tests for SettingsController: loading, each change saved and announced, the limits of the alert period, pairing and unpairing a watch, the watch face's food, and Reset demo */
+/* Helper, not on class diagram · tests for SettingsController: loading, each change saved and announced, the limits of the alert period, recipe requests and Forget, pairing and unpairing a watch, the watch face's food, and Reset demo */
 import { SettingsController } from '../controllers/SettingsController.js';
 import { MOCKS } from '../data/mocks.js';
 import { LocalRepository } from '../../../core/data/LocalRepository.js';
@@ -131,4 +131,38 @@ export function everyMockSaysWhereItIsAndWhatTheRealThingNeeds() {
   equal(MOCKS.length, 8);
   for (const { name, where, real } of MOCKS) assert(name && where && real, name);
   assert(!MOCKS.some(({ where }) => /preview/i.test(where)), 'the Preview button isn’t built');
+}
+
+export async function recipeRequestsAreTrimmedKeptOnceAndLimited() {
+  const { controller, shown, profile } = await setUp();
+  await controller.enter();
+  const { add, remove, most } = shown.scene.requests;
+  deepEqual(await changes(() => add('  No\n mushrooms ')), ['recipeRequests']);
+  for (const text of ['', '   ', 'no MUSHROOMS', `${'x'.repeat(79)} yz`]) await add(text);
+  deepEqual((await profile()).recipeRequests, ['No mushrooms', 'x'.repeat(79)]);
+  await remove('No mushrooms');
+  deepEqual(shown.profile.recipeRequests, ['x'.repeat(79)]);
+  await Promise.all(Array.from({ length: 12 }, (none, i) => add(`Request ${i}`))); // quick taps
+  const kept = (await profile()).recipeRequests;
+  deepEqual([kept.length, kept.at(-1), most], [10, 'Request 8', 10]);
+}
+
+export async function forgetClearsWhatWasTurnedDown() {
+  const { controller, shown, profile, repository } = await setUp();
+  const mine = await profile();
+  mine.recipeTurnedDown = [{ title: 'Fish hash', familyIds: ['fam-salmon'], minutes: 25, reason: null, at: '2026-01-01T10:00:00.000Z' }];
+  mine.recipeRequests = ['No olives'];
+  await repository.saveUserProfile(mine);
+  await controller.enter();
+  deepEqual(await changes(() => shown.scene.learned.forget()), ['recipeTurnedDown']);
+  const saved = await profile();
+  deepEqual([saved.recipeTurnedDown, saved.recipeRequests, shown.profile.recipeTurnedDown], [[], ['No olives'], []]);
+}
+
+export async function anOlderTapOnTheAlertDaysNeverShowsOverANewerOne() {
+  const { controller, shown, profile } = await setUp();
+  const days = [];
+  controller.attach({ showAlertDaysPicker: (n) => days.push(n) });
+  await Promise.all([controller.setExpiryAlertDays(4), controller.setExpiryAlertDays(5), controller.setExpiryAlertDays(6)]);
+  deepEqual([days, (await profile()).expiryAlertDays, shown.days], [[6], 6, undefined]);
 }

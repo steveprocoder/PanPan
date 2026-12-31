@@ -8,9 +8,13 @@ export class ApiError extends Error {
   }
 }
 
+/** How long an answer may take, in ms. Reading a link or making recipes up takes the server's AI a while (backend/gemini.py) */
+const WAIT = 30000;
+const WAIT_FOR_AI = 110000;
+
 /** The answer's JSON. Throws an ApiError when the server refuses or can't be reached. The session cookie goes along by itself */
 export async function api(method, path, body) {
-  const options = { method };
+  const options = { method, signal: globalThis.AbortSignal?.timeout?.(path.startsWith('import/') ? WAIT_FOR_AI : WAIT) }; // a dead connection must not hang for ever
   if (method === 'POST' || method === 'PUT') {
     options.headers = { 'Content-Type': 'application/json' };
     options.body = JSON.stringify(body ?? {});

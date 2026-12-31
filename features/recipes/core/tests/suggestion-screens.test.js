@@ -2,24 +2,24 @@
 import { cookPicks } from '../../../inventory/index.js';
 import { RecipeSuggestionView } from '../views/RecipeSuggestionView.js';
 import { onRecipeScreen, settle } from './recipe-screen-setup.js';
-import { assert, deepEqual, equal, throws } from '../../../../tools/assert.js';
+import { assert, deepEqual, equal } from '../../../../tools/assert.js';
 
 const on = (screen, test, prepare) => onRecipeScreen({ params: { screen }, prepare, makeView: (controller) => new RecipeSuggestionView(controller) }, test);
 const names = (el) => [...el.querySelectorAll('.pp-recipe-name')].map((name) => name.textContent);
 const foods = (el) => [...el.querySelectorAll('.pp-food-spot')].map((spot) => spot.dataset.family);
 
-export async function pickingFoodTicksItAndTurnsTheButtonOn() {
+export async function pickingFoodTicksItAndTheButtonWorksWithoutPicks() {
   await on('pick', async ({ el }) => {
     const cook = [...el.querySelectorAll('.pp-button')].find((button) => button.textContent === 'What do I cook?');
-    equal(cook.disabled, true);
+    equal(cook.disabled, false, 'nothing has to be picked');
     const banana = () => el.querySelector('[data-family="fam-banana"] button');
     banana().click();
     deepEqual([cook.disabled, banana().getAttribute('aria-pressed'), cookPicks.list()], [false, 'true', ['fam-banana']]);
     assert(el.querySelector('[data-family="fam-banana"] .pp-pick-tick'));
     banana().click();
-    deepEqual([cook.disabled, cookPicks.list()], [true, []]);
+    deepEqual([cook.disabled, cookPicks.list()], [false, []]);
     cookPicks.toggle('fam-eggs'); // picked somewhere else
-    equal(cook.disabled, false);
+    equal(el.querySelector('[data-family="fam-eggs"] button').getAttribute('aria-pressed'), 'true');
   });
 }
 
@@ -115,6 +115,7 @@ export async function aClosedScreenIgnoresLateNews() {
     view.destroy();
     await late;
     equal(view.el, null);
-    throws(() => view.showAIUnavailableMessage(), 'Phase 7');
+    view.showAIUnavailableMessage(new Error('late')); // nor does it draw on it
+    equal(view.el, null);
   });
 }

@@ -36,7 +36,8 @@ None. A session and its timers last until the app is reloaded, because V4's Loca
 - **One session** at a time, in `core/services/cooking-session.js`. Every CookingController shares it, so it goes on while other screens are open. Starting the same recipe again goes on with it from step 1, timers included. Starting another recipe ends it.
 - **Timers** each belong to a step, and several can run at once. The time left is worked out from the moment the timer ends, so it stays right if the phone was asleep. On other steps a timer shows as a chip; tap it to go to its step.
 - **When a timer ends**, `NotificationService.sendTimerAlert` shows "Time’s up", whichever screen is open.
-- **Done** stops the timers, then `InventoryController.consumeForRecipe(session)` takes the food out of the kitchen: the same batches the recipe page counted. Each batch can be undone in the kitchen's history. A second tap does nothing.
+- **Done** takes the food out of the kitchen with `InventoryController.consumeForRecipe(session)` (the same batches the recipe page counted), then stops the timers and ends the session. Each batch can be undone in the kitchen's history. A second tap does nothing. If the food can't be saved nothing has ended, and Done can be tapped again. A Done tap within half a second of Next is ignored, as the second half of a double tap. Opening the same recipe again goes on at the step it was left on.
+- **Meal prep.** On Meal done, what you didn't eat goes in tubs, one a portion, in the fridge (3 days) or freezer (a month), or isn't kept. The view calls `scene.keepRest(portions, place)`, which is inventory's `keepMealPrep`. The meal is logged first. If the tubs then can't be saved, the button can be tapped again: the meal is not logged twice.
 - **Modes that can run** are the ones whose route the app has (`listModes()`). How to cook fades the others.
 
 ## Mocks
@@ -57,10 +58,9 @@ Never put mode-specific code in `core/`.
 
 ## Status
 
-Phase 5: How to cook and Cook with phone are built.
+Phase 5: How to cook and Cook with phone are built. Phase 6: Meal done, with meal prep.
 
 | Still to come | Phase |
 |---|---|
-| Meal done: `CookingView.showLogMealPrompt`. Until then "Enjoy!" goes Home | 6 |
 | `CookingView.showSourceReference` (imported recipes) | 7 |
 | The `ar` and `headset` modes | 7 |

@@ -3,6 +3,7 @@ import { View } from '../../../core/base/View.js';
 import { h } from '../../../core/dom.js';
 import { router } from '../../../core/router.js';
 import { PanPan } from '../../../design-system/components/index.js';
+import { MacroGoalView } from '../../macros/index.js';
 import { MOCKS } from '../data/mocks.js';
 
 /** The one watch the mock can pair */
@@ -15,15 +16,17 @@ const MAX_DAYS = 7;
  * Links on the diagram:
  *   ───> SettingsController (association) changes settings
  *
- * Settings, in the prototype's order: animations, food cards and the undo pop-up; macro tracking; use-soon alerts with their period and the
+ * Settings, in the prototype's order: animations, food cards and the undo pop-up; macro tracking with the daily goals (macros' MacroGoalView, there while it is on); recipe requests and what PanPan has learned (not in the prototype); use-soon alerts with their period and the
  * watch; what's mocked; Reset demo. With an account: who is logged in and Log out come first, and Reset demo is Start again. Exploring without an account: Log in comes first. The screen is built once, and the show methods only change what it says, so a switch slides and keeps
  * its focus. The extra arguments of showSettings and showPairingStatus are not on V4 (see SettingsController).
  *
  * new SettingsView(controller)                 Reset demo opens the app again, without the address's parameters
- * new SettingsView(controller, { restart })    another way to start again (tests)
+ * new SettingsView(controller, { restart, goals })    another way to start again, and another MacroGoalView (tests)
  */
 export class SettingsView extends View {
   #restart;
+  #goals;
+  #goalsBox = null;
   #days = null;
   #paired = false;
   #switches = {};
@@ -43,17 +46,32 @@ export class SettingsView extends View {
   #email = null;
   #accountButton = null;
   #logIn = null;
+  #requests = null;
+  #asks = null;
+  #askBox = null;
+  #askButton = null;
+  #askNote = null;
+  #askList = [];
+  #learned = null;
+  #learnedText = null;
+  #forgetButton = null;
 
-  constructor(controller, { restart = () => location.assign(location.pathname) } = {}) {
+  constructor(controller, { restart = () => location.assign(location.pathname), goals = new MacroGoalView() } = {}) {
     super(controller);
     this.#restart = restart;
+    this.#goals = goals;
+  }
+
+  destroy() {
+    this.#goals.destroy();
+    super.destroy();
   }
 
   render() {
     const prefer = (key, on = (value) => value) => (value) => this.controller?.updatePreference(key, on(value));
     this.#dayText = h('span', { class: 'pp-step-val body', 'aria-live': 'polite' });
-    this.#fewer = h('button', { type: 'button', class: 'pp-step-btn', 'aria-label': 'Fewer days', onClick: () => this.controller?.setExpiryAlertDays(this.#days - 1) }, '−');
-    this.#more = h('button', { type: 'button', class: 'pp-step-btn', 'aria-label': 'More days', onClick: () => this.controller?.setExpiryAlertDays(this.#days + 1) }, '+');
+    this.#fewer = h('button', { type: 'button', class: 'pp-step-btn', 'aria-label': 'Fewer days', onClick: () => this.#stepDays(-1) }, '−');
+    this.#more = h('button', { type: 'button', class: 'pp-step-btn', 'aria-label': 'More days', onClick: () => this.#stepDays(1) }, '+');
     this.#pairText = h('span', {}, 'Pair smartwatch');
     this.#pairButton = h('button', { type: 'button', class: 'pp-pill-button pp-set-pair', onClick: () => this.#pair() }, PanPan.Emoji({ name: 'timer', size: 22, alt: '' }), this.#pairText);
     this.#pairMock = h('span', { class: 'pp-mock', hidden: true }, 'Mock');
@@ -69,6 +87,17 @@ export class SettingsView extends View {
       this.#accountButton));
     this.#accountCard.hidden = true;
 
+    this.#goalsBox = h('div', { class: 'pp-set-more', hidden: true }, this.#goals.render());
+
+    this.#asks = h('ul', { class: 'pp-set-asks', 'aria-label': 'Recipe requests' });
+    this.#askBox = PanPan.TextInput({ placeholder: 'Don’t mix fish and cheese', 'aria-label': 'A recipe request', autocomplete: 'off',
+      onKeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) this.#addRequest(); } });
+    this.#askButton = h('button', { type: 'button', class: 'pp-pill-button', onClick: () => this.#addRequest() }, 'Add');
+    this.#askNote = h('div', { class: 'caption pp-muted', role: 'status' });
+
+    this.#learnedText = h('span', { role: 'status' });
+    this.#forgetButton = h('button', { type: 'button', class: 'pp-pill-button', 'aria-label': 'Forget the recipes you turned down', onClick: () => this.#learned?.forget() }, 'Forget');
+
     this.el = h('div', { class: 'pp-screen', 'data-screen-label': 'Settings' },
       h('div', { class: 'pp-screen-head' }, PanPan.BackButton({ onClick: () => router.back() }),
         h('div', { class: 'pp-screen-title' }, PanPan.TitlePill({ children: 'Settings' }))),
@@ -78,7 +107,11 @@ export class SettingsView extends View {
           this.#switch('reducedMotion', 'Animations', 'Screen and button movement', prefer('reducedMotion', (on) => !on)),
           this.#switch('foodCardsEnabled', 'Food cards', "Show a food's details when you hover or tap it", prefer('foodCardsEnabled')),
           this.#switch('undoPromptEnabled', 'Undo pop-up', 'Show Undo after you bin or eat food', prefer('undoPromptEnabled'))),
-        this.#card(this.#switch('macroTrackingEnabled', 'Macro tracking', 'My Macros on Home, and macros on every food', prefer('macroTrackingEnabled'))),
+        this.#card(this.#switch('macroTrackingEnabled', 'Macro tracking', 'My Macros on Home, and macros on every food', prefer('macroTrackingEnabled')), this.#goalsBox),
+        this.#card(
+          this.#row('Recipe requests', 'For “Make something up”. Gemini sees these, so leave out anything private.', null),
+          this.#asks, h('div', { class: 'pp-set-add' }, this.#askBox, this.#askButton), this.#askNote,
+          this.#row('What PanPan has learned', this.#learnedText, this.#forgetButton)),
         this.#card(
           this.#switch('notificationsEnabled', 'Use-soon alerts', 'Notifications about food going off', (on) => this.controller?.setNotifications(on), 'Use-soon notifications'),
           h('div', { class: 'pp-set-more' },
@@ -94,12 +127,26 @@ export class SettingsView extends View {
   }
 
   /** +showSettings(UserProfile profile) void · every switch as it is saved. Animations shows the opposite of reducedMotion */
-  showSettings(profile, { mock = false, account = null, logIn = null } = {}) {
+  showSettings(profile, { mock = false, account = null, logIn = null, requests = null, learned = null } = {}) {
     if (!this.el) return; // closed while the profile was loading
     for (const [key, button] of Object.entries(this.#switches)) button.setAttribute('aria-checked', String(key === 'reducedMotion' ? !profile[key] : profile[key]));
+    this.#goalsBox.hidden = !profile.macroTrackingEnabled;
     this.#alertsOn.hidden = !profile.notificationsEnabled;
     this.#pairMock.hidden = !mock;
     this.#showAccount(account, logIn);
+    this.#requests = requests;
+    this.#showRequests(profile.recipeRequests);
+    this.#learned = learned;
+    const count = profile.recipeTurnedDown.length;
+    this.#learnedText.textContent = count ? `${count} ${count === 1 ? 'recipe' : 'recipes'} you turned down` : 'Nothing yet';
+    this.#forgetButton.disabled = !count;
+  }
+
+  /** The number changes at once, so quick taps add up; it is saved after */
+  #stepDays(by) {
+    const days = this.#days + by;
+    this.showAlertDaysPicker(days);
+    return this.controller?.setExpiryAlertDays(days);
   }
 
   /** +showAlertDaysPicker(int days) void · "Alert me 3 days", from 1 to 7 */
@@ -130,6 +177,31 @@ export class SettingsView extends View {
         h('button', { type: 'button', class: 'pp-confirm-btn', 'aria-label': 'Cancel', 'data-pp-dismiss': true, onClick: () => this.#closeConfirm() }, '✕')));
     this.#resetCard.append(this.#confirm);
     this.#confirm.querySelector('[data-pp-dismiss]').focus();
+  }
+
+  /** Each request with its ✕. The rows are only made again when the list has changed, so a ✕ keeps its focus */
+  #showRequests(list) {
+    const full = list.length >= (this.#requests?.most ?? Infinity);
+    this.#askBox.maxLength = this.#requests?.longest ?? 80;
+    this.#askBox.disabled = full;
+    this.#askButton.disabled = full;
+    this.#askNote.textContent = full ? 'That’s the most. Remove one first.' : '';
+    if (list.length === this.#askList.length && list.every((text, i) => text === this.#askList[i])) return;
+    this.#askList = [...list];
+    this.#asks.replaceChildren(...list.map((text) => h('li', { class: 'pp-set-ask' }, h('span', { class: 'body' }, text),
+      h('button', { type: 'button', class: 'pp-icon-button', 'aria-label': `Remove ${text}`, onClick: () => this.#removeRequest(text) }, h('span', { 'aria-hidden': true }, '✕')))));
+  }
+
+  #addRequest() {
+    const text = this.#askBox.value;
+    this.#askBox.value = '';
+    this.#askBox.focus();
+    this.#requests?.add(text);
+  }
+
+  async #removeRequest(text) {
+    await this.#requests?.remove(text);
+    if (this.el) this.#askBox.focus(); // its ✕ is gone
   }
 
   #closeConfirm() {

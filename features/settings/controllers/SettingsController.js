@@ -9,6 +9,9 @@ import { foodName, useByText } from '../../inventory/index.js';
 
 /** Every account's own profile has this id: the database keeps each account's records apart (shared/user/README.md) */
 const USER_ID = 'user-1';
+/** Recipe requests: how many, and how long each may be. The backend cuts to the same (backend/recipe_idea.py) */
+const MOST_REQUESTS = 10;
+const LONGEST_REQUEST = 80;
 
 /** Changes load, alter and save the profile one after another, so two quick taps can't overwrite each other */
 let lastChange = Promise.resolve();
@@ -30,9 +33,11 @@ function inTurn(change) {
  * Built: everything but pairHeadset, so the status stays stub until Phase 7.
  *
  * The second argument of the view's showSettings and the third of showPairingStatus are not on V4 (a change for the team to agree):
- *   showSettings(profile, { mock, account, logIn })  mock: the notification engine is the mock (the Mock badge)
+ *   showSettings(profile, { mock, account, logIn, requests, learned })  mock: the notification engine is the mock (the Mock badge)
  *                                                 account: { email, logOut }, who is logged in; null in the demo, which has no accounts
  *                                                 logIn: leaves the demo for the login screen; null unless exploring without an account
+ *                                                 requests: { most, longest, add(text), remove(text) }, the recipe requests in the profile's recipeRequests
+ *                                                 learned: { forget() }, empties the recipes turned down, the profile's recipeTurnedDown
  *   showPairingStatus('watch', paired, face)      face: { icon, name, when }, what the paired watch shows
  *
  * new SettingsController()                          the app's repository and notification engine
@@ -42,6 +47,7 @@ export class SettingsController extends Controller {
   #repository;
   #engine;
   #account;
+  #daysTurn = 0; // the latest tap on the alert days
   #logIn;
 
   constructor({ repository: repo = repository, engine = makeNotifier(), account = DATA_SOURCE === 'database' ? appAccount : null, logIn = EXPLORING ? () => setExploring(false) : null } = {}) {
@@ -67,6 +73,8 @@ export class SettingsController extends Controller {
       mock: this.#engine.name === 'mock',
       account: this.#account && { email: this.#account.email, logOut: () => this.#account.logOut() },
       logIn: this.#logIn,
+      requests: { most: MOST_REQUESTS, longest: LONGEST_REQUEST, add: (text) => this.#addRequest(text), remove: (text) => this.#removeRequest(text) },
+      learned: { forget: () => this.#forget() },
     });
     this.view?.showAlertDaysPicker?.(profile.expiryAlertDays);
     await this.#showWatch(profile);
@@ -75,8 +83,15 @@ export class SettingsController extends Controller {
 
   /** +setExpiryAlertDays(int days) void · 1 to 7 (anything else throws). Food newly within the period gets its alert when Home is back on top */
   async setExpiryAlertDays(days) {
-    const profile = await this.#change('expiryAlertDays', (p) => p.setExpiryAlertDays(days));
-    this.view?.showAlertDaysPicker?.(profile.expiryAlertDays);
+    this.#daysTurn += 1;
+    const turn = this.#daysTurn;
+    let profile = null;
+    try {
+      profile = await this.#change('expiryAlertDays', (p) => p.setExpiryAlertDays(days));
+    } finally { // not saved: the days as they still are. A newer tap shows its own
+      profile ??= await this.#repository.loadUserProfile(USER_ID);
+      if (turn === this.#daysTurn) this.view?.showAlertDaysPicker?.(profile.expiryAlertDays);
+    }
     await this.#showWatch(profile);
   }
 
@@ -115,6 +130,28 @@ export class SettingsController extends Controller {
     const { source } = this.#repository;
     await inTurn(() => (source.clear ? source.clear() : source.loadSeeds?.()));
     emit('settings:reset', {});
+  }
+
+  /** A recipe request, on one line. An empty one, one that is there already and one too many are left out. updatePreference takes only a bool on V4 */
+  async #addRequest(text) {
+    const request = String(text).replace(/\s+/g, ' ').trim().slice(0, LONGEST_REQUEST).trim();
+    const isThere = (profile) => profile.recipeRequests.some((other) => other.toLowerCase() === request.toLowerCase());
+    if (request) {
+      await this.#change('recipeRequests', (profile) => {
+        if (profile.recipeRequests.length < MOST_REQUESTS && !isThere(profile)) profile.recipeRequests.push(request);
+      });
+    }
+    await this.loadProfile();
+  }
+
+  async #removeRequest(text) {
+    await this.#change('recipeRequests', (profile) => { profile.recipeRequests = profile.recipeRequests.filter((other) => other !== text); });
+    await this.loadProfile();
+  }
+
+  async #forget() {
+    await this.#change('recipeTurnedDown', (profile) => { profile.recipeTurnedDown = []; });
+    await this.loadProfile();
   }
 
   #change(key, change) {

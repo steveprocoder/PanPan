@@ -39,7 +39,7 @@ Notation: `models: A, B` means `models/A.js` and `models/B.js`. Every feature an
 
 ```
 panpan/
-├─ index.html                  loads the 2 CSS files and core/app.js (type="module")
+├─ index.html                  loads the 2 CSS files and core/start.js (type="module")
 ├─ CLAUDE.md                   rules (read first, every session)
 ├─ AGENTS.md                   points other AI tools at CLAUDE.md
 ├─ ARCHITECTURE.md             this file
@@ -67,8 +67,11 @@ panpan/
 │
 ├─ core/                       the framework. No PanPan feature logic in here.
 │  ├─ app.js                   boots the app: the notification banner, features, data, data-motion, then the Home screen
+│  ├─ start.js                 loads app.js, or says PanPan couldn't open
 │  ├─ feature-registry.js      one line per feature; merges every collection (the only core file that imports features)
 │  ├─ router.js                screen stack, async go(name, params), back() and backTo(name), card-shuffle transitions
+│  ├─ title-home.js            a tap on a screen's title goes Home
+│  ├─ browser-back.js          the browser's Back button follows the screen stack
 │  ├─ event-bus.js             emit / on / off, events named 'feature:thing-happened'
 │  ├─ dom.js                   h(tag, attrs, ...children), svg(...) and clear(el): the only way views build DOM
 │  ├─ base/  Model.js  View.js  Controller.js
@@ -98,14 +101,15 @@ panpan/
 ├─ shared/
 │  ├─ collections.js the collections shared/ owns ({ model, seed }), merged by core/feature-registry.js
 │  ├─ catalogue/     models: FoodFamily, FoodItem
-│  │                 services: FoodCatalogue, UnitConversionService, FoodMatchingService
+│  │                 services: FoodCatalogue, UnitConversionService, FoodMatchingService (+ food-text.js)
 │  │                 data: foodFamilies.seed.js, foodItems.seed.js
 │  ├─ user/          models: UserProfile   data: userProfiles.seed.js
 │  │                 helpers for logging in: services/account.js, controllers/sign-in.js, views/sign-in-screen.js
 │  ├─ phone/         helpers for a real phone: services/install.js, views/install-prompt.js, views/turn-upright.js
+│  ├─ errors/        helpers for something that failed: services/error-text.js, views/error-message.js
 │  └─ notifications/ services: NotificationService
 │                    (+ notifier-contract.js, notifier-config.js, MockNotifier.js; MockNotifier is MOCK)
-│                    views: banner.js
+│                    views: banner.js, message.js (the message after a change, with Undo)
 │
 ├─ features/
 │  ├─ _template/                  copy to start a new feature
@@ -192,10 +196,11 @@ panpan/
 │  ├─ macros/     models: MacroValues, MacroGoal, MealLogEntry, NutritionLog,
 │  │                      DailyMacroSummary, NutritionProfile, MacroEstimate
 │  │              services: NutritionService, NutritionDatabase
-│  │                        (+ nutrition-config.js, nutrition-source-contract.js, SampleNutritionSource.js)
-│  │              data: nutrition-sample.js
+│  │                        (+ nutrition-config.js, nutrition-source-contract.js, UsdaNutritionSource.js, SampleNutritionSource.js)
+│  │                        and helpers for the log, its texts, portions, own numbers and the plate (see its README)
+│  │              data: usda-foods.js, nutrition-usda.js, nutrition-sample.js, macroGoals, nutritionLogs, mealLogEntries (.seed.js)
 │  │              controllers: MacroController
-│  │              views: MacroDashboardView, MealLogView, MacroGoalView
+│  │              views: MacroDashboardView, MealLogView, MacroGoalView   (+ parts/)
 │  ├─ home/       controllers: HomeController
 │  │              views: HomeView
 │  ├─ settings/   controllers: SettingsController
@@ -211,6 +216,7 @@ panpan/
    ├─ test-runner.html         runs every test listed in tools/tests.js
    ├─ tests.js                 one line per test file
    ├─ assert.js                tiny assert helpers for tests
+   ├─ import-usda.mjs          writes features/macros/data/nutrition-usda.js from USDA's download
    └─ export-seeds.mjs         writes backend/seed/ from the seed files (seed-files.js; seed-files.test.js checks it was run)
 ```
 
@@ -235,8 +241,8 @@ View  ──user action──>  Controller  ──calls──>  Models and servi
   - `params` are given to every visit, under the ones passed to `go()`. The `kitchen`, `fridge` and `cupboard` routes share KitchenView and InventoryController, each with its own `{ place }`.
   - `keepBelow: true` leaves the screen below in the page, behind this one and `inert`. The fridge and cupboard are see-through, so the kitchen shows behind them. The router takes it away again as soon as the screen on top doesn't keep it.
   - After `back()`, the router calls `resume()` on the controller of the screen that is on top again, so it can show what changed.
-  - `backTo(name)` closes every screen above that one with one shuffle ("Enjoy!" goes straight Home). `backWhenIdle()` goes back as soon as no change is running; a controller whose `enter()` finds nothing to show calls it, without awaiting it.
-  - `go(name, params, { replace, below })`: `replace: true` takes the current screen off the stack, so Back doesn't return to it (the router closes it after the shuffle; a scan screen stops its camera there). `below: [{ name, params }]` puts screens under the new one, bottom first, each entered as usual. One shuffle runs. A receipt scan uses both: `[home, scan-receipt]` becomes `[home, receipts, receipt]`, so Back from the new receipt lands on Old receipts (which gets `resume()`), and Back again on Home.
+  - `backTo(name)` closes every screen above that one with one shuffle (Meal done goes straight Home). `backWhenIdle()` goes back as soon as no change is running; a controller whose `enter()` finds nothing to show calls it, without awaiting it.
+  - `go(name, params, { replace, above, below })`: `above: 'home'` closes every screen over that one and puts the new one right on it (Meal done opens My Macros this way, so Back lands on Home). `replace: true` takes the current screen off the stack, so Back doesn't return to it (the router closes it after the shuffle; a scan screen stops its camera there). `below: [{ name, params }]` puts screens under the new one, bottom first, each entered as usual. One shuffle runs. A receipt scan uses both: `[home, scan-receipt]` becomes `[home, receipts, receipt]`, so Back from the new receipt lands on Old receipts (which gets `resume()`), and Back again on Home.
   - `index.html?start=<route>` opens that route on top of Home at start-up (the prototype's `startScreen`), for screens nothing opens yet. The router takes only its own screens (`.pp-door`) off the phone, so the notification banner, which is also in `.pp-phone`, stays while screens change. The other query parameters go to the screen as its params (`?start=scan-label&mode=food`).
 - **Navigation alone.** A view may call `router.go()` and `router.back()` itself when the step reads and changes no data (CLAUDE.md rule 2).
 
@@ -303,8 +309,8 @@ Nothing else changes. If something else would need to change, the model or view 
 ### Seeds and collections
 
 - One collection per entity model, named after it in camelCase plural: `FoodBatch` → `foodBatches`.
-- One seed file per collection: `data/<collection>.seed.js` exporting `default [ ...rows ]`.
-- Rows are plain objects with exactly the schema's field names, string ids (`'batch-001'`) and relative dates (`inDays(3)`, `inDays(-1)` for expired), so the demo never goes stale.
+- One seed file per collection: `data/<collection>.seed.js` exporting `default [ ...rows ]`. A collection that starts empty (the `mealPrep…` ones) has no `seed` in its entry.
+- Rows are plain objects with exactly the schema's field names, string ids (`'batch-001'`) and relative dates (`inDays(3)`, `inDays(-1)` for expired), so the demo never goes stale. A date with a time is `${inDays(-1)}T08:10:00`; in `backend/seed/` it reads `inDays(-1)T08:10:00`.
 - Each feature's `index.js` exports its collections with their model and seed file: `collections: { foodBatches: { model: FoodBatch, seed: () => import('./kinds/food/data/foodBatches.seed.js') } }`. `shared/collections.js` does the same for `shared/` (`userProfiles`). `core/feature-registry.js` merges them all into one `collections` and refuses a name registered twice.
 - The model says which field is the id (the schema field with type `id`), so `HardcodedDataSource` can store and find records, and `LocalRepository` knows which model to build for each collection without importing any feature.
 - Seed content is ported from the prototype: `FAM`, `IT`, `SEED`, `RECIPE_DATA`, `RECIPE_INFO`, `MACRO_100`, `GOALS`, `seedLog`, `CUP_SHELVES`, `SHELF_LABELS`, `FRIDGE_SPOTS` in `_reference/prototype/prototype-logic.js`.
@@ -312,7 +318,7 @@ Nothing else changes. If something else would need to change, the model or view 
 ### The data layer
 
 - `DataSource` contract: `get(collection, id)`, `list(collection)`, `save(collection, record)`, `remove(collection, id)`. Every method is `async`.
-- `LocalRepository` keeps the diagram's methods (`loadInventory()`, `saveShoppingList()` ...) and implements them on top of its one `DataSource`: records come out as models (`Model.fromJSON`) and models go in as records (`toJSON`, after `validate()`). The app shares one instance, `repository`, exported from `LocalRepository.js`; `core/app.js` loads its seeds before Home opens.
+- `LocalRepository` keeps the diagram's methods (`loadInventory()`, `saveShoppingList()` ...) and implements them on top of its one `DataSource`: records come out as models (`Model.fromJSON`) and models go in as records (`toJSON`, after `validate()`). The app shares one instance, `repository`, exported from `LocalRepository.js`; `core/app.js` loads its seeds before Home opens. It hands its source everything one save changes at the same time, so `DatabaseDataSource` can send it as one request (`POST /api/data/changes`) that is saved whole or not at all.
 - `HardcodedDataSource` holds the seeds in memory and copies records in and out, so nothing outside can change what it stores. Like the prototype, data resets on reload.
 - `DatabaseDataSource` (a helper) loads the logged-in account's records once, answers reads from memory, and sends each changed record to the backend before keeping it. A save that fails throws and emits `data:not-saved` (the "Not saved" banner) or `data:logged-out` (back to the login screen).
 - Later: `LocalStorageDataSource` (a stub today). A source is a file in `core/data/sources/`, a line in `SOURCES` in `LocalRepository.js` and its name in `config.js`.
@@ -321,12 +327,14 @@ Nothing else changes. If something else would need to change, the model or view 
 
 ### Nutrition data
 
-Nutrition values come through a seam like the data layer's, inside `features/macros/`. They are sample data, not a mock.
+Nutrition values come through a seam like the data layer's, inside `features/macros/`. They are USDA FoodData Central's, with PanPan's own estimate for the 12 foods USDA has no fair match for.
 
-- `NutritionDatabase.lookup(item)` asks the one source named in `services/nutrition-config.js` (`database` when the backend serves the app, else `sample`) and returns a NutritionProfile, or null.
-- A source follows `services/nutrition-source-contract.js`: `sourceName`, `lookup(item)`, `isAvailable()`. `SampleNutritionSource` reads `data/nutrition-sample.js`, by the item's `profileId`.
-- A real source (CoFID, Open Food Facts) is a new file beside it, one line in `SOURCES` in `NutritionDatabase.js`, and its name in the config.
+- `NutritionDatabase.lookup(item)` asks the one source named in `services/nutrition-config.js` (`database` when the backend serves the app, else `usda`) and returns a NutritionProfile, or null.
+- A source follows `services/nutrition-source-contract.js`: `sourceName`, `lookup(item)`, `isAvailable()`. `UsdaNutritionSource` reads `data/nutrition-usda.js`, then the estimates in `data/nutrition-sample.js`, by the item's `profileId`. The backend's values are the same ones, through `backend/seed/shared.json`.
+- `data/nutrition-usda.js` is generated: `tools/import-usda.mjs` writes it from USDA's download and `data/usda-foods.js`. Never edit it by hand (`features/macros/README.md` says how to run it).
+- Another source (CoFID, Open Food Facts) is a new file beside it, one line in `SOURCES` in `NutritionDatabase.js`, and its name in the config.
 - Other features use `NutritionService` from the macros `index.js`. `forFood(item, grams)` gives an incomplete estimate, never a zero, when the food or the amount is unknown.
+- A food's own numbers (Food macros) come before the source's, everywhere, until the app reloads: V4's LocalRepository has no operation to save them.
 
 ### Recipe database
 

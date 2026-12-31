@@ -48,6 +48,7 @@ export class FoodFormView extends View {
   showAddItemForm(form) {
     this.#start(form, null);
     const suggestions = h('div', { class: 'pp-suggest-row', role: 'group', 'aria-label': 'Suggestions' });
+    const none = h('div', { class: 'caption pp-muted', role: 'status' });
     const pick = (itemId) => {
       form.pick(itemId);
       search.remove();
@@ -57,17 +58,21 @@ export class FoodFormView extends View {
     };
     const input = PanPan.TextInput({
       placeholder: 'Search food', 'aria-label': 'Search food to add', autocomplete: 'off', enterkeyhint: 'done',
-      onInput: () => suggestions.replaceChildren(...form.search(input.value).map(({ itemId, icon, label }, i) => h('button', {
-        type: 'button', class: ['pp-suggest', i === 0 && 'is-top'], 'aria-label': 'Add ' + label,
-        onMousedown: (e) => e.preventDefault(), // keeps the phone's keyboard up until the food is picked
-        onClick: () => pick(itemId),
-      }, PanPan.Emoji({ name: icon, size: 26, alt: '' }), h('span', {}, label)))),
+      onInput: () => {
+        const found = form.search(input.value);
+        suggestions.replaceChildren(...found.map(({ itemId, icon, label }, i) => h('button', {
+          type: 'button', class: ['pp-suggest', i === 0 && 'is-top'], 'aria-label': 'Add ' + label,
+          onMousedown: (e) => e.preventDefault(), // keeps the phone's keyboard up until the food is picked
+          onClick: () => pick(itemId),
+        }, PanPan.Emoji({ name: icon, size: 26, alt: '' }), h('span', {}, label))));
+        none.textContent = input.value.trim() && !found.length ? 'PanPan doesn’t know that food. Try another word' : '';
+      },
       onKeydown: (e) => {
         const [first] = form.search(input.value);
         if (e.key === 'Enter' && first) pick(first.itemId);
       },
     });
-    const search = h('section', { class: 'pp-card pp-pad pp-food-form' }, h('div', { class: 'pp-shine-line' }), input, suggestions);
+    const search = h('section', { class: 'pp-card pp-pad pp-food-form' }, h('div', { class: 'pp-shine-line' }), input, suggestions, none);
     this.#body.prepend(search);
   }
 
@@ -109,7 +114,7 @@ export class FoodFormView extends View {
   /** The chosen food: name and place, the two steppers, the Opened switch, and Move and Macros */
   #showFields() {
     const form = this.#form;
-    const { icon, canMove, canMacros } = form.state();
+    const { icon, canMove, canMacros, packs = [] } = form.state();
     const act = (change) => () => {
       change();
       this.#refresh();
@@ -126,20 +131,25 @@ export class FoodFormView extends View {
       h('span', { class: 'pp-switch-knob', 'aria-hidden': true }));
     const name = h('h2', { class: 'section-heading pp-ellipsis', tabindex: -1 });
     const where = h('div', { class: 'caption pp-muted' });
-    this.#fields = { amount, when, opened, name, where };
+    const others = packs.map(({ batchId, label, isThis }) => h('button', {
+      type: 'button', class: ['pp-chip pp-filter', isThis && 'is-on'], 'aria-pressed': isThis, onClick: () => { if (!isThis) form.openPack(batchId); },
+    }, label));
+    this.#fields = { amount, when, opened, name, where, others: others.filter((chip, i) => !packs[i].isThis) };
     this.#errors.before(h('section', { class: 'pp-card pp-pad pp-food-form' },
       h('div', { class: 'pp-shine-line' }),
       h('div', { class: 'pp-food-form-head' }, PanPan.Emoji({ name: icon, size: 48, alt: '' }), h('div', { class: 'pp-food-form-names' }, name, where)),
+      others.length ? h('div', { class: 'pp-filter-row pp-food-packs', role: 'group', 'aria-label': 'Which pack' }, others) : null,
       h('div', {}, amount.row, when.row, h('div', { class: 'pp-step-row' }, h('span', { class: 'pp-step-label body' }, 'Opened'), opened)),
       canMove || canMacros ? h('div', { class: 'pp-food-form-more' },
         canMove ? h('button', { type: 'button', class: 'pp-pill-button', onClick: () => this.#move() }, 'Move') : null,
-        canMacros ? h('button', { type: 'button', class: 'pp-pill-button', onClick: () => console.info('Not built yet: macroedit') }, PanPan.Emoji({ name: 'macros', size: 22, alt: '' }), 'Macros') : null) : null));
+        canMacros ? h('button', { type: 'button', class: 'pp-pill-button', onClick: () => router.go('macroedit', { itemId: form.values().itemId }) }, PanPan.Emoji({ name: 'macros', size: 22, alt: '' }), 'Macros') : null) : null));
     this.#refresh();
   }
 
   #refresh() {
     const state = this.#form.state();
-    const { amount, when, opened, name, where } = this.#fields;
+    const { amount, when, opened, name, where, others } = this.#fields;
+    for (const chip of others) chip.disabled = state.changed; // Save this one first, so what was changed isn't lost
     name.textContent = state.name;
     where.textContent = placeText(state.locationId, state.places);
     amount.value.textContent = state.amount;

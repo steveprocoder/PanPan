@@ -3,6 +3,9 @@ import { Model } from '../../../core/base/Model.js';
 import { MacroValues } from './MacroValues.js';
 import { NutritionProfileSchema } from '../schema/nutrition-profile.schema.js';
 
+/** Which of the profile's fields holds each macro, by its name in MacroValues */
+export const NUTRITION_FIELDS = { energyKcal: 'kcalPer100g', proteinGrams: 'proteinPer100g', carbohydrateGrams: 'carbohydratePer100g', fatGrams: 'fatPer100g' };
+
 /**
  * Fields: NutritionProfileSchema in ../schema/nutrition-profile.schema.js (a new field is one line there).
  * Links on the diagram:

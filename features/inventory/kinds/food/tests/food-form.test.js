@@ -100,3 +100,18 @@ export async function openingShortensTheDateAndClosingPutsItBack() {
   deepEqual([form.values().opened, form.values().bestBefore], [false, rice.bestBeforeDate]);
   assert(!rice.opened, 'the batch itself is not touched');
 }
+
+export async function eachPackOfAFoodCanBeOpened() {
+  const all = await parts();
+  const [batch] = all.store.batches.filter((other) => other.itemId === 'item-milk');
+  const other = Object.assign(Object.create(Object.getPrototypeOf(batch)), batch, { batchId: 'other', amount: 500, bestBeforeDate: addDays(today(), 1) });
+  const opened = [];
+  const form = foodForm({ ...all, batch, packs: [other, batch], openPack: (id) => opened.push(id) });
+  deepEqual(form.state().packs.map(({ batchId, isThis }) => [batchId, isThis]), [['other', false], [batch.batchId, true]]);
+  equal(form.state().packs[0].label, 'Tomorrow · 500 ml');
+  form.openPack('other');
+  deepEqual([opened, form.state().changed], [['other'], false]);
+  form.more();
+  equal(form.state().changed, true, 'save this one first');
+  deepEqual(foodForm({ ...all, batch, packs: [batch] }).state().packs, [], 'one pack: nothing to choose');
+}

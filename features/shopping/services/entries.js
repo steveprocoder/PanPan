@@ -5,12 +5,14 @@ import { ShoppingListEntry } from '../models/ShoppingListEntry.js';
 
 /** The group of typed food that isn't in the catalogue */
 const OTHER = 'Other';
+/** The longest name typed food can have */
+export const MAX_NAME = 40;
 
 /** An entry ready for the list: its id, its FoodItem, and its name, group and amount from the catalogue. Typed food keeps its name, with a capital. */
 export function fillEntry(entry, catalogue) {
   const item = catalogue.findItem(entry.itemId);
   const family = item && catalogue.findFamily(item.familyId);
-  const typed = String(entry.displayName ?? '').trim();
+  const typed = String(entry.displayName ?? '').trim().slice(0, MAX_NAME).trim();
   entry.entryId ||= newId('entry');
   entry.item = item;
   entry.displayName = item ? foodName(item, family) : typed.charAt(0).toUpperCase() + typed.slice(1);

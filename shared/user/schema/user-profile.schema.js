@@ -11,5 +11,7 @@ export const UserProfileSchema = {
   undoPromptEnabled:    { type: 'bool' },
   macroTrackingEnabled: { type: 'bool' },
   introSeen:            { type: 'bool' },
+  recipeRequests:       { type: 'list', of: 'text' },   // wishes for "Make something up". Not on V4 (approved: a change for the team to draw)
+  recipeTurnedDown:     { type: 'list', of: 'map' },    // { title, familyIds, minutes, reason: 'mix' | 'long' | 'taste' | null, at: ISO date and time }, the newest last. Not on V4 (approved)
   // NEW DATAPOINT: add one line here.
 };

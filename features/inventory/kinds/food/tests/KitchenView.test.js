@@ -119,4 +119,6 @@ export function theSceneFitsThePhone() {
   deepEqual([se.top, se.bottom, se.floor, se.fridgeOrigin, se.cupboardOrigin], [78, 0, 82, '299px 451px', '203px 183px']);
   const tall = sceneGeometry(390, 844);
   deepEqual([tall.top, tall.bottom, tall.fridgeOrigin, tall.cupboardOrigin], [96, 97, '307px 531px', '211px 201px']);
+  const small = sceneGeometry(320, 568);
+  deepEqual([small.scale === 568 / 667, Math.round(small.height), small.top, small.shelf], [true, 667, 78, se.shelf], 'the same scene, smaller');
 }

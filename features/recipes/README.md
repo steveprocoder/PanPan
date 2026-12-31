@@ -53,7 +53,7 @@ Open recipe screens load again on `inventory:changed` and `recipes:saved`. What 
 
 - **What an ingredient can use** is `poolFor` (inventory): its own item's batches that haven't expired, soonest first. With none of those, the rest of its family stands in.
 - **Enough** is 98% of what is needed, because weights per piece are rough.
-- **An ingredient with no known weight** is `UNVERIFIED`: it never counts as there, and never goes on the shopping list by itself.
+- **An ingredient with no known weight** counts as there if the kitchen has any of it. With none it is `MISSING`, and Add missing puts one pack on the list. Only an ingredient that isn't in the food catalogue is `UNVERIFIED`.
 - **Order of calls:** `scoreAvailability`, `scoreExpiryPriority`, `maxServings` and `findSubstitutes` use the kitchen of the last `rank()` or `matchRecipe()`, and throw before the first one.
 - **Recipe ideas** shows the best three that fit the time chips, which count the whole time (preparing and cooking). When none of them has everything it calls `showClosestMatches`.
 
@@ -68,6 +68,7 @@ Open recipe screens load again on `inventory:changed` and `recipes:saved`. What 
 ## Your own recipes
 
 - **Recipes** (the `saved` route, opened with "Browse recipes" on What Do I Cook?) has three tabs: Everyone (people's public recipes, then PanPan's), Saved (with a heart) and Mine. It opens on Everyone. "Add a recipe" drops down the ways to add one: write it, or paste the link of a video, post or website.
+- **"What have I got ingredients for?"**, under the tabs, works on whichever tab is open and is off when the screen opens. On (mint), it leaves only the tab's finished recipes with enough of every ingredient (`isFullyAvailable`), ranked by RecipeRankingService with an empty RecipeFilter: food going off first, picked foods don't count, and a recipe that needs cookware you don't own comes lower, with its dashed chip. With none ready it shows the best three and "Nothing you have everything for. These are closest."; with no recipes on the tab, the tab's own words. It follows the kitchen.
 - **Mock ones** for the backend's test account and Mia are in `core/data/mock-recipes.js`; run `node tools/export-seeds.mjs` after changing them.
 - **Stored** through `LocalRepository.saveRecipe` like a saved recipe, with `saved` and `isMine` true. `isPublic` lets others see it, under the `displayName` in the person's profile (`sources/public/README.md`). They start private.
 - **Unfinished:** without an ingredient and a step (`isFinished`) it shows under Mine only. It is never suggested, and never public.
@@ -81,11 +82,27 @@ Open recipe screens load again on `inventory:changed` and `recipes:saved`. What 
 | `recipe-link.js` | finds the link in pasted text, and says which app or website it is |
 | `recipe-rows.js` | a Recipe from a source's plain row |
 
+## "Make something up"
+
+From What Do I Cook?'s "What do I cook?", and on Recipe ideas. `RecipeController.generateAIRecipe` → `AIRecipeService.generateRecipe` → `POST /api/import/ideas` (`backend/README.md`, "Making recipes up").
+
+- **"What do I cook?"** opens Recipe ideas with `{ make: true }`: `enter()` asks without waiting, so the screen slides in on the loading picture. The kitchen's Cook button does the same. When the three that are there were made for the same foods and time, they show and nothing is asked; while a request for the same foods runs, the screen waits for it (each request counts towards the 40 a day). `resume()` never asks. Changing the time hides the three; changing it back shows them again.
+- **One request at a time** (`recipeSession.running`, with `runningFor` and `runningSince`). A request can't be stopped, so one for other foods waits for it, then asks; the old answer or error is never shown, and when the foods change again meanwhile, the one in between is skipped.
+
+- **What goes first:** the picked foods, at most 8. Nothing has to be picked: with none, the 2 that go off soonest. Never meal prep or expired food. The backend reads the rest of the kitchen itself, and Gemini is told to cook from all of it: what goes first is only where a recipe starts.
+- **They fit your macros** when Macro tracking is on and you saved goals: about what is left of today for this meal. The request carries the phone's date and time (`localTime`, from macros), and the backend does the rest (`backend/README.md`, "Fitting the macros"). Logging a meal doesn't change the three that are there: "Show me 3 others" makes new ones for what is left then. No screen says so, and the demo's canned recipes don't follow the goals.
+- **Three to pick from** take the place of the ideas, in kitchen-matched cards. "PanPan’s recipes", other picked foods or another time chip bring the ideas back.
+- **"Show me 3 others"** asks "What put you off?" first. The shown recipes that weren't opened go in the profile's `recipeTurnedDown` (the newest 20, with the reason and one time for all three), and then three others are made. Trying again after an error doesn't count twice, and a recipe that is opened after all is taken out. Going back or closing keeps nothing. Gemini is told about them; PanPan itself blocks only a title that was turned down and a mix called odd in two refreshes. Settings shows how many there are, with Forget.
+- **Until the heart** they last for the session only (`recipe-session.js`). The `ai-generated` source finds any of them, but only offers the ones that were opened.
+- **While it works** PanPan tosses the foods that were sent over a loading bar (`views/parts/MakingUp.js`, Claude Design's Pan Toss), lying over the cards and under the header, so Back still works. The bar slows down and waits at 95%, and fills when the recipes are there. It shows for "Make something up", "Show me 3 others" and Try again. A second tap asks nothing new. Leaving is fine: the three are there when the screen is opened again, and the bar goes on where it was.
+- **When it fails** the ideas stay, and `shared/errors/` says why, with "Try again" when that can help.
+- **The Recipe page** has the Generated chip and a line about allergies.
+
 Changes for the team to agree for V5: `isMine` and `isPublic` on Recipe, and an operation to delete a recipe on LocalRepository (today `core/data/remove-recipe.js`).
 
 ## Mocks
 
-None so far; the recipes are sample data (`sources/database/README.md`). Reading a link is real (`sources/reel-import/README.md`). AIRecipeService's `generateRecipe` ("Make something up") will be MOCK (Phase 7).
+"Make something up" is a MOCK in the demo only (`core/services/mock-ideas.js`): three canned recipes from the prototype's rule, after 5 seconds so the loading picture can be seen (AIRecipeService's `demoWait`). With an account it is real. The other recipes are sample data (`sources/database/README.md`), and reading a link is real (`sources/reel-import/README.md`).
 
 ## How to add a datapoint
 
@@ -101,12 +118,10 @@ Never put source-specific code in `core/`.
 
 ## Status
 
-Phase 5: What Do I Cook?, Recipe ideas, Saved and the Recipe page are built, on the `database` source.
+Phase 5: What Do I Cook?, Recipe ideas, Saved and the Recipe page are built, on the `database` source. Phase 6: `showMacrosPerServing`, the chip with what one portion holds, for every kind of recipe. Phase 7: "Make something up".
 
 | Still to come | Phase |
 |---|---|
-| `RecipeDetailView.showMacrosPerServing` | 6 |
-| "Make something up": `generateAIRecipe`, AIRecipeService, `showAIUnavailableMessage`, the `ai-generated` source | 7 |
 | The rest of `reel-import`: `checkAvailability`, `showHaveAndNeed`, `showCookOptions` | 7 |
 
 Your own recipes have no cookware, timers on steps, or pictures yet. Left out because V4 has nothing for them: the meal and diet chips, and Just bought. `swapIngredient` works, but no screen has a button for it.

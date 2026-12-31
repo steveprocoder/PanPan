@@ -33,8 +33,10 @@ export async function onlyWhatChangedIsSent() {
   store.batches[0].updateAmount(1);
   store.removeBatch('batch-002');
   await repository.saveInventory(store);
-  deepEqual(backend.sent.map(([method, path]) => `${method} ${path}`), ['DELETE data/foodBatches/batch-002', 'PUT data/inventoryStores/inv-1', 'PUT data/foodBatches/batch-001'], 'the store has a new lastUpdated');
-  equal(backend.sent[2][2].amount, 1);
+  const [[method, path, { changes }]] = backend.sent;
+  deepEqual([backend.sent.length, method, path], [1, 'POST', 'data/changes'], 'all in one request');
+  deepEqual(changes.map((change) => `${change.method} ${change.collection}/${change.id}`), ['DELETE foodBatches/batch-002', 'PUT inventoryStores/inv-1', 'PUT foodBatches/batch-001'], 'the store has a new lastUpdated');
+  equal(changes[2].record.amount, 1);
   const again = await repository.loadInventory();
   deepEqual([again.batches[0].batchId, again.batches[0].amount, again.batches.length], ['batch-001', 1, store.batches.length]);
 }
@@ -66,4 +68,19 @@ export async function recordsAreCopiesAndUnknownNamesAreRefused() {
   await rejects(() => source.list('nothing'));
   await rejects(() => source.save('userProfiles', {}), 'a record needs its id');
   await rejects(() => new DatabaseDataSource({ collections }).list('userProfiles'), 'load() comes first');
+}
+
+export async function whatIsSavedTogetherIsAllSavedOrNoneOfIt() {
+  const { source, backend } = await setUp();
+  const [first, second] = await source.list('foodBatches');
+  const save = () => Promise.all([source.save('foodBatches', { ...first, amount: 7 }), source.remove('foodBatches', second.batchId)]);
+  backend.fails = 500;
+  await rejects(save);
+  deepEqual((await source.list('foodBatches')).slice(0, 2), [first, second], 'as they were');
+  backend.fails = null;
+  await save();
+  equal((await source.get('foodBatches', first.batchId)).amount, 7);
+  equal(await source.get('foodBatches', second.batchId), null);
+  await source.save('foodBatches', { ...first, amount: 8 });
+  deepEqual(backend.sent.map(([method]) => method), ['POST', 'POST', 'PUT'], 'one change on its own goes as itself');
 }

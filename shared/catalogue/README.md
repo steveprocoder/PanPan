@@ -10,9 +10,11 @@ FoodFamily, FoodItem, FoodCatalogue, UnitConversionService, FoodMatchingService 
 
 Import a class straight from its file; `shared/` has no `index.js`. `LocalRepository.loadCatalogue()` gives the FoodCatalogue with every family and its items, and `loadInventory()` puts it on the store.
 
+`services/food-text.js` says how amounts and dates read ("1½", "250 g", "Use by Fri"), for the kitchen and the macros.
+
 ## Collections owned
 
-`foodFamilies` and `foodItems`, registered in `shared/collections.js`.
+`foodFamilies` and `foodItems`, registered in `shared/collections.js`. `mealPrepFamilies` and `mealPrepItems` are the person's own: the same models, for the tubs they cooked. They start empty and have no seed file.
 
 - Ids are readable: `fam-chicken`, `item-chicken-breast`, and `item-milk` for a family with one item.
 - The prototype turns every Fridge and Cupboard icon without a family into a one-item family. Here they are ordinary seed rows, so the catalogue doesn't depend on the icons file.

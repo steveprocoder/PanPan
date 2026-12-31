@@ -27,6 +27,7 @@ async function rowsOf(names) {
   const out = {};
   for (const name of names) {
     const { model, seed } = collections[name];
+    if (!seed) continue; // it starts empty
     out[name] = Object.fromEntries((await seed()).default.map((row) => [recordId(collections, name, row), model.fromJSON(row).toJSON()]));
   }
   return out;
@@ -42,9 +43,13 @@ function withRecipes(data, recipes) {
   return data;
 }
 
-/** A date is written as how far it is from today, 'inDays(3)', so the files are the same every day. backend/mock_accounts.py makes it a date again */
+/**
+ * A date is written as how far it is from today, 'inDays(3)', and a date with a time keeps its time after it, 'inDays(-1)T08:10:00', so the
+ * files are the same every day. backend/mock_accounts.py makes both dates again
+ */
 function asDays(key, value) {
-  return isISODate(value) ? `inDays(${Math.round((Date.parse(value) - Date.parse(today())) / 86_400_000)})` : value;
+  const [, day, time] = (typeof value === 'string' && /^(\d{4}-\d{2}-\d{2})(T\d{2}:\d{2}:\d{2})?$/.exec(value)) || [];
+  return isISODate(day) ? `inDays(${Math.round((Date.parse(day) - Date.parse(today())) / 86_400_000)})${time ?? ''}` : value;
 }
 
 function toText(data) {

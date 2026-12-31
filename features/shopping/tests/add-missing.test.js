@@ -65,3 +65,9 @@ export async function nothingMissingLeavesTheDraftAlone() {
   equal(await add(), 0);
   deepEqual([(await controller.loadList()).status, reasons], ['draft', []]);
 }
+
+export async function withNoAmountOnePackIsAdded() {
+  const { add, entries } = await setup();
+  await add(['item-honey', null, null]);
+  deepEqual((await entries()).filter(([name]) => name.includes('Honey')).map(([, packs]) => packs), [1]);
+}

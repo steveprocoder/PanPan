@@ -1,8 +1,9 @@
-/* Helper, not on class diagram · tests for the Recipe page on a page (they need one): its rows, servings and warning, cookware, the heart, the ticks, Add missing, the list bubble and what each button does */
+/* Helper, not on class diagram · tests for the Recipe page on a page (they need one): its rows, servings and warning, cookware, a portion's macros, the heart, the ticks, Add missing, the list bubble and what each button does */
+import { MacroController, NutritionService } from '../../../macros/index.js';
 import { ShoppingListController } from '../../../shopping/index.js';
 import { RecipeDetailView } from '../views/RecipeDetailView.js';
 import { onRecipeScreen, settle } from './recipe-screen-setup.js';
-import { assert, deepEqual, equal, throws } from '../../../../tools/assert.js';
+import { assert, deepEqual, equal } from '../../../../tools/assert.js';
 
 const PASTA = 'rec-chicken-tomato-pasta';
 const PANCAKES = 'rec-banana-pancakes';
@@ -14,7 +15,8 @@ class TestShopping extends ShoppingListController {
   }
 }
 const on = (recipeId, test, prepare) => onRecipeScreen({
-  params: { recipeId }, prepare, makeView: (controller, repository) => new RecipeDetailView(controller, { shopping: new TestShopping({ repository }) }),
+  params: { recipeId }, prepare,
+  makeView: (controller, repository) => new RecipeDetailView(controller, { shopping: new TestShopping({ repository }), macros: new MacroController({ repository }) }),
 }, test);
 const buttons = (el) => [...el.querySelectorAll('.pp-ing-actions button')].map((button) => button.textContent);
 const rowOf = (el, label) => [...el.querySelectorAll('.pp-ing-row')].find((row) => row.querySelector('.body').textContent === label);
@@ -144,6 +146,28 @@ export async function holdingATileShowsItsFoodCard() {
   });
 }
 
-export async function macrosWaitForPhase6() {
-  await on(PASTA, async ({ view }) => throws(() => view.showMacrosPerServing({})));
+export async function onePortionsMacrosComeAfterTheCookware() {
+  await on(PASTA, async ({ el, press }) => {
+    await settle();
+    const chip = el.querySelector('.pp-recipe-macros');
+    equal(chip.textContent, 'Each: 691 kcal · P 55 g · C 85 g · F 10 g');
+    assert(chip.previousElementSibling.querySelector('.pp-recipe-kit'), 'straight after the cookware');
+    await press('One person more');
+    deepEqual([el.querySelector('.pp-recipe-macros').textContent, el.querySelectorAll('.pp-recipe-macros').length], ['Each: 691 kcal · P 55 g · C 85 g · F 10 g', 1], 'for one portion, however many people');
+  });
+}
+
+export async function anIncompletePortionSaysSoAndTrackingOffShowsNone() {
+  await on(PASTA, async ({ el, view }) => {
+    await settle();
+    const estimate = () => new NutritionService().forRecipePortion({ baseServings: 1, getIngredients: () => [{ itemId: null, gramsKnown: false }] }, 1);
+    view.showMacrosPerServing(estimate());
+    deepEqual([el.querySelector('.pp-recipe-macros'), el.querySelector('.pp-recipe-top').textContent.includes('PanPan doesn’t know its macros')], [null, true], 'never zero');
+    view.showMacrosPerServing(null);
+    equal(el.querySelector('.pp-recipe-top').textContent.includes('macros'), false);
+  });
+  await on(PASTA, async ({ el }) => {
+    await settle();
+    equal(el.querySelector('.pp-recipe-macros'), null);
+  }, async ({ repository }) => repository.saveUserProfile(Object.assign(await repository.loadUserProfile('user-1'), { macroTrackingEnabled: false })));
 }

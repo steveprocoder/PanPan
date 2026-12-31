@@ -38,6 +38,9 @@
    ############################################################################# */
 
 /* Log in: the logo above the email and password, in the middle of the screen */
+/* The app couldn't open (core/start.js): what to do about it, in the middle of the phone */
+.pp-start-failed { align-items: center; justify-content: center; gap: var(--space-16); padding: var(--space-24); text-align: center; }
+
 .pp-login { justify-content: safe center; padding: var(--space-24); }
 .pp-login > * { flex: none; }
 .pp-login-logo { width: 140px; }
@@ -72,6 +75,8 @@
 /* Kitchen: the striped wall, checked floor and skirting; KitchenScene sets heights and positions from the phone's size.
    The furniture is drawn 375px wide and stays centred */
 .pp-kitchen { position: absolute; inset: 0; }
+/* Kitchen: everything but the head and the pick bar. KitchenScene shows it smaller on a phone too small for it */
+.pp-kitchen-room { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .pp-kitchen.is-opening { pointer-events: none; }
 .pp-kitchen-wall { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, var(--milk) 0 24px, var(--wall-stripe) 24px 48px); }
 .pp-kitchen-floor { position: absolute; left: 0; right: 0; bottom: 0; background-color: var(--beige); background-image: repeating-conic-gradient(var(--beige-pressed) 0 25%, var(--beige) 0 50%); background-size: 40px 40px; border-top: var(--outline); }
@@ -146,6 +151,7 @@
 /* Kitchen: the fruit bowl on the counter (KitchenScene sets its width from the food in it), the plate, the bin and the history button */
 .pp-kitchen-bowl { position: absolute; left: 84px; top: 88px; z-index: 3; height: 74px; }
 .pp-kitchen-bowl-foods { position: absolute; left: 4px; top: -8px; z-index: 1; display: flex; }
+.pp-kitchen-bowl-foods > .pp-food-spot { flex: none; }
 .pp-kitchen-bowl .pp-pick-tick { right: 0; }
 .pp-kitchen-bowl-dish { position: absolute; left: 0; right: 0; top: 50px; z-index: 2; height: 22px; background: var(--caramel); border: var(--outline); border-radius: var(--radius-bowl); box-shadow: var(--shadow-bowl); pointer-events: none; }
 .pp-kitchen-bowl-shine { position: absolute; left: 14px; right: 14px; top: 3px; height: var(--highlight-height); background: var(--highlight); border-radius: var(--radius-pill); }
@@ -227,10 +233,6 @@
 .pp-fridge-hint { padding: var(--space-8) var(--space-24) 0; }
 
 /* Add or edit food: the search with its suggestions, then the food with its steppers, Move and Macros */
-.pp-food-form { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
-.pp-food-form-head { display: flex; align-items: center; gap: var(--space-12); }
-.pp-food-form-names { flex: 1; min-width: 0; }
-.pp-food-form-names > h2 { margin: 0; }
 .pp-food-form-more { display: flex; flex-wrap: wrap; gap: var(--space-8); }
 .pp-food-form-errors { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
 .pp-food-form-errors:empty { display: none; }
@@ -321,6 +323,7 @@
 .pp-receipt-tag { gap: var(--space-4); padding-left: var(--space-4); }
 .pp-receipt-date { padding: 1px var(--space-2); }
 .pp-receipt-search { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-8) var(--space-12) var(--space-4); border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-receipt-search[hidden] { display: none; }
 .pp-receipt-fixing { display: flex; align-items: center; gap: var(--space-8); }
 .pp-receipt-fixing > .caption { flex: 1; min-width: 0; color: var(--amber-ink); font-weight: 600; }
 .pp-receipt-total { display: flex; justify-content: space-between; align-items: center; padding: var(--space-10) var(--space-16) 14px; border-top: var(--outline); background: var(--beige-pressed); }
@@ -360,11 +363,195 @@
 .pp-cook-saved { position: relative; flex: none; width: 56px; height: 56px; margin-bottom: var(--base-offset); }
 .pp-cook-count { position: absolute; top: calc(var(--space-8) * -1); right: calc(var(--space-8) * -1); }
 
-/* Recipe ideas: the line under the chips (only saved recipes, or none you have everything for), and the dashed chip with the cookware you don't own */
-.pp-ideas-note { text-align: center; }
-.pp-ideas-note:empty { display: none; }
+/* Recipe ideas: the dashed chip with the cookware you don't own */
 .pp-ideas-kit { align-self: flex-start; border-style: dashed; border-color: var(--tomato); }
 .pp-ideas-kit-mark { color: var(--tomato); font-weight: 600; }
+/* Recipe ideas: "Make something up" under the cards, why it couldn't, and what put you off the last three */
+.pp-ideas-make { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-8); }
+.pp-ideas-why { flex-basis: 100%; text-align: center; }
+.pp-ideas-why:empty { display: none; }
+.pp-ideas-off { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-8); }
+.pp-ideas-off[hidden] { display: none; }
+.pp-ideas-off > p { flex-basis: 100%; margin: 0; text-align: center; }
+.pp-ideas-off > .pp-filter { min-height: var(--tap-min); }
+/* Edit food: the packs of the same food, to pick which one to edit */
+.pp-food-packs > .pp-filter { min-height: var(--tap-min); }
+/* Recipe ideas: the loading picture over the cards while recipes are made up */
+.pp-making-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pp-making { position: absolute; inset: 0; z-index: 2; display: flex; padding: var(--gap-stack) var(--screen-margin) var(--screen-margin); background: var(--milk); }
+.pp-making[hidden] { display: none; }
+.pp-making.is-done { pointer-events: none; animation: pp-fade-out .16s ease-in .34s both; }
+/* PAN TOSS: PanPan tosses the food while recipes are made. In the app these rules go in the one-screen stylesheet.
+   .pp-toss-scene  holds the picture, the bar and the line.  data-state="loading" or "ready"
+   .pp-toss        the picture, 260 x 330px.  --pp-toss-of = how many foods (1 to 4)
+   .pp-toss-food   one food.  --pp-toss-at = its place (0, 1, 2, 3), in the same order as in the page
+   Reduced motion: data-motion="reduced" on any parent, or the device's own setting. */
+.pp-toss-scene { flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--space-12); margin: auto; }
+.pp-toss { --pp-toss-loop: 1.6s; position: relative; flex: none; width: 260px; height: 330px; }
+
+/* PanPan: two groups that move as one, with the foods between them */
+.pp-toss-pan { position: absolute; left: 20px; top: 146px; width: 220px; height: 180px; transform-origin: 114px 170px; animation: pp-toss-pan var(--pp-toss-loop) infinite; }
+.pp-toss-pan > img { position: absolute; inset: 0; width: 220px; height: 180px; max-width: none; overflow: visible; }
+.pp-toss-pan > [data-layer="arm-left"] { transform-origin: 56px 122px; animation: pp-toss-arm-left var(--pp-toss-loop) infinite; }
+.pp-toss-pan > [data-layer="arm-right"] { transform-origin: 172px 127px; animation: pp-toss-arm-right var(--pp-toss-loop) infinite; }
+.pp-toss-pan > [data-layer="mouth"] { transform-origin: 112px 130px; animation: pp-toss-mouth var(--pp-toss-loop) infinite; }
+.pp-toss-pan > [data-layer="eyes-open"] { animation: pp-toss-look var(--pp-toss-loop) infinite, pp-toss-blink-open calc(var(--pp-toss-loop) * 3) infinite; }
+.pp-toss-pan > [data-layer="eyes-closed"] { opacity: 0; animation: pp-toss-blink-closed calc(var(--pp-toss-loop) * 3) infinite; }
+.pp-toss-shadow { position: absolute; left: 76px; top: 308px; width: 116px; height: 15px; border-radius: var(--radius-round); background: var(--beige-pressed); animation: pp-toss-shadow var(--pp-toss-loop) infinite; }
+
+/* The foods. The outer element goes sideways, the inner one goes up, down and round.
+   --pp-toss-mid is the place counted from the middle, as a share of the row: -0.375 to 0.375 with four foods */
+.pp-toss-food {
+  --pp-toss-mid: calc((var(--pp-toss-at) - (var(--pp-toss-of) - 1) / 2) / var(--pp-toss-of));
+  --pp-toss-fan: calc(var(--pp-toss-mid) * 248px);
+  --pp-toss-slot: calc(var(--pp-toss-mid) * 104px + 5px);
+  --pp-toss-up: calc(var(--pp-toss-mid) * var(--pp-toss-mid) * 200px - 180px);
+  --pp-toss-spin: 1;
+  position: absolute; left: 106px; top: 222px; width: 48px; height: 48px;
+  transform: translateX(var(--pp-toss-fan));
+  animation: var(--pp-toss-loop) infinite;
+}
+.pp-toss-food:nth-child(even) { --pp-toss-spin: -1; }
+.pp-toss-lift { display: block; width: 48px; height: 48px; transform: translateY(var(--pp-toss-up)); animation: var(--pp-toss-loop) infinite; }
+/* All leave together; each stays up a little longer than the one before */
+.pp-toss-food:nth-child(1) { animation-name: pp-toss-side-1; }
+.pp-toss-food:nth-child(2) { animation-name: pp-toss-side-2; }
+.pp-toss-food:nth-child(3) { animation-name: pp-toss-side-3; }
+.pp-toss-food:nth-child(4) { animation-name: pp-toss-side-4; }
+.pp-toss-food:nth-child(1) > .pp-toss-lift { animation-name: pp-toss-lift-1; }
+.pp-toss-food:nth-child(2) > .pp-toss-lift { animation-name: pp-toss-lift-2; }
+.pp-toss-food:nth-child(3) > .pp-toss-lift { animation-name: pp-toss-lift-3; }
+.pp-toss-food:nth-child(4) > .pp-toss-lift { animation-name: pp-toss-lift-4; }
+
+/* The bar: a pp-meter. Fast at first, slower and slower, and it waits at 95% */
+.pp-toss-bar { flex: none; width: 220px; height: 20px; }
+.pp-toss-bar > span { background: var(--butter); transform: translateX(-5%); animation: pp-toss-fill 60s cubic-bezier(.1, .6, .2, 1) var(--pp-toss-gone, 0ms) both; }
+.pp-toss-line { margin: 0; text-align: center; }
+
+/* Dip, flick, then one tiny bounce for each food that is really there */
+@keyframes pp-toss-pan {
+  0%, 100% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-in-out; }
+  11% { transform: translateY(0) scale(1.06, .88); animation-timing-function: cubic-bezier(.3, 0, .3, 1); }
+  20% { transform: translateY(-12px) scale(.96, 1.07); animation-timing-function: ease-in-out; }
+  31% { transform: translateY(0) scale(1.025, .965); animation-timing-function: ease-in-out; }
+  38%, 61% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  64% { transform: translateY(0) scale(1.015, .955); animation-timing-function: ease-in-out; }
+  69% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  72% { transform: translateY(0) scale(calc(1 + .015 * clamp(0, var(--pp-toss-of) - 1, 1)), calc(1 - .045 * clamp(0, var(--pp-toss-of) - 1, 1))); animation-timing-function: ease-in-out; }
+  77% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  80% { transform: translateY(0) scale(calc(1 + .015 * clamp(0, var(--pp-toss-of) - 2, 1)), calc(1 - .045 * clamp(0, var(--pp-toss-of) - 2, 1))); animation-timing-function: ease-in-out; }
+  85% { transform: translateY(0) scale(1, 1); animation-timing-function: ease-out; }
+  88% { transform: translateY(0) scale(calc(1 + .015 * clamp(0, var(--pp-toss-of) - 3, 1)), calc(1 - .045 * clamp(0, var(--pp-toss-of) - 3, 1))); animation-timing-function: ease-in-out; }
+  94% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes pp-toss-shadow {
+  0%, 31%, 100% { transform: scale(1); animation-timing-function: ease-in-out; }
+  11% { transform: scale(1.06); animation-timing-function: cubic-bezier(.3, 0, .3, 1); }
+  20% { transform: scale(.78); animation-timing-function: ease-in-out; }
+}
+@keyframes pp-toss-arm-left {
+  0%, 38%, 100% { transform: rotate(0deg); animation-timing-function: ease-in-out; }
+  11% { transform: rotate(-7deg); animation-timing-function: ease-in-out; }
+  21% { transform: rotate(6deg); animation-timing-function: ease-in-out; }
+  60% { transform: rotate(-3deg); animation-timing-function: ease-in-out; }
+}
+@keyframes pp-toss-arm-right {
+  0%, 40%, 100% { transform: rotate(0deg); animation-timing-function: ease-in-out; }
+  11% { transform: rotate(16deg); animation-timing-function: ease-in-out; }
+  21% { transform: rotate(-26deg); animation-timing-function: ease-in-out; }
+  62% { transform: rotate(-8deg); animation-timing-function: ease-in-out; }
+}
+@keyframes pp-toss-mouth {
+  0%, 40%, 100% { transform: scale(1, 1); animation-timing-function: ease-in-out; }
+  11% { transform: scale(.9, .75); animation-timing-function: ease-in-out; }
+  21% { transform: scale(1.06, 1.18); animation-timing-function: ease-in-out; }
+}
+/* The eyes go up with the food, then along the row as each one lands */
+@keyframes pp-toss-look {
+  0%, 100% { transform: translate(0, 0); animation-timing-function: ease-in-out; }
+  11% { transform: translate(0, 1.5px); animation-timing-function: ease-in-out; }
+  23%, 42% { transform: translate(0, -2.5px); animation-timing-function: ease-in-out; }
+  58% { transform: translate(-3px, -1.5px); animation-timing-function: ease-in-out; }
+  84% { transform: translate(3px, -1px); animation-timing-function: ease-in-out; }
+}
+@keyframes pp-toss-blink-open { 0%, 96.4%, 99.4%, 100% { opacity: 1; } 96.9%, 98.9% { opacity: 0; } }
+@keyframes pp-toss-blink-closed { 0%, 96.4%, 99.4%, 100% { opacity: 0; } 96.9%, 98.9% { opacity: 1; } }
+
+@keyframes pp-toss-side-1 { 0%, 15%, 62%, 100% { transform: translateX(var(--pp-toss-slot)); animation-timing-function: cubic-bezier(.45, .3, .6, 1); } 38.5% { transform: translateX(var(--pp-toss-fan)); animation-timing-function: cubic-bezier(.4, 0, .6, .7); } }
+@keyframes pp-toss-side-2 { 0%, 15%, 70%, 100% { transform: translateX(var(--pp-toss-slot)); animation-timing-function: cubic-bezier(.45, .3, .6, 1); } 42.5% { transform: translateX(var(--pp-toss-fan)); animation-timing-function: cubic-bezier(.4, 0, .6, .7); } }
+@keyframes pp-toss-side-3 { 0%, 15%, 78%, 100% { transform: translateX(var(--pp-toss-slot)); animation-timing-function: cubic-bezier(.45, .3, .6, 1); } 46.5% { transform: translateX(var(--pp-toss-fan)); animation-timing-function: cubic-bezier(.4, 0, .6, .7); } }
+@keyframes pp-toss-side-4 { 0%, 15%, 86%, 100% { transform: translateX(var(--pp-toss-slot)); animation-timing-function: cubic-bezier(.45, .3, .6, 1); } 50.5% { transform: translateX(var(--pp-toss-fan)); animation-timing-function: cubic-bezier(.4, 0, .6, .7); } }
+/* Up fast, slow at the top, down fast, a little squash in the pan */
+@keyframes pp-toss-lift-1 {
+  0%, 100% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); animation-timing-function: ease-in-out; }
+  11% { transform: translateY(10px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.94, .84); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  15.5% { transform: translateY(-10px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.92, .96); animation-timing-function: cubic-bezier(.333, .667, .667, 1); }
+  38.75% { transform: translateY(var(--pp-toss-up)) rotate(calc(var(--pp-toss-spin) * 18deg)) scale(1, 1); animation-timing-function: cubic-bezier(.333, 0, .667, .333); }
+  62% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); animation-timing-function: ease-out; }
+  65% { transform: translateY(5px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.96, .82); animation-timing-function: ease-in-out; }
+  70% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); }
+}
+@keyframes pp-toss-lift-2 {
+  0%, 100% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); animation-timing-function: ease-in-out; }
+  11% { transform: translateY(10px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.94, .84); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  15.5% { transform: translateY(-10px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.92, .96); animation-timing-function: cubic-bezier(.333, .667, .667, 1); }
+  42.75% { transform: translateY(var(--pp-toss-up)) rotate(calc(var(--pp-toss-spin) * 18deg)) scale(1, 1); animation-timing-function: cubic-bezier(.333, 0, .667, .333); }
+  70% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); animation-timing-function: ease-out; }
+  73% { transform: translateY(5px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.96, .82); animation-timing-function: ease-in-out; }
+  78% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); }
+}
+@keyframes pp-toss-lift-3 {
+  0%, 100% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); animation-timing-function: ease-in-out; }
+  11% { transform: translateY(10px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.94, .84); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  15.5% { transform: translateY(-10px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.92, .96); animation-timing-function: cubic-bezier(.333, .667, .667, 1); }
+  46.75% { transform: translateY(var(--pp-toss-up)) rotate(calc(var(--pp-toss-spin) * 18deg)) scale(1, 1); animation-timing-function: cubic-bezier(.333, 0, .667, .333); }
+  78% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); animation-timing-function: ease-out; }
+  81% { transform: translateY(5px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.96, .82); animation-timing-function: ease-in-out; }
+  86% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); }
+}
+@keyframes pp-toss-lift-4 {
+  0%, 100% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); animation-timing-function: ease-in-out; }
+  11% { transform: translateY(10px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.94, .84); animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  15.5% { transform: translateY(-10px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.92, .96); animation-timing-function: cubic-bezier(.333, .667, .667, 1); }
+  50.75% { transform: translateY(var(--pp-toss-up)) rotate(calc(var(--pp-toss-spin) * 18deg)) scale(1, 1); animation-timing-function: cubic-bezier(.333, 0, .667, .333); }
+  86% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); animation-timing-function: ease-out; }
+  89% { transform: translateY(5px) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.96, .82); animation-timing-function: ease-in-out; }
+  94% { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); }
+}
+
+/* Ready, half a second. These have no first keyframe on purpose: each starts from wherever the loop is, so nothing jumps */
+.pp-toss-scene[data-state="ready"] { animation: pp-toss-away .16s ease-in .34s forwards; }
+.pp-toss-scene[data-state="ready"] .pp-toss-pan { animation: pp-toss-pan var(--pp-toss-loop) infinite, pp-toss-catch .34s forwards; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food { animation-duration: var(--pp-toss-loop), .22s; animation-iteration-count: infinite, 1; animation-timing-function: ease, ease-out; animation-fill-mode: none, forwards; }
+.pp-toss-scene[data-state="ready"] .pp-toss-lift { animation-duration: var(--pp-toss-loop), .22s; animation-iteration-count: infinite, 1; animation-timing-function: ease, ease-in; animation-fill-mode: none, forwards; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food:nth-child(1) { animation-name: pp-toss-side-1, pp-toss-home; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food:nth-child(2) { animation-name: pp-toss-side-2, pp-toss-home; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food:nth-child(3) { animation-name: pp-toss-side-3, pp-toss-home; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food:nth-child(4) { animation-name: pp-toss-side-4, pp-toss-home; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food:nth-child(1) > .pp-toss-lift { animation-name: pp-toss-lift-1, pp-toss-land; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food:nth-child(2) > .pp-toss-lift { animation-name: pp-toss-lift-2, pp-toss-land; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food:nth-child(3) > .pp-toss-lift { animation-name: pp-toss-lift-3, pp-toss-land; }
+.pp-toss-scene[data-state="ready"] .pp-toss-food:nth-child(4) > .pp-toss-lift { animation-name: pp-toss-lift-4, pp-toss-land; }
+.pp-toss-scene[data-state="ready"] [data-layer="eyes-open"] { animation: pp-toss-look var(--pp-toss-loop) infinite, pp-toss-away .06s .1s forwards; }
+.pp-toss-scene[data-state="ready"] [data-layer="eyes-closed"] { animation: pp-toss-show .06s .1s forwards; }
+.pp-toss-scene[data-state="ready"] [data-layer="mouth"] { animation: pp-toss-mouth var(--pp-toss-loop) infinite, pp-toss-grin .2s ease-out forwards; }
+.pp-toss-scene[data-state="ready"] .pp-toss-bar > span { animation: pp-toss-fill 60s cubic-bezier(.1, .6, .2, 1) var(--pp-toss-gone, 0ms) both, pp-toss-full .3s ease-out forwards; }
+@keyframes pp-toss-away { to { opacity: 0; } }
+@keyframes pp-toss-show { to { opacity: 1; } }
+@keyframes pp-toss-home { to { transform: translateX(var(--pp-toss-slot)); } }
+@keyframes pp-toss-land { to { transform: translateY(0) rotate(calc(var(--pp-toss-spin) * -8deg)) scale(.9, .9); } }
+@keyframes pp-toss-catch { 60% { transform: translateY(0) scale(1, 1); } 78% { transform: translateY(0) scale(1.04, .92); } 100% { transform: translateY(0) scale(1, 1); } }
+@keyframes pp-toss-grin { to { transform: scale(1.12, 1.18); } }
+@keyframes pp-toss-fill { from { transform: translateX(-100%); } to { transform: translateX(-5%); } }
+@keyframes pp-toss-full { to { transform: translateX(0); } }
+
+/* Reduced motion: the foods hang in a level row and only the bar moves */
+[data-motion="reduced"] .pp-toss-scene .pp-toss :is(.pp-toss-pan, .pp-toss-pan > img, .pp-toss-shadow, .pp-toss-food, .pp-toss-lift) { animation: none; }
+[data-motion="reduced"] .pp-toss-food { --pp-toss-up: -128px; }
+@media (prefers-reduced-motion: reduce) {
+  .pp-toss-scene[data-state] .pp-toss :is(.pp-toss-pan, .pp-toss-pan > img, .pp-toss-shadow, .pp-toss-food:nth-child(n), .pp-toss-food:nth-child(n) > .pp-toss-lift) { animation: none; }
+  .pp-toss-food { --pp-toss-up: -128px; }
+}
 
 /* Recipe: the heart, which beats when it is turned on */
 .pp-recipe-heart { flex: none; margin-bottom: var(--base-offset); }
@@ -378,6 +565,9 @@
 .pp-recipe-ready.is-all { background: var(--mint); }
 .pp-recipe-kit { padding-left: var(--space-4); }
 .pp-recipe-kit.is-missing { background: var(--beige); border-style: dashed; opacity: .6; }
+/* Recipe: the chip on a recipe the AI made up */
+.pp-recipe-made { background: var(--butter); }
+.pp-recipe-macros { max-width: 100%; }
 /* Recipe: too many people for what you have, with a way back to the most there is enough for */
 .pp-recipe-warn { display: flex; align-items: center; gap: var(--space-8); width: 100%; padding: var(--space-6) var(--space-6) var(--space-6) var(--space-12); background: var(--milk); border: var(--border-small) solid var(--tomato); border-radius: var(--radius-14); animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
 .pp-recipe-warn:empty { display: none; }
@@ -434,19 +624,17 @@
 .pp-steps-others { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-16) var(--space-8); }
 .pp-steps-other { position: relative; cursor: pointer; font-variant-numeric: tabular-nums; }
 .pp-steps-other::after { content: ""; position: absolute; inset: -10px 0; }
-/* Cook with phone: Enjoy!, in the middle of the screen */
-.pp-steps-finished { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap-stack); text-align: center; animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
-.pp-steps-finished > h2 { margin: 0; }
-.pp-steps-words { max-width: 260px; text-wrap: pretty; }
-.pp-steps-home { width: 100%; max-width: 300px; }
-/* Cook with phone: no slide or pop when motion is reduced */
-@media (prefers-reduced-motion: reduce) { .pp-steps-card.is-new, .pp-steps-finished { animation: none; } }
-[data-motion="reduced"] .pp-steps-card.is-new, [data-motion="reduced"] .pp-steps-finished { animation: none; }
+/* Cook with phone: no slide when motion is reduced */
+@media (prefers-reduced-motion: reduce) { .pp-steps-card.is-new { animation: none; } }
+[data-motion="reduced"] .pp-steps-card.is-new { animation: none; }
 
 /* Saved recipes: what to do while a tab has none */
 .pp-saved-hint { max-width: 240px; }
 /* Saved recipes: the tabs, Saved, Mine and Everyone, as wide as each other */
 .pp-saved-tab { flex: 1; justify-content: center; min-height: var(--tap-min); }
+/* Browse recipes: the bar that leaves only what you have everything for */
+.pp-ready-bar { flex: none; width: 100%; }
+.pp-ready-bar[aria-pressed="true"] { background: var(--mint); }
 /* Saved recipes: "Add a recipe" drops down the ways to add one, and a link's way drops down its box */
 .pp-add-recipe-spot { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
 .pp-add-recipe { display: flex; flex-direction: column; gap: var(--space-8); }
@@ -533,6 +721,70 @@
 .pp-meal-item > .pp-step-row { padding: var(--space-4) 0 var(--space-8); }
 .pp-meal-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-8); padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .pp-meal-open:focus-visible { outline: var(--outline); outline-offset: var(--border-small); border-radius: var(--radius-tile); }
+/* My Macros: the settings button beside the title, the day stepper, and the day's totals against the goals */
+.pp-macro-settings { flex: none; margin-bottom: var(--base-offset); }
+.pp-day-step { flex: none; display: flex; align-items: center; gap: var(--space-8); }
+.pp-day-step > .section-heading { flex: 1; min-width: 0; text-align: center; }
+.pp-macro-card, .pp-macro-totals { flex: none; display: flex; flex-direction: column; gap: var(--space-12); }
+.pp-macro-kcal { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-8); }
+.pp-macro-left { font-weight: 600; color: var(--coffee); }
+.pp-macro-left.is-over { color: var(--tomato); }
+.pp-macro-meter { height: 16px; }
+.pp-macro-row { display: flex; flex-direction: column; gap: var(--space-4); }
+.pp-macro-row > div:first-child { display: flex; justify-content: space-between; gap: var(--space-8); }
+.pp-macro-row > div:first-child > :first-child { font-weight: 600; }
+/* My Macros: the card that is open under Search, Type and Scan. .pp-meal-log only groups them: the screen's own gaps still apply */
+.pp-meal-log { display: contents; }
+.pp-log-card { flex: none; display: flex; flex-direction: column; gap: var(--space-8); animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
+@media (prefers-reduced-motion: reduce) { .pp-log-card { animation: none; } }
+[data-motion="reduced"] .pp-log-card { animation: none; }
+.pp-log-food { display: flex; align-items: center; gap: var(--space-12); }
+.pp-log-names { flex: 1; min-width: 0; }
+.pp-log-per { display: flex; align-items: center; gap: var(--space-8); }
+.pp-log-total { text-align: center; font-weight: 600; }
+.pp-log-choice { display: flex; gap: var(--space-8); }
+.pp-log-choice > .pp-pill-button { flex: 1; min-width: 0; }
+.pp-log-add { background: var(--mint); }
+/* My Macros: what was eaten, and the week */
+.pp-eaten { flex: none; display: flex; flex-direction: column; gap: var(--space-4); }
+.pp-eaten > .section-heading { margin: 0 0 var(--space-4); }
+.pp-eaten-none { padding: var(--space-12) 0 var(--space-8); }
+.pp-meal-names { flex: 1; min-width: 0; }
+.pp-meal-names > span, .pp-meal-kcal > span { display: block; }
+.pp-meal-kcal { flex: none; text-align: right; }
+.pp-meal-kcal > :first-child { font-weight: 600; }
+.pp-week-card { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
+.pp-week-card > .section-heading { margin: 0; }
+.pp-week-days { display: flex; gap: var(--space-4); }
+.pp-week-day { background: var(--milk); }
+.pp-week-day[aria-pressed="true"] { background: var(--beige-pressed); }
+.pp-week-average { text-align: center; }
+/* Food macros: the food's name with the Mock chip, "Read from the label", and the portion above the four numbers */
+.pp-food-name { display: flex; align-items: center; gap: var(--space-8); min-width: 0; }
+.pp-food-name > h2 { margin: 0; }
+.pp-food-name > .pp-mock[hidden], .pp-from-label[hidden], .pp-food-form > .pp-warn[hidden] { display: none; }
+.pp-from-label { align-self: flex-start; background: var(--mint); }
+.pp-food-numbers > :first-child .pp-step-label { font-weight: 600; }
+.pp-food-numbers > :last-child > .pp-step-row { border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-food-reset { align-self: center; }
+/* Meal done: "Enjoy!", how much you ate with its macros, where the rest is kept as meal prep, and the card that says what was saved. .pp-meal-end only groups: the screen's own gaps still apply */
+.pp-meal-enjoy { flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--space-4); text-align: center; animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
+.pp-meal-words { max-width: 280px; }
+.pp-meal-card { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
+.pp-meal-card > h2 { margin: 0; }
+.pp-meal-card > .caption { text-align: center; }
+.pp-meal-line, .pp-meal-place { font-weight: 600; }
+.pp-meal-prep { flex: none; display: flex; flex-direction: column; gap: var(--space-12); }
+.pp-meal-prep[hidden] { display: none; }
+.pp-meal-prep-head { display: flex; align-items: center; gap: var(--space-12); }
+.pp-meal-prep-head h2 { margin: 0; }
+.pp-meal-where { display: flex; gap: var(--space-8); }
+.pp-meal-end { display: contents; }
+.pp-meal-save { flex: none; width: 100%; }
+.pp-meal-saved { flex: none; display: flex; align-items: center; gap: var(--space-12); animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
+.pp-meal-saved > .body { flex: 1; min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .pp-meal-enjoy, .pp-meal-saved { animation: none; } }
+[data-motion="reduced"] .pp-meal-enjoy, [data-motion="reduced"] .pp-meal-saved { animation: none; }
 
 /* My Inventory: the cookware to tick (faded until you own it), your own under it, and the field to add more */
 .pp-cookware { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
@@ -608,6 +860,10 @@
 .pp-set-name { margin: 0; font-weight: 600; }
 .pp-set-more { padding-bottom: var(--space-8); }
 .pp-set-foot { text-align: center; }
+/* Settings: the daily goals, under Macro tracking while it is on */
+.pp-set-goals { display: flex; flex-direction: column; }
+.pp-set-goals > .caption:first-child { padding: var(--space-8) 0 var(--space-4); }
+.pp-set-goals > .pp-pill-button { align-self: center; margin-top: var(--space-8); }
 /* Settings: pairing a watch, and its face */
 .pp-set-alerts { display: flex; flex-direction: column; gap: var(--space-8); padding-top: var(--space-8); }
 .pp-set-alerts[hidden], .pp-set-pairing > [hidden] { display: none; }
@@ -616,6 +872,16 @@
 .pp-set-watch { display: flex; justify-content: center; }
 .pp-set-watch:empty { display: none; }
 .pp-set-mocks { padding: var(--space-8) 0 var(--space-4); }
+/* Settings: your recipe requests, each with its ✕, and the box to add one */
+.pp-set-asks { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.pp-set-asks:empty { display: none; }
+.pp-set-ask { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-6) 0; }
+.pp-set-ask + .pp-set-ask { border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-set-ask > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pp-set-ask > .pp-icon-button { flex: none; }
+.pp-set-add { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) 0; }
+.pp-set-add > :first-child { flex: 1; min-width: 0; }
+.pp-set-add > .pp-pill-button { flex: none; }
 /* Settings: the pop-up that asks before Reset demo, above its button */
 .pp-set-confirm { position: absolute; right: var(--space-10); top: -52px; z-index: 5; }
 .pp-set-reset-sign { padding: 0 var(--space-4) 0 var(--space-8); color: var(--brownie); font: var(--text-stepper); }

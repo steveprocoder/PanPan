@@ -1,16 +1,17 @@
-"""Helper, not on class diagram · reads the recipe behind a link, in the three steps of the app's Check recipe screen: the page or caption, the video, and the recipe itself."""
+"""Helper, not on class diagram · reads the recipe behind a link, in the three steps of the app's Check recipe screen: the page or caption, the video, and the recipe itself. It also makes recipes up from the food in a kitchen, under the same limits."""
 
 from __future__ import annotations
 
+import json
 import threading
 import time
 from contextlib import contextmanager
 
 from flask import Blueprint, current_app, jsonify, request
 
-from . import gemini, recipe_draft, safe_fetch, social_posts
+from . import gemini, meal_aim, recipe_draft, recipe_idea, safe_fetch, social_posts
 from .accounts import Attempts, current_account, json_text
-from .database import shared_list
+from .database import get_database, shared_list
 from .recipe_page import MAX_TEXT, read_recipe_page
 
 recipe_import = Blueprint("recipe_import", __name__, url_prefix="/api/import")
@@ -33,6 +34,16 @@ def make_import_limits():
 
 
 NO_RECIPE = "PanPan found no recipe there"
+# What went wrong, in the words of the two things the AI is asked for: (words, status)
+READING = {
+    "key": ("PanPan can’t read links yet", 503), "day": ("PanPan has read enough for today. Try again tomorrow", 429), "busy": ("PanPan is busy reading. Try again in a minute", 503),
+    "full": ("PanPan has read a lot just now. Try again in a while", 429), "failed": ("PanPan couldn’t read it just now. Try again", 502),
+}
+MAKING = {
+    "key": ("PanPan can’t make recipes up yet", 503), "day": ("PanPan has made up enough for today. Try again tomorrow", 429), "busy": ("PanPan is busy. Try again in a minute", 503),
+    "full": ("PanPan is busy. Try again in a minute", 503), "failed": ("PanPan couldn’t make one up just now", 502),
+}
+MAX_IDS = 200  # ids in one list the app sends
 
 
 class ImportProblem(Exception):
@@ -131,6 +142,59 @@ def recipe():
     return jsonify(found)
 
 
+@recipe_import.post("/ideas")
+def ideas():
+    """Three recipes made up from the account's own food: { recipes }, each as /recipe gives it. The app only says what to use first, the cookware, the time, and what time it is on the phone."""
+    family_ids, cookware_ids, max_minutes, now = _asked_for()
+    items, families = shared_list("foodItems"), shared_list("foodFamilies")
+    known, profile = {family["familyId"] for family in families}, (_own("userProfiles") or [{}])[0]
+    owned = {row.get("cookwareId") for row in _own("cookwareItems") if row.get("owned") is True and isinstance(row.get("cookwareId"), str)}
+    wishes = recipe_idea.Wishes(
+        _own("foodBatches"), items, families, [i for i in family_ids if i in known], [i for i in cookware_ids if i in owned], max_minutes,
+        profile.get("recipeRequests"), profile.get("recipeTurnedDown"), recipe_idea.liked(_own("recipes")),
+        aim=meal_aim.meal_aim(now, profile, _own("macroGoals"), _own("mealLogEntries")), profiles=shared_list("nutritionProfiles"),
+    )
+    if not wishes.kitchen:
+        raise ImportProblem("There’s no food to cook with yet", 422)
+    started = time.monotonic()
+
+    def ask(extra):
+        try:
+            settings = _ai(MAKING)  # a second try counts as a question too
+            patience = gemini.PATIENCE if extra else recipe_idea.PATIENCE  # a second question starts late, so it has less time
+            return _ask(settings, wishes.instructions(), [*wishes.parts(), *([extra] if extra else [])], wishes.schema(), "medium", MAKING, patience)
+        except ImportProblem:
+            if extra:
+                return None  # what the first answer had still counts
+            raise
+
+    def log(problems):
+        current_app.logger.warning("Made-up recipes were refused: %s", recipe_idea.for_the_log(problems))
+
+    with _room(MAKING):
+        good = recipe_idea.make_up(ask, wishes, lambda: time.monotonic() - started < SECOND_TRY, log)
+    if not good:
+        raise ImportProblem(*MAKING["failed"])
+    return jsonify(recipes=good)
+
+
+def _asked_for():
+    body = request.get_json(silent=True)
+    body = body if isinstance(body, dict) else {}
+    lists, minutes = [body.get("familyIds"), body.get("cookwareIds")], body.get("maxMinutes")
+    sent, now = body.get("localTime"), meal_aim.local_time(body.get("localTime"))  # the server's day can differ from the phone's. Without it there is no aim
+    fine = all(isinstance(ids, list) and len(ids) <= MAX_IDS and all(isinstance(i, str) and len(i) <= 100 for i in ids) for ids in lists)
+    if not fine or not (minutes is None or type(minutes) is int and 1 <= minutes <= recipe_draft.MAX_MINUTES) or (sent is not None and now is None):
+        raise ImportProblem("PanPan can’t cook with that", 400)
+    return *lists, minutes, now
+
+
+def _own(collection):
+    """The logged-in account's records, the oldest first. The app saves them, so they can hold anything."""
+    rows = get_database().execute("SELECT data FROM account_records WHERE account_id = ? AND collection = ? ORDER BY seq", (current_account()["id"], collection))
+    return [record for record in (json.loads(row["data"]) for row in rows) if isinstance(record, dict)]
+
+
 def _whole(found):
     return bool(found and found["ingredients"] and found["steps"])
 
@@ -146,26 +210,26 @@ def _link():
     return link
 
 
-def _ai():
+def _ai(words=READING):
     """The AI's settings, once it is sure that there is a key and that nobody asked too much today."""
     settings, tries, account = current_app.config["AI"], _limits(), current_account()["id"]
     if not settings:
-        raise ImportProblem("PanPan can’t read links yet", 503)
+        raise ImportProblem(*words["key"])
     if tries["person"].too_many(account) or tries["everyone"].too_many("all"):
-        raise ImportProblem("PanPan has read enough for today. Try again tomorrow", 429)
+        raise ImportProblem(*words["day"])
     tries["person"].add(account)
     tries["everyone"].add("all")
     return settings
 
 
-def _ask(settings, instructions, parts, schema, thinking="low"):
+def _ask(settings, instructions, parts, schema, thinking="low", words=READING, patience=gemini.PATIENCE):
     try:
-        return gemini.ask(settings, instructions, parts, schema, thinking)
+        return gemini.ask(settings, instructions, parts, schema, thinking, patience)
     except gemini.AiProblem as problem:
-        current_app.logger.warning("Gemini couldn't read a recipe: %s", problem)
+        current_app.logger.warning("Gemini couldn't give a recipe: %s", problem)
         if problem.full:
-            raise ImportProblem("PanPan has read a lot just now. Try again in a while", 429) from problem
-        raise ImportProblem("PanPan couldn’t read it just now. Try again", 502) from problem
+            raise ImportProblem(*words["full"]) from problem
+        raise ImportProblem(*words["failed"]) from problem
 
 
 def _unread(what, problem):
@@ -174,10 +238,10 @@ def _unread(what, problem):
 
 
 @contextmanager
-def _room():
+def _room(words=READING):
     room = _limits()["room"]
     if not room.acquire(timeout=10):
-        raise ImportProblem("PanPan is busy reading. Try again in a minute", 503)
+        raise ImportProblem(*words["busy"])
     try:
         yield
     finally:

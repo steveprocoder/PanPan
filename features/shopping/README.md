@@ -42,7 +42,7 @@ ShoppingList, ShoppingListEntry, ReplenishmentSuggestion «M» · ShoppingListCo
 ## How it works
 
 - **One current list.** It is the newest list that isn't `done`: `draft` is Shopping Day's picks, `active` is My List, `done` is bought or deleted. Every change goes through `changeList` (`services/current-list.js`): one after another, saved, then announced.
-- **One entry per family**, in whole packs (1 to 99). Adding food that is there keeps the larger pack count.
+- **One entry per family**, in whole packs (1 to 99). Adding food that is there keeps the larger pack count. Typed names are up to 40 characters.
 - **While a list is active** Shopping Day's picks are locked, and its button reads "Open my list".
 - **Add missing** (`addMissingIngredients(match)`, from the Recipe page) puts each food the recipe is short of on the list, in shop packs, with `entrySource: 'recipe'`. It gives back how many foods were added. Food that is already there keeps its one entry, and its packs go up if the recipe needs more. A draft becomes the active list, with its picks.
 - **Make, take off and delete** have no operation on V4. They are `enter({ make })`, `editEntry(entry)` with `packCount` 0, and the same for every entry. An active list that loses its last entry is completed.
@@ -59,4 +59,4 @@ Add one line to the model's schema (for example `schema/shopping-list-entry.sche
 
 ## Status
 
-Built: Phase 4, and `addMissingIngredients` in Phase 5. The ~kcal tag logs `Not built yet: macroedit` until Phase 6.
+Built: Phase 4, and `addMissingIngredients` in Phase 5. The ~kcal tag opens Food macros (Phase 6).

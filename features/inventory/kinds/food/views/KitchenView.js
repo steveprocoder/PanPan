@@ -4,7 +4,7 @@ import { clear, h } from '../../../../../core/dom.js';
 import { on } from '../../../../../core/event-bus.js';
 import { router } from '../../../../../core/router.js';
 import { PanPan } from '../../../../../design-system/components/index.js';
-import { ChangeToast, TOAST_MS } from './parts/ChangeToast.js';
+import { MESSAGE_MS, messageSpot } from '../../../../../shared/notifications/views/message.js';
 import { cookPicks } from './parts/cook-picks.js';
 import { CupboardScene } from './parts/CupboardScene.js';
 import { FoodCard, placeCard } from './parts/FoodCard.js';
@@ -42,7 +42,7 @@ export class KitchenView extends View {
   #batches = [];
   #history = [];
   #panel = null;
-  #toast = null;
+  #message = messageSpot();
   #drag = null;
   #parts = null;
   #card = null;
@@ -56,6 +56,7 @@ export class KitchenView extends View {
     this.el = h('div', { class: 'pp-screen' });
     this.#stops = [
       on('inventory:changed', () => this.controller?.loadInventory()),
+      on('macros:numbers-changed', () => this.controller?.loadInventory()),
       on('inventory:picks-changed', () => this.#showPicks()),
     ];
     this.#drag = foodDrag({
@@ -74,7 +75,7 @@ export class KitchenView extends View {
     this.#stops = [];
     window.removeEventListener('resize', this.#onResize);
     this.#drag?.cancel();
-    this.#hideToast();
+    this.#message.hide();
     super.destroy();
   }
 
@@ -147,7 +148,7 @@ export class KitchenView extends View {
       icons: picks.map((family) => ({ name: family.iconName, aria: 'Unpick ' + family.familyName, rm: () => cookPicks.toggle(family.familyId) })),
       n: picks.length,
       cookAria: `Find recipes with your ${picks.length} picked ${foods}`,
-      onCook: () => router.go('recipes'),
+      onCook: () => router.go('recipes', { make: true }), // it asks the AI at once, as What Do I Cook? does
     }));
   }
 
@@ -166,7 +167,7 @@ export class KitchenView extends View {
   #openHistory() {
     if (this.#panel) return;
     this.#hideCard();
-    this.#hideToast();
+    this.#message.hide();
     const opener = document.activeElement;
     this.#panel = HistoryPanel({
       onUndo: (transactionId) => this.controller?.undo(transactionId),
@@ -184,36 +185,26 @@ export class KitchenView extends View {
     this.#panel.focus();
   }
 
-  /** Say what the newest change did, for what is left of TOAST_MS. Only the screen on top says it; bin and plate only if the user wants the undo pop-up */
+  /** Say what the newest change did, for what is left of MESSAGE_MS. Only the screen on top says it; bin and plate only if the user wants the undo pop-up */
   #announce(item) {
-    const left = item ? TOAST_MS - (Date.now() - Date.parse(item.occurredAt)) : 0;
-    if (this.#toast && this.#toast.id === item?.transactionId && !item.reversed) return;
-    this.#hideToast();
+    const left = item ? MESSAGE_MS - (Date.now() - Date.parse(item.occurredAt)) : 0;
+    if (this.#message.id && this.#message.id === item?.transactionId && !item.reversed) return;
+    this.#message.hide();
     const onTop = !router.current || router.current === this.#scene.place;
     const wanted = ['add', 'edit'].includes(item?.transactionType) || this.#scene.showUndo;
     if (!item || item.reversed || left <= 0 || !onTop || !wanted || this.#panel) return;
     const { icon, text, sub, locationId, undoLabel } = this.#scene.changes[item.transactionId];
-    const el = ChangeToast({
-      icon, text, undoLabel,
+    this.#message.show(this.el, {
+      id: item.transactionId, icon, text, undoLabel,
       sub: locationId ? placeText(locationId, this.#scene.places) : sub,
-      onUndo: () => {
-        this.#hideToast();
-        this.controller?.undo(item.transactionId);
-      },
-    });
-    this.el.append(el);
-    this.#toast = { id: item.transactionId, el, timer: setTimeout(() => this.#hideToast(), left) };
+      onUndo: () => this.controller?.undo(item.transactionId),
+    }, left);
   }
 
-  #hideToast() {
-    clearTimeout(this.#toast?.timer);
-    this.#toast?.el.remove();
-    this.#toast = null;
-  }
-
-  /** A tap: pick the food to cook, or in Edit mode open its most urgent batch in Add or edit food */
+  /** A tap: pick the food to cook, or in Edit mode open its most urgent batch in Add or edit food. While a food is being moved, a food stands for its shelf */
   #tap(tile) {
-    if (editMode.on) router.go('foodedit', { mode: 'edit', batchId: tile.batchIds[0] });
+    if (editMode.moving && this.#scene.place === 'cupboard') this.#moveTo(tile.locationId);
+    else if (editMode.on) router.go('foodedit', { mode: 'edit', batchId: tile.batchIds[0] });
     else cookPicks.toggle(tile.familyId);
   }
 

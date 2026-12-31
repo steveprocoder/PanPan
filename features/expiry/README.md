@@ -32,7 +32,7 @@ Emits none of its own. Its actions go through InventoryController and ShoppingLi
 - **Delivery** is NotificationService's (`shared/notifications/`): the phone when notifications are on, the watch when one is paired. If it fails, Home's chip still shows the food.
 - **The words** come from `services/alert-text.js`: "Milk goes off in 2 days, and 3 more".
 - **Keep** hides the food for the session. **Used up** calls `markUsedUp`. **Bin** calls `removeBatch` and puts the food on the shopping list (meal prep is only binned). **Cook** adds the food to `cookPicks` and opens `cook` (What Do I Cook?), where it is already picked. The diagram's line to RecipeController isn't used for this: the picks put those recipes first.
-- **The message** (`views/parts/MessageToast.js`) stays 3.2 seconds. Undo puts the food back, and takes it off the list if binning put it there.
+- **The message** (`shared/notifications/views/message.js`) stays 3.2 seconds. Undo puts the food back, and takes it off the list if binning put it there.
 
 ## Mocks
 

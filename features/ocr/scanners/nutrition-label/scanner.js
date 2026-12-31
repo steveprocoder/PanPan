@@ -12,10 +12,11 @@ export default {
   scanView: LabelScanView,
   reviewView: LabelReviewView,
   controller: LabelScanController,
-  // Scan label (mode 'label' for a food in the kitchen, 'food' for a packaged food): nothing opens it until Phase 6,
-  // so try it with index.html?start=scan-label (&mode=food)
+  // scan-label: Scan label (mode 'label', from Food macros) and Scan food (mode 'food', from My Macros). macroedit: Food macros, for the food
+  // in itemId (the prototype's own first one if none is given: index.html?start=macroedit)
   routes: [
     { name: 'scan-label', view: LabelScanView, controller: LabelScanController, params: { mode: 'label', itemId: null } },
+    { name: 'macroedit', view: LabelReviewView, controller: LabelScanController, params: { mode: 'review', itemId: 'item-chicken-breast' } },
   ],
   parse: (rawText) => new NutritionLabelParser().parse(rawText),
   mockSamples: async () => labelSamples(),

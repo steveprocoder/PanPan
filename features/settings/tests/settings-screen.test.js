@@ -1,6 +1,7 @@
-/* Helper, not on class diagram · tests for the Settings screen on a page (they need one): the switches, the stepper's ends, the watch, and Reset demo asking first */
+/* Helper, not on class diagram · tests for the Settings screen on a page (they need one): the switches, the daily goals, the stepper's ends, the watch, recipe requests, Forget, and Reset demo asking first */
 import { SettingsController } from '../controllers/SettingsController.js';
 import { SettingsView } from '../views/SettingsView.js';
+import { MacroController, MacroGoalView } from '../../macros/index.js';
 import { LocalRepository } from '../../../core/data/LocalRepository.js';
 import { HardcodedDataSource } from '../../../core/data/sources/HardcodedDataSource.js';
 import { collections } from '../../../core/feature-registry.js';
@@ -19,14 +20,14 @@ async function onSettings(test, { name = 'mock', account = null, logIn = null } 
   const engine = { name, notify: async () => true, pair: () => new Promise((resolve) => { found = resolve; }) };
   const controller = new SettingsController({ repository, engine, account, logIn });
   let restarts = 0;
-  const view = new SettingsView(controller, { restart: () => { restarts += 1; } });
+  const view = new SettingsView(controller, { restart: () => { restarts += 1; }, goals: new MacroGoalView(new MacroController({ repository })) });
   controller.attach(view);
   phone.append(view.render());
   const byLabel = (label) => view.el.querySelector(`[aria-label="${label}"]`);
   try {
     await controller.enter();
     await test({
-      el: view.el, byLabel, restarts: () => restarts, find: () => found(true), profile: () => repository.loadUserProfile('user-1'),
+      el: view.el, controller, repository, byLabel, restarts: () => restarts, find: () => found(true), profile: () => repository.loadUserProfile('user-1'),
       press: async (label) => { byLabel(label).click(); await settle(); },
     });
   } finally {
@@ -51,12 +52,37 @@ export async function everySwitchShowsAndSavesItsSetting() {
 
 export async function theStepperStopsAtOneAndSeven() {
   await onSettings(async ({ el, byLabel, press }) => {
-    const text = () => el.querySelector('.pp-step-val').textContent;
+    const text = () => el.querySelector('[aria-label="Alert period"] .pp-step-val').textContent;
     equal(text(), '3 days');
     for (let i = 0; i < 2; i += 1) await press('Fewer days');
     deepEqual([text(), byLabel('Fewer days').disabled], ['1 day', true]);
     for (let i = 0; i < 6; i += 1) await press('More days');
     deepEqual([text(), byLabel('More days').disabled, byLabel('Fewer days').disabled], ['7 days', true, false]);
+  });
+}
+
+export async function theDailyGoalsAreThereWhileMacroTrackingIsOn() {
+  await onSettings(async ({ el, byLabel, press, repository }) => {
+    await settle();
+    const box = el.querySelector('.pp-set-goals').parentElement;
+    const values = () => [...el.querySelectorAll('.pp-set-goals .pp-step-val')].map((value) => value.textContent);
+    const saved = async () => (await repository.loadMacroGoal('user-1')).getTargets().toJSON();
+    deepEqual([box.hidden, values(), el.querySelector('.pp-set-goals').lastChild.textContent], [false, ['2000 kcal', '130 g', '230 g', '70 g'], 'Open My Macros']);
+    byLabel('Calories goal up').focus();
+    byLabel('Calories goal up').click();
+    byLabel('Calories goal up').click();
+    equal(document.activeElement, byLabel('Calories goal up'));
+    await press('Protein goal down');
+    await press('Carbs goal up');
+    await press('Fat goal down');
+    deepEqual(values(), ['2100 kcal', '125 g', '235 g', '65 g']);
+    deepEqual(await saved(), { energyKcal: 2100, proteinGrams: 125, carbohydrateGrams: 235, fatGrams: 65 });
+    for (let i = 0; i < 30; i += 1) byLabel('Calories goal down').click();
+    for (let i = 0; i < 40; i += 1) byLabel('Fat goal up').click();
+    await settle();
+    deepEqual([values()[0], values()[3], (await saved()).energyKcal], ['800 kcal', '250 g', 800], 'no lower and no higher');
+    await press('Macro tracking');
+    equal(box.hidden, true);
   });
 }
 
@@ -129,5 +155,47 @@ export async function resetAsksFirst() {
     await press('Reset demo');
     await press('Yes, reset');
     deepEqual([restarts(), (await profile()).expiryAlertDays], [1, 3]);
+  });
+}
+
+export async function recipeRequestsAreAddedAndRemoved() {
+  await onSettings(async ({ el, press, profile }) => {
+    const box = el.querySelector('.pp-set-add input');
+    const add = el.querySelector('.pp-set-add button');
+    const rows = () => [...el.querySelectorAll('.pp-set-ask > span')].map((row) => row.textContent);
+    equal(box.placeholder, 'Don’t mix fish and cheese');
+    box.value = 'No mushrooms';
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await settle();
+    box.value = '<b>Quick</b> meals';
+    add.click();
+    await settle();
+    deepEqual([rows(), box.value, document.activeElement], [['No mushrooms', '<b>Quick</b> meals'], '', box], 'shown as text');
+    await press('Remove No mushrooms');
+    deepEqual([rows(), (await profile()).recipeRequests, document.activeElement], [['<b>Quick</b> meals'], ['<b>Quick</b> meals'], box]);
+    for (let i = 0; i < 9; i += 1) { box.value = `Request ${i}`; add.click(); }
+    await settle(200);
+    deepEqual([rows().length, box.disabled, add.disabled, el.textContent.includes('That’s the most. Remove one first.')], [10, true, true, true]);
+    await press('Remove Request 3');
+    deepEqual([box.disabled, add.disabled, el.textContent.includes('That’s the most')], [false, false, false]);
+  });
+}
+
+export async function whatPanPanHasLearnedCanBeForgotten() {
+  await onSettings(async ({ el, press, byLabel, profile, controller, repository }) => {
+    const says = (words) => assert(el.textContent.includes(`What PanPan has learned${words}Forget`), words);
+    says('Nothing yet');
+    equal(byLabel('Forget the recipes you turned down').disabled, true);
+    const row = { title: 'Fish hash', familyIds: [], minutes: 25, reason: 'mix', at: '2026-01-01T10:00:00.000Z' };
+    for (const [count, words] of [[1, '1 recipe you turned down'], [6, '6 recipes you turned down']]) {
+      const mine = await profile();
+      mine.recipeTurnedDown = Array(count).fill(row);
+      await repository.saveUserProfile(mine);
+      await controller.resume();
+      says(words);
+    }
+    await press('Forget the recipes you turned down');
+    says('Nothing yet');
+    equal((await profile()).recipeTurnedDown.length, 0);
   });
 }

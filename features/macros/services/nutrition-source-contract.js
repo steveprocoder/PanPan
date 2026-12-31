@@ -2,12 +2,12 @@
 
 /**
  * @typedef {Object} NutritionSource
- * @property {string} sourceName                       where the numbers come from, e.g. 'Sample data'
+ * @property {string} sourceName                       where the numbers come from, e.g. 'USDA FoodData Central'
  * @property {(item: Object) => (Object|null)} lookup  a FoodItem → a NutritionProfile record (plain object with the fields of
  *                                                     nutrition-profile.schema.js), or null when the source doesn't know the food
  * @property {() => boolean} isAvailable               false when the source can't be reached
  *
- * To add a real source: a new file beside SampleNutritionSource.js that follows this contract, one line in SOURCES in
+ * To add a real source: a new file beside UsdaNutritionSource.js that follows this contract, one line in SOURCES in
  * NutritionDatabase.js, and its name in nutrition-config.js.
  */
 export function check(source) {

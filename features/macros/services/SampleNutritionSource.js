@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · the nutrition source used today: sample values per 100 g for every seeded food (not a mock), found by the item's profileId */
+/* Helper, not on class diagram · the nutrition source with PanPan's estimates alone: values per 100 g for every seeded food (not a mock), found by the item's profileId */
 import sample from '../data/nutrition-sample.js';
 
 export class SampleNutritionSource {

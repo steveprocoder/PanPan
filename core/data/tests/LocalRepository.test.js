@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · tests for core/data/LocalRepository.js: the user profile, the kitchen, the receipts, the shopping list and the saved recipes go from seed to model and back, invalid models are refused, and a new datapoint is one schema line */
+/* Helper, not on class diagram · tests for core/data/LocalRepository.js: the user profile, the kitchen, the receipts, the shopping list, the saved recipes, the food log and the daily goals go from seed to model and back, invalid models are refused, and a new datapoint is one schema line */
 import { LocalRepository } from '../LocalRepository.js';
 import { HardcodedDataSource } from '../sources/HardcodedDataSource.js';
 import { UserProfile } from '../../../shared/user/models/UserProfile.js';
@@ -261,4 +261,42 @@ export async function savesNothingWhenOnePartOfARecipeIsInvalid() {
   recipe.steps[1].timerSeconds = 'ages';
   await rejects(() => repo.saveRecipe(recipe));
   equal((await repo.loadSavedRecipes())[0].title, 'Chicken tomato pasta');
+}
+
+const { nutritionLogs: { model: NutritionLog }, mealLogEntries: { model: MealLogEntry }, macroGoals: { model: MacroGoal } } = appCollections;
+
+export async function theFoodLogComesBackWithItsEntries() {
+  const repo = await repositoryWith(appCollections);
+  const log = await repo.loadNutritionLog('user-1');
+  assert(log instanceof NutritionLog && log.entries.every((entry) => entry instanceof MealLogEntry), 'models');
+  deepEqual([log.entries.length, log.getDailySummary(today()).getTotals().energyKcal], [25, 330], 'the demo: breakfast today');
+  equal(log.getDailySummary(addDays(today(), -1)).getTotals().energyKcal, 1800);
+  equal(await repo.loadNutritionLog('user-404'), null, 'nobody else has one');
+  log.removeEntry('meal-seed-0-0');
+  await repo.saveNutritionLog('user-1', log);
+  const again = await repo.loadNutritionLog('user-1');
+  deepEqual([again.entries.length, again.getEntriesForDate(today()).length], [24, 0], 'the entry taken out is gone');
+}
+
+export async function anInvalidFoodLogIsNotSaved() {
+  const repo = await repositoryWith(appCollections);
+  const log = await repo.loadNutritionLog('user-1');
+  log.removeEntry('meal-seed-1-0');
+  log.addEntry(new MealLogEntry({ entryId: 'meal-new', description: 'Toast', eatenAt: 'this morning', macroSnapshot: { energyKcal: 1 } }));
+  await rejects(() => repo.saveNutritionLog('user-1', log), 'a time that is no time');
+  await rejects(() => repo.saveNutritionLog('user-2', log), 'someone else’s log');
+  equal((await repo.loadNutritionLog('user-1')).entries.length, 25, 'nothing was saved, or removed');
+}
+
+export async function theDailyGoalsAreLoadedAndSaved() {
+  const repo = await repositoryWith(appCollections);
+  const goal = await repo.loadMacroGoal('user-1');
+  deepEqual([goal instanceof MacroGoal, goal.dailyEnergyKcal, goal.dailyProteinGrams, goal.dailyCarbohydrateGrams, goal.dailyFatGrams], [true, 2000, 130, 230, 70]);
+  equal(await repo.loadMacroGoal('user-2'), null, 'a new account has none');
+  goal.dailyEnergyKcal = 2200;
+  await repo.saveMacroGoal('user-1', goal);
+  equal((await repo.loadMacroGoal('user-1')).dailyEnergyKcal, 2200);
+  goal.dailyEnergyKcal = 100;
+  await rejects(() => repo.saveMacroGoal('user-1', goal), 'too low');
+  await rejects(() => repo.saveMacroGoal('user-2', goal), 'someone else’s');
 }

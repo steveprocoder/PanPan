@@ -1,5 +1,5 @@
 /* Helper, not on class diagram · works out what the food card says about some batches of one family, as plain text and numbers (the prototype's info in renderVals) */
-import { NutritionService } from '../../../../macros/index.js';
+import { NutritionService, portionMacros, portionOf } from '../../../../macros/index.js';
 import { OFF_DAYS } from './food-tiles.js';
 import { MEAL_PREP, amtText, useByText } from './food-text.js';
 
@@ -33,24 +33,19 @@ export function foodCardData({ family, batches, catalogue, nutrition = new Nutri
     days,
     barPct: days === null ? 100 : days < 0 ? 0 : Math.max(BAR_MIN, Math.min(100, Math.round(days / BAR_DAYS * 100))),
     locationId: lead.locationId,
-    ...portionMacros(item, prep, nutrition),
+    ...cardMacros(item, prep, nutrition),
     extras: cardFields(lead),
   };
 }
 
-/** One portion: 1 unit, or 100 g or ml (meal prep: 1 portion) */
-export function portionOf(item) {
-  return item.measure === 'unit' ? 1 : 100;
-}
-
-/** Macros for one portion, rounded as the prototype's mRound and the card's own rounding */
-function portionMacros(item, prep, nutrition) {
+/** Macros for one portion: 1 unit, or 100 g or ml (meal prep: 1 portion), unless the person set their own */
+function cardMacros(item, prep, nutrition) {
   const amount = portionOf(item);
-  const estimate = nutrition.forFood(item, item.toGrams(amount));
+  const estimate = portionMacros(item, nutrition);
   if (!estimate.isComplete()) return { portion: null, macros: null };
   const known = estimate.getKnownValues();
   return {
-    portion: amtText(item.measure, amount, prep) + ', ' + Math.round(known.energyKcal) + ' kcal',
+    portion: amtText(item.measure, amount, prep) + ', ' + known.energyKcal + ' kcal',
     macros: [['Protein', known.proteinGrams], ['Carbs', known.carbohydrateGrams], ['Fat', known.fatGrams]]
       .map(([label, grams]) => ({ label, value: gramsText(grams) })),
   };

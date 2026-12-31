@@ -121,13 +121,18 @@ export async function almostEnoughIsEnough() {
   deepEqual([status(245), status(244)], ['HAVE', 'PARTIAL'], '98% of 250 g');
 }
 
-export async function unknownGramsAreUnverifiedNotShort() {
+export async function withNoAmountHavingSomeIsEnough() {
   const { service, store, recipe } = await setup();
   const pasta = recipe('Chicken tomato pasta');
   pasta.ingredients[0].setQuantity(null, 'some');
   const match = service.matchRecipe(pasta, store, 2);
-  deepEqual([match.getUnverifiedIngredients().length, match.getShortfalls().length, match.isFullyAvailable()], [1, 0, false]);
+  deepEqual([match.getUnverifiedIngredients().length, match.getShortfalls().length, match.isFullyAvailable()], [0, 0, true]);
   equal(match.maxServings, 2, 'the others decide');
+  const [first] = pasta.ingredients;
+  store.batches = store.batches.filter((other) => store.catalogue.findItem(other.itemId).familyId !== first.familyId);
+  deepEqual(service.matchRecipe(pasta, store, 2).getShortfalls().map(({ ingredient, status }) => [ingredient, status]), [[first, 'MISSING']], 'with none of it, it can go on the list');
+  Object.assign(first, { itemId: null, familyId: null });
+  equal(service.matchRecipe(pasta, store, 2).getUnverifiedIngredients().length, 1, 'what isn’t in the catalogue can’t be checked');
 }
 
 export async function expiredFoodAndMealPrepAreNeverUsed() {

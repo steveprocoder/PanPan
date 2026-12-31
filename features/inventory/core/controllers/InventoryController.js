@@ -5,7 +5,7 @@ import { today } from '../../../../core/util/dates.js';
 import { newId } from '../../../../core/util/ids.js';
 import { UnitConversionService } from '../../../../shared/catalogue/services/UnitConversionService.js';
 import { repository } from '../../../../core/data/LocalRepository.js';
-import { NutritionService } from '../../../macros/index.js';
+import { NutritionService, portionOf } from '../../../macros/index.js';
 import { CookwareItem } from '../../kinds/cookware/models/CookwareItem.js';
 import { FoodBatch } from '../../kinds/food/models/FoodBatch.js';
 import { ExpiryEstimationService } from '../../kinds/food/services/ExpiryEstimationService.js';
@@ -14,8 +14,9 @@ import { foodForm } from '../../kinds/food/services/food-form.js';
 import { MEAL_PREP } from '../../kinds/food/services/food-text.js';
 import { poolFor } from '../../kinds/food/services/recipe-pool.js';
 import { tilesOf } from '../../kinds/food/services/food-tiles.js';
-import { foodCardData, portionOf } from '../../kinds/food/services/food-card-data.js';
+import { foodCardData } from '../../kinds/food/services/food-card-data.js';
 import { InventoryTransaction } from '../models/InventoryTransaction.js';
+import { inTurn } from '../services/in-turn.js';
 
 /** The one user until there are accounts (shared/user/data/userProfiles.seed.js) */
 const USER_ID = 'user-1';
@@ -25,14 +26,6 @@ const HISTORY_LENGTH = 20;
 const MAX_COOKWARE_NAME = 30;
 /** Cooking stops looking for more of a food when no more than this is missing (the prototype's takeG) */
 const CLOSE_ENOUGH_G = 0.5;
-
-/** Changes that load, alter and save the kitchen run one after another, so two quick taps can't overwrite each other */
-let lastChange = Promise.resolve();
-function inTurn(change) {
-  const mine = lastChange.then(change);
-  lastChange = mine.catch(() => {});
-  return mine;
-}
 
 /**
  * Diagram: (changed in V3 and V4)
@@ -152,7 +145,7 @@ export class InventoryController extends Controller {
     return this.#useUp(batchId, 'used', (batch) => batch.amount);
   }
 
-  /** +eatPortion(String batchId) bool · eats 1 unit, or 100 g or ml, or what is left. Units go in halves (the prototype's takeG) */
+  /** +eatPortion(String batchId) bool · eats one portion of it (1 unit, or 100 g or ml, unless changed in Food macros), or what is left. Units go in halves (the prototype's takeG) */
   eatPortion(batchId) {
     return this.#useUp(batchId, 'plate', (batch, item) => {
       const portion = Math.min(portionOf(item), batch.amount);
@@ -164,7 +157,7 @@ export class InventoryController extends Controller {
    * +consumeForRecipe(CookingSession session) bool · takes what was cooked out of the kitchen; false when none of it was there
    * Each ingredient's amount for that many people, as the recipe page showed it, comes from the batches that page counted (poolFor),
    * soonest to expire first. What isn't there is skipped. One change and one save, with a 'used' transaction for each batch, so each can
-   * be undone. Nothing is logged as eaten: the meal is, once (Phase 6).
+   * be undone. Nothing is logged as eaten: the meal is, once, on Meal done.
    */
   consumeForRecipe(session) {
     return inTurn(async () => {
@@ -183,32 +176,24 @@ export class InventoryController extends Controller {
         }
       }
       if (!befores.size) return false;
-      await this.#repository.saveInventory(store);
-      const lastOf = new Map();
-      for (const [batch, before] of befores) {
-        const { transactionId } = await this.#log(store, batch, 'used', before.amount - batch.amount, before);
-        lastOf.set(store.catalogue.findItem(batch.itemId).familyId, transactionId);
-      }
+      const logged = [...befores].map(([batch, before]) => [batch, transactionOf(store, batch, 'used', before.amount - batch.amount, before)]);
+      await this.#saveWith(store, ...logged.map(([, transaction]) => transaction));
+      const lastOf = new Map(logged.map(([batch, { transactionId }]) => [store.catalogue.findItem(batch.itemId).familyId, transactionId]));
       for (const [familyId, transactionId] of lastOf) tellIfRanOut(store, familyId, transactionId);
       emit('inventory:changed', { reason: 'cooked' });
       return true;
     });
   }
 
-  /** +undo(String transactionId) bool · puts the batch back as it was, or takes out one that was added; false if it was already undone */
+  /** +undo(String transactionId) bool · takes back that one change to its batch, and keeps the ones made after it; takes out one that was added. False if it was already undone */
   undo(transactionId) {
     return inTurn(async () => {
       const store = await this.#repository.loadInventory();
       const transaction = store?.transactions.find((t) => t.transactionId === transactionId);
       if (!transaction?.reverse()) return false;
-      const { batchId, before, transactionType } = transaction;
-      if (transactionType === 'add') store.removeBatch(batchId);
-      else {
-        const now = store.batches.find((batch) => batch.batchId === batchId);
-        store.addBatch(new FoodBatch({ batchId, inventoryId: store.inventoryId, ...now?.toJSON(), ...before }));
-      }
-      await this.#repository.saveInventory(store);
-      await this.#repository.saveTransaction(transaction);
+      const { transactionType } = transaction;
+      const changed = takeBack(store, transaction);
+      await this.#saveWith(store, transaction, ...changed);
       emit('inventory:undone', { transactionId, transactionType });
       emit('inventory:changed', { reason: 'undo' });
       return true;
@@ -262,6 +247,7 @@ export class InventoryController extends Controller {
    */
   #sceneOf(store, locations, profile) {
     const { catalogue } = store;
+    const showMacros = profile?.macroTrackingEnabled ?? true;
     const tiles = tilesOf(store.getActiveBatches(), catalogue);
     return {
       place: this.#place,
@@ -282,9 +268,9 @@ export class InventoryController extends Controller {
       }),
       families: [...new Set(tiles.map((tile) => tile.familyId))].map((id) => catalogue.findFamily(id)),
       showCards: profile?.foodCardsEnabled ?? true,
-      showMacros: profile?.macroTrackingEnabled ?? true,
+      showMacros,
       showUndo: profile?.undoPromptEnabled ?? true,
-      changes: Object.fromEntries(recent(store).map((transaction) => [transaction.transactionId, changeWords(transaction, { store })])),
+      changes: Object.fromEntries(recent(store).map((transaction) => [transaction.transactionId, changeWords(transaction, { store, nutrition: showMacros ? this.#nutrition : null })])),
       renamePlace: (locationId, name) => this.#renamePlace(locationId, name),
     };
   }
@@ -294,7 +280,10 @@ export class InventoryController extends Controller {
     const [store, locations, profile] = await Promise.all([
       this.#repository.loadInventory(), this.#repository.loadStorageLocations(), this.#repository.loadUserProfile(USER_ID)]);
     const batch = mode === 'edit' ? store?.batches.find((b) => b.batchId === batchId) : null;
+    // The same food in the same place, bought another time: each pack has its own amount and date, so the form can go to any of them
+    const packs = batch ? tilesOf(store.getActiveBatches(), store.catalogue).find((tile) => tile.batches.some((other) => other.batchId === batchId))?.batches ?? [] : [];
     const form = foodForm({
+      packs, openPack: (otherId) => this.#openForm(mode, side, otherId),
       batch, side, locations, catalogue: store.catalogue, expiry: this.#expiry,
       closedDate: batch && dateBeforeOpening(store, batch), showMacros: profile?.macroTrackingEnabled ?? true,
     });
@@ -323,18 +312,14 @@ export class InventoryController extends Controller {
 
   /** Save the kitchen, and the change to one batch in its history */
   async #save(store, batch, transactionType, amount, before) {
-    await this.#repository.saveInventory(store);
-    return this.#log(store, batch, transactionType, amount, before);
+    const transaction = transactionOf(store, batch, transactionType, amount, before);
+    await this.#saveWith(store, transaction);
+    return transaction;
   }
 
-  /** Put a change to one batch in the history */
-  async #log(store, batch, transactionType, amount, before) {
-    const transaction = new InventoryTransaction({
-      transactionId: newId('txn'), transactionType, amount, before, occurredAt: new Date().toISOString(),
-      reversed: false, inventoryId: store.inventoryId, batchId: batch.batchId,
-    });
-    await this.#repository.saveTransaction(transaction);
-    return transaction;
+  /** Asked for together, so the food and its history are both saved or neither is, and trying again is safe */
+  async #saveWith(store, ...transactions) {
+    await Promise.all([this.#repository.saveInventory(store), ...transactions.map((transaction) => this.#repository.saveTransaction(transaction))]);
   }
 
   /** What is wrong with an amount, a date and a place, in words for the form */
@@ -358,6 +343,52 @@ export class InventoryController extends Controller {
       return true;
     });
   }
+}
+
+/** A change to one batch, for the history */
+function transactionOf(store, batch, transactionType, amount, before) {
+  return new InventoryTransaction({
+    transactionId: newId('txn'), transactionType, amount, before, occurredAt: new Date().toISOString(),
+    reversed: false, inventoryId: store.inventoryId, batchId: batch.batchId,
+  });
+}
+
+/**
+ * Takes one change back out of its batch, in the store, also when the batch changed again since. Eaten, binned or used food goes back in; an
+ * edit's amount is taken off again, and what it had set (date, opened, place) goes back unless a later edit set it: then that edit's "before"
+ * changes instead. Returns the later transactions it changed. Food whose adding was undone too stays gone.
+ */
+function takeBack(store, { batchId, before, transactionType, amount, transactionId }) {
+  if (transactionType === 'add') {
+    store.removeBatch(batchId);
+    return [];
+  }
+  const mine = store.transactions.filter((other) => other.batchId === batchId);
+  const now = store.batches.find((batch) => batch.batchId === batchId);
+  if (!now) {
+    if (!mine.some((other) => other.transactionType === 'add' && other.reversed)) store.addBatch(new FoodBatch({ batchId, inventoryId: store.inventoryId, ...before }));
+    return [];
+  }
+  const batch = new FoodBatch({ ...now.toJSON(), itemId: before.itemId });
+  batch.updateAmount(Math.max(0, now.amount + (transactionType === 'edit' ? -amount : amount)));
+  const changed = new Set();
+  if (transactionType === 'edit') {
+    const later = mine.slice(0, mine.findIndex((other) => other.transactionId === transactionId)).reverse() // the history has the newest first; these came after this edit, oldest first
+      .filter((other) => other.transactionType === 'edit' && !other.reversed);
+    for (const field of ['bestBeforeDate', 'opened', 'locationId']) {
+      const states = [...later.map((other) => other.before[field]), now[field]]; // what it was after this edit, and after each later one
+      const mineLasted = states.findIndex((state) => state !== states[0]); // the first state that a later edit set
+      const until = mineLasted < 0 ? states.length : mineLasted;
+      if (before[field] === states[0]) continue;
+      for (const other of later.slice(0, until)) {
+        other.before = { ...other.before, [field]: before[field] };
+        changed.add(other);
+      }
+      if (until === states.length) batch[field] = before[field];
+    }
+  }
+  store.addBatch(batch);
+  return [...changed];
 }
 
 /** Grams in the item's own measure, units up to the next half (the prototype's takeG) */

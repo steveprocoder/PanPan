@@ -127,7 +127,9 @@ export class RecipeRankingService {
     const pool = this.#pool(ingredient);
     const available = this.#grams(pool);
     const required = ingredient.getScaledGrams(recipe.baseServings, this.#servingsOf(recipe));
-    const status = required === null ? 'UNVERIFIED' : available >= required * ENOUGH ? 'HAVE' : available > 0 ? 'PARTIAL' : 'MISSING';
+    // With no amount ("a pinch"), having some of it is enough. Only food that isn't in the catalogue can't be checked
+    if (required === null) return { pool, required, available, status: !ingredient.familyId ? 'UNVERIFIED' : pool.length ? 'HAVE' : 'MISSING' };
+    const status = available >= required * ENOUGH ? 'HAVE' : available > 0 ? 'PARTIAL' : 'MISSING';
     return { pool, required, available, status };
   }
 

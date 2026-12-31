@@ -62,7 +62,7 @@ export async function aWholeRecipeIsOneChangeAndOneSave() {
     equal(saves(), 1);
     deepEqual((await changes()).map((change) => [change.batchId, change.transactionType, change.amount, change.reversed]).sort(),
       [['batch-001', 'used', 2, false], ['batch-006', 'used', 200, false], ['batch-010', 'used', 0.5, false]]);
-    deepEqual(events, [['changed', { reason: 'cooked' }]], 'never food-eaten: the meal is logged once, in Phase 6');
+    deepEqual(events, [['changed', { reason: 'cooked' }]], 'never food-eaten: the meal is logged once, on Meal done');
   });
 }
 
