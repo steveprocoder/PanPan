@@ -135,9 +135,9 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | MacroEstimate | «M» | `features/macros/models/MacroEstimate.js` | V2 | built | schema `macro-estimate.schema.js`, collection `macroEstimates` |
 | NutritionService | «M» | `features/macros/services/NutritionService.js` | V2 | built | `forFood` (Phase 2), the rest Phase 6. An unknown amount makes an estimate incomplete, never zero |
 | NutritionDatabase | «M» | `features/macros/services/NutritionDatabase.js` | V2 | built | asks the source named in `nutrition-config.js`: the backend's database, or sample data. A food's own numbers come first |
-| MacroController | «C» | `features/macros/controllers/MacroController.js` | V2 | stub |  |
-| MacroDashboardView | «V» | `features/macros/views/MacroDashboardView.js` | V2 | stub |  |
-| MealLogView | «V» | `features/macros/views/MealLogView.js` | V2 | stub |  |
+| MacroController | «C» | `features/macros/controllers/MacroController.js` | V2 | built | logs nothing and previews nothing while macro tracking is off |
+| MacroDashboardView | «V» | `features/macros/views/MacroDashboardView.js` | V2 | built | My Macros, with MealLogView inside it. Its `scene` arguments are not on V4 |
+| MealLogView | «V» | `features/macros/views/MealLogView.js` | V2 | built | adding food and the eaten list, inside My Macros |
 | MacroGoalView | «V» | `features/macros/views/MacroGoalView.js` | V2 | stub |  |
 
 ### Home (`features/home/`)
@@ -191,6 +191,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `shared/notifications/services/notifier-config.js` | `NOTIFIER`, the `ENGINES` map and `makeNotifier()`: the engine switch | working |
 | `shared/notifications/services/MockNotifier.js` | MOCK notification engine: emits `notification:shown`, pairs any device (`?notify=fail`) | working (MOCK) |
 | `shared/notifications/views/banner.js` | `mountBanner(phone)`: the notification banner over any screen | working |
+| `shared/notifications/views/message.js` | `messageSpot()`, `MESSAGE_MS`: the message after a change, with Undo, for every screen | working |
 | `shared/notifications/tests/notifications.test.js` | Tests for the engine contract, the switch, the mock and NotificationService | working |
 | `shared/notifications/tests/banner.test.js` | Tests for the banner (need a page) | working |
 | `shared/catalogue/services/food-text.js` | How amounts and dates read: `halves`, `fmtAmt`, `amtText`, `useByText`, `shortDay`, `foodName`, `timeText` | working |
@@ -275,7 +276,6 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/inventory/kinds/food/views/parts/FoodCard.js` | The food card, and `placeCard` to put it beside a food | working |
 | `features/inventory/kinds/food/views/parts/food-drag.js` | Dragging food to the bin and plate | working |
 | `features/inventory/kinds/food/views/parts/edit-mode.js` | Edit mode: is it on, and which food is being moved; shared, never saved | working |
-| `features/inventory/kinds/food/views/parts/ChangeToast.js` | The message after a change, with Undo | working |
 | `features/inventory/kinds/food/views/parts/HistoryPanel.js` | The history pop-up in My Kitchen | working |
 | `features/inventory/kinds/food/tests/food.test.js` | Tests for FoodBatch, dates, texts, tiles, the food card, and the one-line datapoint test | working |
 | `features/inventory/kinds/food/tests/KitchenView.test.js` | Tests for KitchenView, the shared picks and the layout | working |
@@ -396,7 +396,6 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/expiry/index.js` | Expiry public API: the `expiring` route, `ExpiryController`, and `expirySession` for tests | working |
 | `features/expiry/services/expiry-session.js` | The food kept and the alerts made this session, shared by every ExpiryController | working |
 | `features/expiry/services/alert-text.js` | `alertWords`: what an alert says | working |
-| `features/expiry/views/parts/MessageToast.js` | The message after an action, with Undo | working |
 | `features/expiry/tests/ExpiryController.test.js` | Tests for ExpiryAlert and ExpiryController | working |
 | `features/expiry/tests/use-soon-screen.test.js` | Tests for Use soon (need a page) | working |
 | `features/macros/index.js` | Macros public API (listed in its README): `routes`, `collections`, `start`, the controller, goals view and services other features use | working |
@@ -407,8 +406,19 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/macros/services/portions.js` | One portion of a food and what it holds: 1 unit, or 100 g or ml, unless the person set another | working |
 | `features/macros/services/own-nutrition.js` | `ownNutrition`: a food's own numbers, kept until the app reloads | working |
 | `features/macros/services/macro-text.js` | How macros and logged amounts are rounded and read | working |
+| `features/macros/services/meal-type.js` | `mealTypeAt`: which meal a time of day belongs to | working |
 | `features/macros/services/daily-totals.js` | `summaryOf`: what some entries add up to; `dayOf`, `localTime` | working |
+| `features/macros/services/log-entries.js` | `newEntry`, `foodEntry`: makes the MealLogEntry for a food or a meal | working |
+| `features/macros/services/current-log.js` | `changeLog`, `inTurn`: the one way the log is changed, one change after another; emits `macros:changed` | working |
+| `features/macros/services/day-scene.js` | What My Macros says about a day and its week, as plain text and numbers | working |
+| `features/macros/services/about-to-add.js` | The food about to be logged: found, scanned or typed in | working |
+| `features/macros/views/parts/StepRow.js` | A row with − and + | working |
+| `features/macros/views/parts/keep-focus.js` | `keepFocus`: draws again without losing the keyboard's place | working |
+| `features/macros/views/parts/log-message.js` | `showLogMessage`: "Added banana to your calories…" with Undo | working |
 | `features/macros/tests/macro-models.test.js` | Tests for the models, how amounts read, and what recipes add up to | working |
+| `features/macros/tests/MacroController.test.js` | Tests for MacroController without a page | working |
+| `features/macros/tests/macros-screen.test.js` | Tests for My Macros (need a page) | working |
+| `features/macros/tests/macros-kit.js` | What the macros tests share | working |
 | `features/macros/data/nutrition-sample.js` | Sample nutrition per 100 g for every seeded food | working |
 | `features/macros/services/nutrition-config.js` | Which nutrition source to use: `database` with the backend, else `sample` | working |
 | `features/macros/services/DatabaseNutritionSource.js` | The nutrition source on the backend's database, and `loadNutrition()` | working |

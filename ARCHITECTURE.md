@@ -106,7 +106,7 @@ panpan/
 │  ├─ errors/        helpers for something that failed: services/error-text.js, views/error-message.js
 │  └─ notifications/ services: NotificationService
 │                    (+ notifier-contract.js, notifier-config.js, MockNotifier.js; MockNotifier is MOCK)
-│                    views: banner.js
+│                    views: banner.js, message.js (the message after a change, with Undo)
 │
 ├─ features/
 │  ├─ _template/                  copy to start a new feature
@@ -194,9 +194,10 @@ panpan/
 │  │                      DailyMacroSummary, NutritionProfile, MacroEstimate
 │  │              services: NutritionService, NutritionDatabase
 │  │                        (+ nutrition-config.js, nutrition-source-contract.js, SampleNutritionSource.js)
+│  │                        and helpers for the log, its texts, portions, own numbers and the plate (see its README)
 │  │              data: nutrition-sample.js, macroGoals, nutritionLogs, mealLogEntries (.seed.js)
 │  │              controllers: MacroController
-│  │              views: MacroDashboardView, MealLogView, MacroGoalView
+│  │              views: MacroDashboardView, MealLogView, MacroGoalView   (+ parts/)
 │  ├─ home/       controllers: HomeController
 │  │              views: HomeView
 │  ├─ settings/   controllers: SettingsController

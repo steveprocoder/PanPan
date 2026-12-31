@@ -4,7 +4,7 @@
 
 ## Screens
 
-My Macros (MacroDashboardView, MealLogView) · Food macros (MealLogView) · daily goals inside Settings (MacroGoalView). See `SCREEN-MAP.md`.
+My Macros (route `macros`: MacroDashboardView, with MealLogView inside it for adding food and the eaten list) · the daily goals inside Settings (MacroGoalView). Food macros is in `ocr/scanners/nutrition-label`, Meal done in `cooking/modes/phone`. See `SCREEN-MAP.md`.
 
 ## Diagram classes
 
@@ -12,14 +12,16 @@ MacroValues, MacroGoal, MealLogEntry, NutritionLog, DailyMacroSummary, Nutrition
 
 ## Public API (`index.js`)
 
-- `NutritionService`: `forFood(item, grams)` gives a MacroEstimate (its other methods come in Phase 6)
+- `NutritionService`: `forFood(item, grams)` and the recipe methods give a MacroEstimate
+- `MacroController`: for logging and previews from other features (Home, Recipe, Meal done, the label scanner)
+- `StepRow`, `keepFocus`: a row with − and +, and drawing it again without losing the focus
 - `NutritionProfile`: the label scanner makes one from a nutrition label
 - `start()`: fetches the nutrition values when they come from the database; `core/app.js` waits for it
 - `sharedSeeds`: the values, for `tools/export-seeds.mjs`
+- `routes`: `macros`
 - `collections`: `macroGoals`, `nutritionLogs`, `mealLogEntries`
 
 Nearly every feature imports this file, so nothing in macros imports another feature: that would make a circle.
-- `routes`: empty until Phase 6
 
 ## Collections owned
 
@@ -31,11 +33,23 @@ NutritionDatabase asks one source, named in `services/nutrition-config.js`. With
 
 ## Events
 
-None yet. Phase 6 listens for `inventory:food-eaten` and `inventory:undone`, and for `ocr:label-read` (a nutrition label was scanned for a food or a packaged food).
+| Event | Payload | When |
+|---|---|---|
+| `macros:changed` | `{}` | the log or the goals were saved. Home and My Macros show it |
+
+
+## How it works
+
+- **An entry stands on its own.** It keeps its name, amount and macros, so a recipe that is gone is never looked up again. `portionAmount` is how many portions, `portionUnit` what one is. Its macros are kept unrounded, and scale when the amount is changed; rows and totals add up the rounded numbers, as the prototype does.
+- **The log changes in turn** (`services/current-log.js`): quick taps can't overwrite each other.
+- **Cooked meals.** An entry keeps its `sessionId`, so a cooked meal is logged once.
+- **Unknown values** make an entry and its day incomplete, never zero. The screens then say "Some values are missing, so the real total is higher."
+- **Macro tracking off** (Settings): nothing is logged, previews give null, and no screen shows macros.
+- **`mealType`** is worked out from the time of day and shown nowhere.
 
 ## Mocks
 
-None. The nutrition values are sample data, not a mock.
+None. The nutrition values are sample data, not a mock. Values from a mock label scan carry the "Mock" chip.
 
 ## How to add a datapoint
 
@@ -43,4 +57,4 @@ Add one line to the model's schema (for example `schema/meal-log-entry.schema.js
 
 ## Status
 
-Phase 2 built the nutrition seam for the food card: MacroValues, NutritionProfile, MacroEstimate, NutritionDatabase and `NutritionService.forFood`. Everything else is a stub until Phase 6.
+Built: the nutrition seam in Phase 2, everything else in Phase 6. Left out because V4 has no operation for them: keeping leftovers as meal prep, and saving a food's own numbers (they last until the app reloads).

@@ -720,6 +720,44 @@
 .pp-meal-item > .pp-step-row { padding: var(--space-4) 0 var(--space-8); }
 .pp-meal-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-8); padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .pp-meal-open:focus-visible { outline: var(--outline); outline-offset: var(--border-small); border-radius: var(--radius-tile); }
+/* My Macros: the settings button beside the title, the day stepper, and the day's totals against the goals */
+.pp-macro-settings { flex: none; margin-bottom: var(--base-offset); }
+.pp-day-step { flex: none; display: flex; align-items: center; gap: var(--space-8); }
+.pp-day-step > .section-heading { flex: 1; min-width: 0; text-align: center; }
+.pp-macro-card, .pp-macro-totals { flex: none; display: flex; flex-direction: column; gap: var(--space-12); }
+.pp-macro-kcal { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-8); }
+.pp-macro-left { font-weight: 600; color: var(--coffee); }
+.pp-macro-left.is-over { color: var(--tomato); }
+.pp-macro-meter { height: 16px; }
+.pp-macro-row { display: flex; flex-direction: column; gap: var(--space-4); }
+.pp-macro-row > div:first-child { display: flex; justify-content: space-between; gap: var(--space-8); }
+.pp-macro-row > div:first-child > :first-child { font-weight: 600; }
+/* My Macros: the card that is open under Search, Type and Scan. .pp-meal-log only groups them: the screen's own gaps still apply */
+.pp-meal-log { display: contents; }
+.pp-log-card { flex: none; display: flex; flex-direction: column; gap: var(--space-8); animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
+@media (prefers-reduced-motion: reduce) { .pp-log-card { animation: none; } }
+[data-motion="reduced"] .pp-log-card { animation: none; }
+.pp-log-food { display: flex; align-items: center; gap: var(--space-12); }
+.pp-log-names { flex: 1; min-width: 0; }
+.pp-log-per { display: flex; align-items: center; gap: var(--space-8); }
+.pp-log-total { text-align: center; font-weight: 600; }
+.pp-log-choice { display: flex; gap: var(--space-8); }
+.pp-log-choice > .pp-pill-button { flex: 1; min-width: 0; }
+.pp-log-add { background: var(--mint); }
+/* My Macros: what was eaten, and the week */
+.pp-eaten { flex: none; display: flex; flex-direction: column; gap: var(--space-4); }
+.pp-eaten > .section-heading { margin: 0 0 var(--space-4); }
+.pp-eaten-none { padding: var(--space-12) 0 var(--space-8); }
+.pp-meal-names { flex: 1; min-width: 0; }
+.pp-meal-names > span, .pp-meal-kcal > span { display: block; }
+.pp-meal-kcal { flex: none; text-align: right; }
+.pp-meal-kcal > :first-child { font-weight: 600; }
+.pp-week-card { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
+.pp-week-card > .section-heading { margin: 0; }
+.pp-week-days { display: flex; gap: var(--space-4); }
+.pp-week-day { background: var(--milk); }
+.pp-week-day[aria-pressed="true"] { background: var(--beige-pressed); }
+.pp-week-average { text-align: center; }
 
 /* My Inventory: the cookware to tick (faded until you own it), your own under it, and the field to add more */
 .pp-cookware { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }

@@ -11,6 +11,7 @@
 | `services/notifier-config.js` | the switch: `NOTIFIER`, the `ENGINES` map and `makeNotifier()` |
 | `services/MockNotifier.js` | MOCK engine |
 | `views/banner.js` | `mountBanner(phone)`: the banner over any screen. `core/app.js` mounts it once |
+| `views/message.js` | the message after a change, with Undo, for 3.2 seconds: `messageSpot()` gives `{ show(host, message, ms), hide(), id }`, one message at a time |
 
 ## The engine switch
 

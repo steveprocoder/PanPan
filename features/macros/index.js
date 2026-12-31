@@ -1,10 +1,12 @@
 /* Helper, not on class diagram · public API of the macros feature: the only file other features may import */
 
+import { MacroController } from './controllers/MacroController.js';
 import { MacroGoal } from './models/MacroGoal.js';
 import { MealLogEntry } from './models/MealLogEntry.js';
 import { NutritionLog } from './models/NutritionLog.js';
 import { NUTRITION_SOURCE } from './services/nutrition-config.js';
 import { loadNutrition } from './services/DatabaseNutritionSource.js';
+import { MacroDashboardView } from './views/MacroDashboardView.js';
 
 /** Macros for an amount of a food: new NutritionService().forFood(item, grams) → MacroEstimate (the food card uses it) */
 export { NutritionService } from './services/NutritionService.js';
@@ -26,8 +28,8 @@ export const sharedSeeds = {
   },
 };
 
-/** Screens: { name, view, controller }. Empty until Phase 6. */
-export const routes = [];
+/** Screens: { name, view, controller } (name: the prototype's key, SCREEN-MAP.md) */
+export const routes = [{ name: 'macros', view: MacroDashboardView, controller: MacroController }];
 
 /** Collections with their model and seed file ({ name: { model, seed } }, ARCHITECTURE.md section 4). Nutrition profiles have no collection: they come from the nutrition source (services/nutrition-config.js). */
 export const collections = {
