@@ -134,7 +134,7 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | NutritionProfile | «M» | `features/macros/models/NutritionProfile.js` | V2 | built | schema `nutrition-profile.schema.js`, collection `nutritionProfiles`. Its records come from the nutrition source, so it has no seed file |
 | MacroEstimate | «M» | `features/macros/models/MacroEstimate.js` | V2 | built | schema `macro-estimate.schema.js`, collection `macroEstimates` |
 | NutritionService | «M» | `features/macros/services/NutritionService.js` | V2 | built | `forFood` (Phase 2), the rest Phase 6. An unknown amount makes an estimate incomplete, never zero |
-| NutritionDatabase | «M» | `features/macros/services/NutritionDatabase.js` | V2 | built | asks the source named in `nutrition-config.js`: the backend's database, or the same USDA values in the frontend. A food's own numbers come first |
+| NutritionDatabase | «M» | `features/macros/services/NutritionDatabase.js` | V2 | built | asks the source named in `nutrition-config.js`: the backend's database, or the same USDA values in the frontend. A food's own numbers come first; a meal prep tub has its own profile |
 | MacroController | «C» | `features/macros/controllers/MacroController.js` | V2 | built | logs nothing and previews nothing while macro tracking is off |
 | MacroDashboardView | «V» | `features/macros/views/MacroDashboardView.js` | V2 | built | My Macros, with MealLogView inside it. Its `scene` arguments are not on V4 |
 | MealLogView | «V» | `features/macros/views/MealLogView.js` | V2 | built | adding food and the eaten list, inside My Macros |
@@ -173,7 +173,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `core/app.js` | Boots the app: marks `?device=se`, mounts the router, mounts the notification banner and the cover for a sideways phone, registers every feature's routes, logs in and loads the account's data (or loads the demo's seeds), calls each feature's `start()`, sets `data-motion` from Settings, opens Home, suggests installing on a phone | working |
 | `core/start.js` | Loads `core/app.js`; if a file can't be fetched, shows "PanPan couldn't open" with Try again | working |
 | `core/feature-registry.js` | Every feature, one import line each; `collections`: shared/'s and every feature's, merged | working |
-| `shared/collections.js` | The collections shared/ owns (`userProfiles`, `foodFamilies`, `foodItems`), as `{ model, seed }` | working |
+| `shared/collections.js` | The collections shared/ owns (`userProfiles`, `foodFamilies`, `foodItems`, and `mealPrepFamilies` and `mealPrepItems`, which start empty), as `{ model, seed }` | working |
 | `shared/user/data/userProfiles.seed.js` | Seed: the demo user with the prototype's default settings, except the alert period (3 days, as the diagram says) | working |
 | `shared/user/services/account.js` | `account`: who is logged in on the backend; sign up, log in, log out, reset a forgotten password | working |
 | `shared/user/controllers/sign-in.js` | `signIn(phone, { load, explore, resetToken })`: the login before the app opens | working |
@@ -215,6 +215,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `core/data/config.js` | Which DataSource to use: `'database'` when the backend serves the app, else `'hardcoded'`, also when exploring without an account | working |
 | `core/data/api.js` | One request to the backend, and `ApiError`; gives up after 30 seconds (110 for imports) | working |
 | `core/data/remove-recipe.js` | Deletes a recipe with its ingredients and steps (no operation for it on V4) | working |
+| `core/data/meal-prep-food.js` | `saveMealPrepFood`, `mealPrepFamily`: saves the food a meal prep tub is, in the person's own collections (no operation for it on V4) | working |
 | `core/data/record-id.js` | A record's id, from its model's schema | working |
 | `core/data/sources/DatabaseDataSource.js` | The DataSource on the backend's SQLite: the logged-in account's records. Changes asked for together go in one request, and are all saved or none | working |
 | `core/data/tests/DatabaseDataSource.test.js` | Tests for DatabaseDataSource with a pretend backend | working |
@@ -270,7 +271,9 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/inventory/kinds/food/services/food-form.js` | `foodForm`: what Add or edit food holds before it is saved, and the packs to choose from when a food has several | working |
 | `features/inventory/kinds/food/services/food-changes.js` | `changeWords`: how a change reads in the history and the message after it | working |
 | `features/inventory/kinds/food/services/recipe-pool.js` | `poolFor`: the batches a recipe's ingredient draws on; used by the ranking, the recipe page and cooking | working |
-| `features/inventory/kinds/food/views/parts/kitchen-layout.js` | Which places each screen shows, CAPS and PREVIEW, and the scene's position from the phone's size | working |
+| `features/inventory/kinds/food/services/meal-prep.js` | `keepMealPrep`: what is left of a cooked meal, as tubs in the fridge or freezer (no operation for it on V4) | working |
+| `features/inventory/core/services/in-turn.js` | `inTurn`: changes to the kitchen run one after another | working |
+| `features/inventory/kinds/food/views/parts/kitchen-layout.js` | Which places each screen shows, CAPS and PREVIEW, and the scene's position from the phone's size; on a small phone the scene is drawn smaller | working |
 | `features/inventory/kinds/food/views/parts/cook-picks.js` | The foods picked to cook: one set for the session, shared by the three screens | working |
 | `features/inventory/kinds/food/views/parts/motion.js` | Is motion reduced, and waiting as long as a duration token says | working |
 | `features/inventory/kinds/food/views/parts/screen-parts.js` | Pieces the three screens share: shelf rail and label, header, Edit and + row, the see-through zoom screen | working |
@@ -382,9 +385,10 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/cooking/core/tests/cooking-models.test.js` | Tests for CookingSession and CookingTimer | working |
 | `features/cooking/core/tests/CookingController.test.js` | Tests for CookingController and the shared session | working |
 | `features/cooking/core/tests/cooking-screens.test.js` | Tests for How to cook and Cook with phone (need a page) | working |
+| `features/cooking/core/tests/meal-prep.test.js` | Tests: keeping the rest of a meal, cooking it twice, undo, and a save that fails | working |
 | `features/cooking/core/tests/cooking-kit.js` | What the cooking tests share | working |
 | `features/cooking/modes/phone/mode.js` | Phone mode: opens `cook-phone` | working |
-| `features/cooking/modes/phone/views/parts/MealDone.js` | Meal done: how much you ate, its macros, and the way Home or to My Macros | working |
+| `features/cooking/modes/phone/views/parts/MealDone.js` | Meal done: how much you ate, its macros, where the rest is kept, and the way Home or to My Macros | working |
 | `features/cooking/modes/ar/mode.js` | AR mode (falls back to phone) | stub functions |
 | `features/cooking/modes/headset/mode.js` | Headset mode (falls back to phone) | stub functions |
 | `features/shopping/index.js` | Shopping public API: `routes`, `collections`, `ShoppingListController`, `ShoppingListEntry`, `listUndo`, `start` | working |
@@ -414,6 +418,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/macros/services/default-goals.js` | `DEFAULT_GOALS`: the goals of someone who hasn't set any | working |
 | `features/macros/services/portions.js` | One portion of a food and what it holds: 1 unit, or 100 g or ml, unless the person set another | working |
 | `features/macros/services/own-nutrition.js` | `ownNutrition`: a food's own numbers, kept until the app reloads | working |
+| `features/macros/services/meal-profile.js` | `mealProfile`: the NutritionProfile of a tub of a cooked meal | working |
 | `features/macros/services/macro-text.js` | How macros and logged amounts are rounded and read | working |
 | `features/macros/services/macro-tag.js` | `macroTag`: the calorie tag on My List and Receipt summary | working |
 | `features/macros/services/meal-type.js` | `mealTypeAt`: which meal a time of day belongs to | working |

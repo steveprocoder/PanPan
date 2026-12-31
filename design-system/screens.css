@@ -767,13 +767,18 @@
 .pp-food-numbers > :first-child .pp-step-label { font-weight: 600; }
 .pp-food-numbers > :last-child > .pp-step-row { border-top: var(--border-divider) solid var(--beige-pressed); }
 .pp-food-reset { align-self: center; }
-/* Meal done: "Enjoy!", how much you ate with its macros, and the card that says it is logged. .pp-meal-end only groups: the screen's own gaps still apply */
+/* Meal done: "Enjoy!", how much you ate with its macros, where the rest is kept as meal prep, and the card that says what was saved. .pp-meal-end only groups: the screen's own gaps still apply */
 .pp-meal-enjoy { flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--space-4); text-align: center; animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
 .pp-meal-words { max-width: 280px; }
 .pp-meal-card { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
 .pp-meal-card > h2 { margin: 0; }
 .pp-meal-card > .caption { text-align: center; }
-.pp-meal-line { font-weight: 600; }
+.pp-meal-line, .pp-meal-place { font-weight: 600; }
+.pp-meal-prep { flex: none; display: flex; flex-direction: column; gap: var(--space-12); }
+.pp-meal-prep[hidden] { display: none; }
+.pp-meal-prep-head { display: flex; align-items: center; gap: var(--space-12); }
+.pp-meal-prep-head h2 { margin: 0; }
+.pp-meal-where { display: flex; gap: var(--space-8); }
 .pp-meal-end { display: contents; }
 .pp-meal-save { flex: none; width: 100%; }
 .pp-meal-saved { flex: none; display: flex; align-items: center; gap: var(--space-12); animation: pp-pop var(--duration-pop) var(--easing-pop) both; }

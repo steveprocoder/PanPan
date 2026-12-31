@@ -58,7 +58,7 @@ Never put mode-specific code in `core/`.
 
 ## Status
 
-Phase 5: How to cook and Cook with phone are built. Phase 6: Meal done.
+Phase 5: How to cook and Cook with phone are built. Phase 6: Meal done, with meal prep.
 
 | Still to come | Phase |
 |---|---|

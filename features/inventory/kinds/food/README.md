@@ -29,6 +29,8 @@ FoodBatch, ExpiryEstimationService «M» · KitchenView, FoodFormView «V». Its
 
 `foodBatches`, seeded by `data/foodBatches.seed.js`: the prototype's `SEED`, two meal prep tubs, and honey and lemon used up. A used-up batch stays at amount 0 so undo can bring it back.
 
+Meal prep made by cooking (`services/meal-prep.js`) is a batch for each portion. The food those batches are is saved in `mealPrepFamilies`, `mealPrepItems` (`shared/collections.js`) and `mealPrepProfiles` (macros), because the shared catalogue can't be changed. Each time a meal is cooked it gets its own item, so older tubs keep their macros, and one family by the meal's name.
+
 ## Events
 
 - Emits `inventory:picks-changed` `{ familyIds }` whenever a food is picked or unpicked. InventoryController sends the events about stock (the inventory README lists them).

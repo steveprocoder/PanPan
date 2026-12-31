@@ -4,6 +4,7 @@ import { MacroController } from './controllers/MacroController.js';
 import { MacroGoal } from './models/MacroGoal.js';
 import { MealLogEntry } from './models/MealLogEntry.js';
 import { NutritionLog } from './models/NutritionLog.js';
+import { NutritionProfile } from './models/NutritionProfile.js';
 import { NUTRITION_SOURCE } from './services/nutrition-config.js';
 import { loadNutrition } from './services/DatabaseNutritionSource.js';
 import { followPlate } from './services/plate-listener.js';
@@ -20,6 +21,9 @@ export { NutritionDatabase } from './services/NutritionDatabase.js';
 
 /** One portion of a food, the person's own numbers first: how much it is, what it holds, and the calorie tag on My List and receipts */
 export { macroTag } from './services/macro-tag.js';
+
+/** What a tub of a cooked meal holds: mealProfile(profileId, estimate, grams) → NutritionProfile (the kitchen's meal prep uses it) */
+export { mealProfile } from './services/meal-profile.js';
 
 export { ownNutrition } from './services/own-nutrition.js';
 export { portionMacros, portionOf, usualPortion } from './services/portions.js';
@@ -62,9 +66,10 @@ export const sharedSeeds = {
 /** Screens: { name, view, controller } (name: the prototype's key, SCREEN-MAP.md) */
 export const routes = [{ name: 'macros', view: MacroDashboardView, controller: MacroController }];
 
-/** Collections with their model and seed file ({ name: { model, seed } }, ARCHITECTURE.md section 4). Nutrition profiles have no collection: they come from the nutrition source (services/nutrition-config.js). */
+/** Collections with their model and seed file ({ name: { model, seed } }, ARCHITECTURE.md section 4). Nutrition profiles come from the nutrition source (services/nutrition-config.js); only those of the person's own meal prep are a collection, with no seed. */
 export const collections = {
   macroGoals: { model: MacroGoal, seed: () => import('./data/macroGoals.seed.js') },
   nutritionLogs: { model: NutritionLog, seed: () => import('./data/nutritionLogs.seed.js') },
   mealLogEntries: { model: MealLogEntry, seed: () => import('./data/mealLogEntries.seed.js') },
+  mealPrepProfiles: { model: NutritionProfile },
 };

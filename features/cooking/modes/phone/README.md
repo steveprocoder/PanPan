@@ -1,6 +1,6 @@
 # Phone (cooking mode)
 
-**Purpose.** Cook step by step on the phone: the current step, its ingredients and timer, back and next, then "Enjoy!" and how much you ate. Every other mode falls back to this one.
+**Purpose.** Cook step by step on the phone: the current step, its ingredients and timer, back and next, then "Enjoy!", how much you ate and where the rest is kept. Every other mode falls back to this one.
 
 ## Screens
 
@@ -32,4 +32,4 @@ Session and timer fields are in `../../core/schema/`.
 
 ## Status
 
-Phase 5: Cook with phone. Phase 6: Meal done (`showLogMealPrompt`, drawn by `views/parts/MealDone.js`), then "Logged 1 portion on today’s macros." (`showCompletion`). CookingView makes its own MacroController, as on the diagram. Left out: the Meal prep card, because V4 has no operation to keep leftovers. `showSourceReference` is Phase 7.
+Phase 5: Cook with phone. Phase 6: Meal done (`showLogMealPrompt`, drawn by `views/parts/MealDone.js`), then "Logged 1 portion on today’s macros." (`showCompletion`). CookingView makes its own MacroController, as on the diagram. The Meal prep card keeps the rest in the fridge or freezer, through `keepRest` in the scene, because V4 has no operation to keep leftovers. `showSourceReference` is Phase 7.

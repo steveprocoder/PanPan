@@ -79,4 +79,4 @@ Add one line to the model's schema (for example `schema/meal-log-entry.schema.js
 
 ## Status
 
-Built: the nutrition seam in Phase 2, everything else in Phase 6. Left out because V4 has no operation for them: keeping leftovers as meal prep, and saving a food's own numbers (they last until the app reloads).
+Built: the nutrition seam in Phase 2, everything else in Phase 6. Left out because V4 has no operation for it: saving a food's own numbers (they last until the app reloads). A meal prep tub's macros are saved in `mealPrepProfiles`, made by `mealProfile` when it is cooked; when the recipe had a food with unknown macros, they stay incomplete.

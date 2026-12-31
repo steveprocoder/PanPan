@@ -3,6 +3,7 @@ import { MacroEstimate } from '../models/MacroEstimate.js';
 import { NUTRITION_FIELDS } from '../models/NutritionProfile.js';
 import { MacroValues } from '../models/MacroValues.js';
 import { summaryOf, dayOf } from './daily-totals.js';
+import { PARTLY_KNOWN } from './meal-profile.js';
 import { macrosOfGrams } from './portions.js';
 import { NutritionDatabase } from './NutritionDatabase.js';
 
@@ -26,6 +27,7 @@ export class NutritionService {
     const profile = this.#database.lookup(item);
     const hasGrams = typeof grams === 'number' && Number.isFinite(grams) && grams >= 0;
     const unknown = profile ? Object.keys(NUTRITION_FIELDS).filter((name) => profile[NUTRITION_FIELDS[name]] == null) : ['nutrition'];
+    if (profile?.dataSource === PARTLY_KNOWN) unknown.push('nutrition');
     const missingInputs = [...unknown, hasGrams ? null : 'quantity'].filter(Boolean);
     const known = profile && hasGrams ? profile.forGrams(grams) : nothing();
     return new MacroEstimate({ status: missingInputs.length ? 'incomplete' : 'complete', missingInputs, knownValues: known.toJSON() });

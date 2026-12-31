@@ -13,6 +13,7 @@ const SOURCES = { usda: UsdaNutritionSource, sample: SampleNutritionSource, data
 /**
  * Looks foods up in the nutrition source nutrition-config.js names (the backend's database, or the same USDA values in the frontend), and hands out NutritionProfile models.
  * Profiles come from the source, not from LocalRepository.
+ * Meal prep has its own profile, from the recipe it was cooked from (item.profile, LocalRepository.loadCatalogue).
  * A food the person set their own numbers for gives those instead (own-nutrition.js).
  * new NutritionDatabase()                       the source in nutrition-config.js
  * new NutritionDatabase(source)                 another one (tests)
@@ -36,6 +37,7 @@ export class NutritionDatabase {
   lookup(item) {
     const own = this.#own && item ? ownNutrition.get(item.itemId) : null;
     if (own) return new NutritionProfile(own.profile);
+    if (item?.profile) return item.profile;
     if (!item || !this.isAvailable()) return null;
     const record = this.#source.lookup(item);
     return record ? new NutritionProfile(record) : null;

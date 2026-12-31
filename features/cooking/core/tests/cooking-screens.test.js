@@ -159,8 +159,8 @@ export async function mealDoneLogsWhatYouAteOnce() {
     press('Log it');
     press('Log it');
     await settle();
-    deepEqual((await repository.loadInventory()).batches.map((batch) => batch.amount), before, 'nothing more leaves the kitchen');
-    equal(el.querySelector('[role="status"]').textContent, 'Logged 1 portion on today’s macros.');
+    deepEqual((await repository.loadInventory()).batches.map((batch) => batch.amount), [...before, 1], 'nothing more leaves the kitchen, and the other portion is a tub');
+    equal(el.querySelector('[role="status"]').textContent, 'Logged 1 portion on today’s macros. 1 tub of meal prep in the fridge, good for 3 days.');
     deepEqual([...el.querySelectorAll('.pp-receipt-actions button')].map((button) => button.textContent), ['Home', 'My Macros']);
     deepEqual([...el.querySelectorAll('.pp-step-btn')].map((button) => button.disabled), [true, true]);
     assert(phone.querySelector(':scope > .pp-toast').textContent.startsWith('Added chicken tomato pasta to your calories for today1 portion · 691 kcal'), 'on the phone, so it stays when My Macros opens');
@@ -179,6 +179,7 @@ export async function eatingNoneLogsNothing() {
     press('Less');
     await settle();
     deepEqual([portion(el), el.querySelector('[aria-label="Less"]').disabled], [['You made 1 portion', 'None', null, 'Done'], true]);
+    press('Don’t keep');
     press('Done');
     await settle();
     equal(el.querySelector('[role="status"]').textContent, 'All done.');
@@ -196,6 +197,7 @@ export async function withMacroTrackingOffThereAreNoMacros() {
     await finish(kit);
     const { el, press, repository } = kit;
     deepEqual(portion(el), ['You made 2 portions', '1 portion', null, 'Done']);
+    press('Don’t keep');
     press('Done');
     await settle();
     equal(el.querySelector('[role="status"]').textContent, 'All done.');
@@ -217,6 +219,51 @@ export async function anUnknownAmountIsSaidNotCountedAsZero() {
     await settle();
     equal((await mealsOf(repository))[0].estimateStatus, 'incomplete');
   }, { change });
+}
+
+export async function theRestIsKeptWhereYouSay() {
+  await cook(async (kit) => {
+    await finish(kit);
+    const { el, press, repository } = kit;
+    const prep = el.querySelector('.pp-meal-prep');
+    const chosen = () => prep.querySelector('[aria-checked="true"]').textContent;
+    deepEqual([prep.querySelector('.pp-meal-prep-head').textContent, chosen()], ['Meal prep3 portions left. Keep them as meal prep?', 'Fridge3 days']);
+    press('Freezer1 month');
+    equal(chosen(), 'Freezer1 month');
+    for (let i = 0; i < 6; i += 1) press('More');
+    equal(prep.hidden, true, 'all eaten');
+    for (let i = 0; i < 4; i += 1) press('Less');
+    await settle();
+    equal(prep.hidden, false);
+    press('Log it');
+    await settle();
+    equal(el.querySelector('[role="status"]').textContent, 'Logged 2 portions on today’s macros. 2 tubs of meal prep in the freezer, good for a month.');
+    equal(el.querySelector('.pp-meal-prep'), null);
+    equal((await repository.loadInventory()).getActiveBatches().filter((batch) => batch.itemId.startsWith('item-prep-cook')).length, 2);
+  }, { servings: 4 });
+}
+
+export async function tubsThatCantBeSavedCanBeTriedAgainWithoutLoggingTwice() {
+  await cook(async (kit) => {
+    await finish(kit);
+    const { el, press, repository } = kit;
+    const { save } = repository.source;
+    repository.source.save = function (collection, record) {
+      if (collection === 'foodBatches') throw new Error('offline');
+      return save.call(this, collection, record);
+    };
+    const quiet = (event) => event.preventDefault();
+    window.addEventListener('unhandledrejection', quiet);
+    press('Log it');
+    await settle();
+    repository.source.save = save;
+    deepEqual([el.querySelector('.pp-meal-save').textContent, el.querySelector('[aria-label="Less"]').disabled, el.querySelector('[role="status"]')], ['Done', true, null]);
+    press('Done');
+    await settle();
+    window.removeEventListener('unhandledrejection', quiet);
+    equal(el.querySelector('[role="status"]').textContent, 'Logged 1 portion on today’s macros. 1 tub of meal prep in the fridge, good for 3 days.');
+    equal((await mealsOf(repository)).length, 1);
+  });
 }
 
 export async function videosComeLater() {

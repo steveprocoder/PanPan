@@ -16,6 +16,7 @@ import { poolFor } from '../../kinds/food/services/recipe-pool.js';
 import { tilesOf } from '../../kinds/food/services/food-tiles.js';
 import { foodCardData } from '../../kinds/food/services/food-card-data.js';
 import { InventoryTransaction } from '../models/InventoryTransaction.js';
+import { inTurn } from '../services/in-turn.js';
 
 /** The one user until there are accounts (shared/user/data/userProfiles.seed.js) */
 const USER_ID = 'user-1';
@@ -25,14 +26,6 @@ const HISTORY_LENGTH = 20;
 const MAX_COOKWARE_NAME = 30;
 /** Cooking stops looking for more of a food when no more than this is missing (the prototype's takeG) */
 const CLOSE_ENOUGH_G = 0.5;
-
-/** Changes that load, alter and save the kitchen run one after another, so two quick taps can't overwrite each other */
-let lastChange = Promise.resolve();
-function inTurn(change) {
-  const mine = lastChange.then(change);
-  lastChange = mine.catch(() => {});
-  return mine;
-}
 
 /**
  * Diagram: (changed in V3 and V4)

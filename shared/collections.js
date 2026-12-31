@@ -12,4 +12,7 @@ export const collections = {
   userProfiles: { model: UserProfile, seed: () => import('./user/data/userProfiles.seed.js') },
   foodFamilies: { model: FoodFamily, seed: () => import('./catalogue/data/foodFamilies.seed.js') },
   foodItems: { model: FoodItem, seed: () => import('./catalogue/data/foodItems.seed.js') },
+  // The person's own: the foods their meal prep tubs are (core/data/meal-prep-food.js). They start empty, so they have no seed
+  mealPrepFamilies: { model: FoodFamily },
+  mealPrepItems: { model: FoodItem },
 };

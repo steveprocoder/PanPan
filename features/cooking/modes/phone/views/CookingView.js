@@ -128,11 +128,11 @@ export class CookingView extends View {
     this.#meal?.saved();
   }
 
-  /** +showLogMealPrompt(CookingSession session) void · Meal done: "Enjoy!" and how much of it you ate */
-  showLogMealPrompt(session) {
+  /** +showLogMealPrompt(CookingSession session) void · Meal done: "Enjoy!", how much of it you ate and where the rest goes */
+  showLogMealPrompt(session, { tookFood = true, keepRest } = {}) {
     if (!this.el || !this.#parts || this.#parts.finished) return;
     this.#parts.finished = true;
-    this.#meal = MealDone({ session, macros: this.#macros, onSaved: () => this.showCompletion() });
+    this.#meal = MealDone({ session, tookFood, keepRest, macros: this.#macros, onSaved: () => this.showCompletion() });
     this.el.dataset.screenLabel = 'Meal done';
     this.#parts.body.replaceChildren(...this.#meal.children);
     this.#parts.body.scrollTop = 0;

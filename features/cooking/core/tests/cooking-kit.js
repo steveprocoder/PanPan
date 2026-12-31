@@ -2,7 +2,7 @@
 import { HardcodedDataSource } from '../../../../core/data/sources/HardcodedDataSource.js';
 import { LocalRepository } from '../../../../core/data/LocalRepository.js';
 import { collections } from '../../../../core/feature-registry.js';
-import { InventoryController } from '../../../inventory/index.js';
+import { InventoryController, keepMealPrep } from '../../../inventory/index.js';
 import { CookingController } from '../controllers/CookingController.js';
 import { cookingSession } from '../services/cooking-session.js';
 
@@ -33,7 +33,7 @@ export async function cookingKit() {
       }
       return recipe;
     },
-    controller: (more = {}) => new CookingController({ inventory, engine, modes, hasRoute: (name) => name === 'cook-phone', now: () => clock.ms, ...more }),
+    controller: (more = {}) => new CookingController({ inventory, keepRest: (session, portions, place) => keepMealPrep(session, portions, place, { repository }), engine, modes, hasRoute: (name) => name === 'cook-phone', now: () => clock.ms, ...more }),
     done: () => cookingSession.reset(),
   };
 }

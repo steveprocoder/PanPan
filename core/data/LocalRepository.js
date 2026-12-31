@@ -195,12 +195,16 @@ export class LocalRepository {
     return this.#save('userProfiles', profile);
   }
 
-  /** +loadCatalogue() FoodCatalogue · every food family with its items */
+  /** +loadCatalogue() FoodCatalogue · every food family with its items, and the person's own meal prep, whose items hold their NutritionProfile (meal-prep-food.js) */
   async loadCatalogue() {
-    const [families, items] = await Promise.all([this.#list('foodFamilies'), this.#list('foodItems')]);
-    const byId = new Map(families.map((family) => [family.familyId, family]));
-    for (const item of items) byId.get(item.familyId)?.addItem(item);
-    return new FoodCatalogue(families);
+    const hasProfiles = 'mealPrepProfiles' in await this.#registry(); // a test may leave the macros out
+    const [families, items, ownFamilies, ownItems, profiles] = await Promise.all([
+      this.#list('foodFamilies'), this.#list('foodItems'), this.#list('mealPrepFamilies'), this.#list('mealPrepItems'), hasProfiles ? this.#list('mealPrepProfiles') : []]);
+    for (const item of ownItems) item.profile = profiles.find((profile) => profile.profileId === item.profileId) ?? null;
+    const all = [...families, ...ownFamilies];
+    const byId = new Map(all.map((family) => [family.familyId, family]));
+    for (const item of [...items, ...ownItems]) byId.get(item.familyId)?.addItem(item);
+    return new FoodCatalogue(all);
   }
 
   /** +loadStorageLocations() List<StorageLocation> · every place food is kept, in display order */

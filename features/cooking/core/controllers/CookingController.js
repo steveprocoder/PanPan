@@ -3,7 +3,7 @@ import { Controller } from '../../../../core/base/Controller.js';
 import { router } from '../../../../core/router.js';
 import { newId } from '../../../../core/util/ids.js';
 import { NotificationService } from '../../../../shared/notifications/services/NotificationService.js';
-import { InventoryController } from '../../../inventory/index.js';
+import { InventoryController, keepMealPrep } from '../../../inventory/index.js';
 import { heroIcons, iconOf, ingredientAmount, timeText } from '../../../recipes/index.js';
 import { CookingSession } from '../models/CookingSession.js';
 import { CookingTimer } from '../models/CookingTimer.js';
@@ -26,6 +26,8 @@ import { cookingSession } from '../services/cooking-session.js';
  *
  * The views' second argument, `scene`, is not on V4 (a change for the team to agree, as KitchenView's is):
  *   How to cook        { title, hero, meta, recipe, servings }
+ *   Meal done          { tookFood, keepRest(portions, place) } · tookFood is false when nothing came out of the kitchen; keepRest puts what is left
+ *                      in tubs in the 'fridge' or 'freezer' and gives how many. V4 has no operation for it
  *   Cook with phone    { title, amounts, timers, actions }
  *     amounts    { ingredientId: { icon, text } } for this number of people
  *     timers     the recipe's timers on its other steps, in step order: [{ timerId, stepNumber, status, remainingSeconds }]
@@ -33,10 +35,11 @@ import { cookingSession } from '../services/cooking-session.js';
  *                nextStep and previousStep of the session, and the CookingTimer's own pause, resume and cancel
  *
  * new CookingController()                                                the app's kitchen, notification engine and modes
- * new CookingController({ inventory, engine, modes, hasRoute, now })   others (tests)
+ * new CookingController({ inventory, keepRest, engine, modes, hasRoute, now })   others (tests)
  */
 export class CookingController extends Controller {
   #inventory;
+  #keepRest;
   #engine;
   #modes;
   #hasRoute;
@@ -44,9 +47,10 @@ export class CookingController extends Controller {
   #screen = null;
   #tookFood = false;
 
-  constructor({ inventory = new InventoryController(), engine, modes = allModes, hasRoute = (name) => router.has(name), now } = {}) {
+  constructor({ inventory = new InventoryController(), keepRest = keepMealPrep, engine, modes = allModes, hasRoute = (name) => router.has(name), now } = {}) {
     super();
     this.#inventory = inventory;
+    this.#keepRest = keepRest;
     this.#engine = engine;
     this.#modes = modes;
     this.#hasRoute = hasRoute;
@@ -140,7 +144,7 @@ export class CookingController extends Controller {
     const session = cookingSession.current;
     if (!this.view || !session) return;
     if (!isCooking(session)) {
-      this.view.showLogMealPrompt?.(session);
+      this.view.showLogMealPrompt?.(session, { tookFood: this.#tookFood, keepRest: (portions, place) => this.#keepRest(session, portions, place) });
       return;
     }
     const step = session.getCurrentStep();

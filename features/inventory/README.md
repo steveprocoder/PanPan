@@ -23,6 +23,7 @@ My Kitchen, Fridge, Cupboard, Add or edit food (kind `food`) · My Inventory (ki
 - `InventoryController`, `ExpiryEstimationService`, `FoodBatch`, `foodName`, `shortDay`, `fmtAmt`: for the receipt scanner, which adds the food of a confirmed receipt with `addItem` and proposes best-before dates
 - `FoodTile` (with `setPicked`), `foodCardData`, `placeText`, `amtText`, `useByText`, `OFF_DAYS`: for Shopping Day, Use soon and Settings, which show food the same way. `FoodTile` takes an optional `className` and `iconSize`
 - `cookPicks`: the foods picked to cook (`list()`, `has()`, `toggle()`, `remove()`, `clear()`, by family id); What Do I Cook? shares it, and the recipe ranking reads it
+- `keepMealPrep(session, portions, place)`: puts what is left of a cooked meal in tubs in the `'fridge'` or `'freezer'`, and gives how many. One save, and trying again can't double them
 - `poolFor(store, { itemId, familyId }, today)`: the batches a recipe's ingredient can use, soonest to expire first: its own item's, or with none of those the rest of its family's. Never expired food or meal prep
 - `halves`: how counted food reads (`1½`)
 

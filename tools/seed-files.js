@@ -27,6 +27,7 @@ async function rowsOf(names) {
   const out = {};
   for (const name of names) {
     const { model, seed } = collections[name];
+    if (!seed) continue; // it starts empty
     out[name] = Object.fromEntries((await seed()).default.map((row) => [recordId(collections, name, row), model.fromJSON(row).toJSON()]));
   }
   return out;
