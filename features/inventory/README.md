@@ -38,9 +38,9 @@ On `core/event-bus.js`. Payloads carry ids and numbers only, never models or pag
 |---|---|---|
 | `inventory:picks-changed` | `{ familyIds }` | a food is picked or unpicked to cook |
 | `inventory:changed` | `{ reason }` | after every saved change, last of all. `reason` is `bin`, `plate`, `used`, `cooked`, `add`, `edit`, `move`, `rename`, `undo` or `cookware`. Every open inventory screen listens and loads again |
-| `inventory:food-eaten` | `{ itemId, grams, transactionId }` | food goes on the plate; Phase 6 logs its macros |
+| `inventory:food-eaten` | `{ itemId, grams, transactionId }` | food goes on the plate; macros logs it |
 | `inventory:ran-out` | `{ familyId, transactionId }` | the last of a family is eaten, binned, used up or cooked (never meal prep); the shopping feature adds it to the list |
-| `inventory:undone` | `{ transactionId, transactionType }` | a change is undone, so others can reverse their side: the shopping list does, the meal log will (Phase 6) |
+| `inventory:undone` | `{ transactionId, transactionType }` | a change is undone, so others can reverse their side: the shopping list and the food log do |
 
 ## Mocks
 
@@ -66,5 +66,5 @@ Phase 2 is done: every screen works on seeded data, and a reload puts the seeds 
 
 - Each change loads the kitchen, changes it, saves it and then sends its events. Changes wait for each other, so quick taps can't overwrite one another.
 - Bin, plate, used up, add and edit are each logged as an InventoryTransaction, whose `before` lets `undo()` put the batch back. The history shows the latest 20.
-- Cooking (`consumeForRecipe`) is one change and one save. It takes each ingredient's scaled amount from the batches `poolFor` gives, and skips what isn't there. Every batch it used gets its own `used` transaction, so each can be undone; the history says "Used milk" when some is left and "Used up milk" when none is. It sends no `inventory:food-eaten`: the meal is logged once, in Phase 6.
+- Cooking (`consumeForRecipe`) is one change and one save. It takes each ingredient's scaled amount from the batches `poolFor` gives, and skips what isn't there. Every batch it used gets its own `used` transaction, so each can be undone; the history says "Used milk" when some is left and "Used up milk" when none is. It sends no `inventory:food-eaten`: the meal is logged once, on Meal done.
 - Moving food goes through `editBatch` and is not logged: a batch whose place alone changed is saved without a transaction, as the prototype's history leaves moves out.

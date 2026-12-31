@@ -417,12 +417,14 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/macros/services/current-log.js` | `changeLog`, `inTurn`: the one way the log is changed, one change after another; emits `macros:changed` | working |
 | `features/macros/services/day-scene.js` | What My Macros says about a day and its week, as plain text and numbers | working |
 | `features/macros/services/about-to-add.js` | The food about to be logged: found, scanned or typed in | working |
+| `features/macros/services/plate-listener.js` | `followPlate`: logs food dragged to the plate, and takes it off again on Undo | working |
 | `features/macros/views/parts/StepRow.js` | A row with − and + | working |
 | `features/macros/views/parts/keep-focus.js` | `keepFocus`: draws again without losing the keyboard's place | working |
 | `features/macros/views/parts/log-message.js` | `showLogMessage`: "Added banana to your calories…" with Undo | working |
 | `features/macros/tests/macro-models.test.js` | Tests for the models, how amounts read, and what recipes add up to | working |
 | `features/macros/tests/MacroController.test.js` | Tests for MacroController without a page | working |
 | `features/macros/tests/macros-screen.test.js` | Tests for My Macros (need a page) | working |
+| `features/macros/tests/plate-listener.test.js` | Tests for the plate and its Undo | working |
 | `features/macros/tests/macros-kit.js` | What the macros tests share | working |
 | `features/macros/data/nutrition-sample.js` | Sample nutrition per 100 g for every seeded food | working |
 | `features/macros/services/nutrition-config.js` | Which nutrition source to use: `database` with the backend, else `sample` | working |

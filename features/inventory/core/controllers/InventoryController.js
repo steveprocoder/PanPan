@@ -262,6 +262,7 @@ export class InventoryController extends Controller {
    */
   #sceneOf(store, locations, profile) {
     const { catalogue } = store;
+    const showMacros = profile?.macroTrackingEnabled ?? true;
     const tiles = tilesOf(store.getActiveBatches(), catalogue);
     return {
       place: this.#place,
@@ -282,9 +283,9 @@ export class InventoryController extends Controller {
       }),
       families: [...new Set(tiles.map((tile) => tile.familyId))].map((id) => catalogue.findFamily(id)),
       showCards: profile?.foodCardsEnabled ?? true,
-      showMacros: profile?.macroTrackingEnabled ?? true,
+      showMacros,
       showUndo: profile?.undoPromptEnabled ?? true,
-      changes: Object.fromEntries(recent(store).map((transaction) => [transaction.transactionId, changeWords(transaction, { store })])),
+      changes: Object.fromEntries(recent(store).map((transaction) => [transaction.transactionId, changeWords(transaction, { store, nutrition: showMacros ? this.#nutrition : null })])),
       renamePlace: (locationId, name) => this.#renamePlace(locationId, name),
     };
   }

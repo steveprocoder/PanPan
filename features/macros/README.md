@@ -20,7 +20,7 @@ MacroValues, MacroGoal, MealLogEntry, NutritionLog, DailyMacroSummary, Nutrition
 - `totalsScene`, `estimateText`, `portionsText`, `roundMacros`, `loggedWords`, `foodEntry`, `showLogMessage`: how macros read, and the message after logging
 - `StepRow`, `keepFocus`: a row with − and +, and drawing it again without losing the focus
 - `NutritionProfile`: the label scanner makes one from a nutrition label
-- `start()`: fetches the nutrition values when they come from the database; `core/app.js` waits for it
+- `start()`: fetches the nutrition values when they come from the database (`core/app.js` waits for it), then follows the plate
 - `sharedSeeds`: the values, for `tools/export-seeds.mjs`
 - `routes`: `macros`
 - `collections`: `macroGoals`, `nutritionLogs`, `mealLogEntries`
@@ -41,11 +41,13 @@ NutritionDatabase asks one source, named in `services/nutrition-config.js`. With
 |---|---|---|
 | `macros:changed` | `{}` | the log or the goals were saved. Home and My Macros show it |
 
+Listens to `inventory:food-eaten` and `inventory:undone` all the time (`services/plate-listener.js`), and to `ocr:label-read` in `food` mode while My Macros is open. `macros:numbers-changed` comes from the label scanner, which saves a food's own numbers.
 
 ## How it works
 
 - **An entry stands on its own.** It keeps its name, amount and macros, so a recipe that is gone is never looked up again. `portionAmount` is how many portions, `portionUnit` what one is. Its macros are kept unrounded, and scale when the amount is changed; rows and totals add up the rounded numbers, as the prototype does.
 - **The log changes in turn** (`services/current-log.js`): quick taps can't overwrite each other.
+- **The plate.** An entry from the plate has the id `meal-<transactionId>`, so Undo finds it, also after a reload.
 - **Cooked meals.** An entry keeps its `sessionId`, so a cooked meal is logged once.
 - **Unknown values** make an entry and its day incomplete, never zero. The screens then say "Some values are missing, so the real total is higher."
 - **Macro tracking off** (Settings): nothing is logged, previews give null, and no screen shows macros.

@@ -12,10 +12,10 @@ import { NutritionLog } from '../models/NutritionLog.js';
 import { NutritionService } from '../services/NutritionService.js';
 import { aboutScene, foundFood, labelFood, stepped, typedFood } from '../services/about-to-add.js';
 import { USER_ID, changeLog, inTurn } from '../services/current-log.js';
-import { MOST_DAYS_AGO, entryRow, longDayName, shortDayName, totalsScene, weekScene } from '../services/day-scene.js';
+import { MOST_DAYS_AGO, entryRow, loggedWords, longDayName, shortDayName, totalsScene, weekScene } from '../services/day-scene.js';
 import { DEFAULT_GOALS } from '../services/default-goals.js';
 import { foodEntry, newEntry } from '../services/log-entries.js';
-import { addedText, loggedAmount } from '../services/macro-text.js';
+
 import { complete, scaled } from '../services/portions.js';
 
 /** Search shows this many foods */
@@ -200,11 +200,8 @@ export class MacroController extends Controller {
     });
     if (!saved) return null;
     this.#about = null;
-    const row = entryRow(entry, iconOf(entry, await this.#repository.loadCatalogue()));
-    this.#message = {
-      id: entry.entryId, icon: row.icon, text: addedText(entry.description, this.#daysAgo), sub: `${row.amount} · ${row.kcal}`,
-      onUndo: () => this.#undo(entry.entryId),
-    };
+    const icon = iconOf(entry, await this.#repository.loadCatalogue());
+    this.#message = { id: entry.entryId, icon, ...loggedWords(entry, this.#daysAgo), onUndo: () => this.#undo(entry.entryId) };
     await this.#show();
     return entry;
   }

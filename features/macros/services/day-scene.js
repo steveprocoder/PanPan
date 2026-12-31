@@ -1,7 +1,7 @@
 /* Helper, not on class diagram · what My Macros says about a day and its week, as plain text and numbers (the prototype's mc) */
 import { addDays, today } from '../../../core/util/dates.js';
 import { timeText } from '../../../shared/catalogue/services/food-text.js';
-import { loggedAmount, roundMacros } from './macro-text.js';
+import { addedText, loggedAmount, roundMacros } from './macro-text.js';
 
 /** The day stepper goes this many days back */
 export const MOST_DAYS_AGO = 6;
@@ -42,12 +42,20 @@ export function weekScene(summaries, goal) {
   };
 }
 
-/** An entry's row in Eaten: { entryId, icon, name, amount, meta, kcal, time, canLess, canMore } */
+/** What is said when an entry has just been logged: { text: 'Added banana to your calories for today', sub: '×1 · 107 kcal' } */
+export function loggedWords(entry, daysAgo = 0) {
+  const { amount, kcal } = entryRow(entry);
+  return { text: addedText(entry.description, daysAgo), sub: `${amount} · ${kcal}` };
+}
+
+/** An entry's row in Eaten: { entryId, icon, name, amount, meta, kcal, time }. A dash when nothing is known about it, never 0 */
 export function entryRow(entry, icon) {
   const { energyKcal, proteinGrams, carbohydrateGrams, fatGrams } = roundMacros(entry.getMacroSnapshot().toJSON()); // rounded as the day's total adds it up
+  const unknown = entry.estimateStatus === 'incomplete' && !(energyKcal || proteinGrams || carbohydrateGrams || fatGrams);
+  const say = (value) => (unknown ? '–' : Math.round(value));
   const amount = loggedAmount(entry.portionUnit, entry.portionAmount);
   return {
-    entryId: entry.entryId, icon, name: entry.description, amount, time: timeText(entry.eatenAt), kcal: `${Math.round(energyKcal)} kcal`,
-    meta: `${amount} · P ${Math.round(proteinGrams)} C ${Math.round(carbohydrateGrams)} F ${Math.round(fatGrams)}`,
+    entryId: entry.entryId, icon, name: entry.description, amount, time: timeText(entry.eatenAt), kcal: `${say(energyKcal)} kcal`,
+    meta: `${amount} · P ${say(proteinGrams)} C ${say(carbohydrateGrams)} F ${say(fatGrams)}`,
   };
 }

@@ -31,6 +31,7 @@ export default [
   '../features/macros/tests/macro-models.test.js',
   '../features/macros/tests/MacroController.test.js',
   '../features/macros/tests/macros-screen.test.js',
+  '../features/macros/tests/plate-listener.test.js',
   '../features/ocr/core/tests/scanner-contract.test.js',
   '../features/ocr/core/tests/ocr-engine.test.js',
   '../features/ocr/scanners/receipt/tests/receipt-models.test.js',
