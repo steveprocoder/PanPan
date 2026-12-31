@@ -248,6 +248,8 @@ export async function anOldReceiptOpensConfirmedWithNoDatesNoAmberAndNoConfirm()
     equal(el.querySelectorAll('.pp-r-row.is-low').length, 0);
     assert(!el.textContent.includes('Confirm shop'));
     equal(rows().length, 10, 'the nine foods and the bag for life');
+    equal(el.querySelectorAll('.pp-r-row .pp-step-btn').length, 0, 'amounts are changed in the kitchen now');
+    equal(el.querySelector('.pp-receipt-search').hidden, true);
     assert(rowOf(el, 'Bag for life').classList.contains('is-nonfood'));
     equal(el.querySelector('.pp-receipt-head .caption').textContent, '10 items');
   }, { receiptId: 'rcpt-1' });

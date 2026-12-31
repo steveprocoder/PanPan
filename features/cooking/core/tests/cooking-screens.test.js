@@ -68,6 +68,10 @@ export async function aRecipeFromStepOneToMealDone() {
     deepEqual(buttons(), [['Back', false], ['Done', false]]);
     press('Done');
     await settle();
+    deepEqual(buttons(), [['Back', false], ['Done', false]], 'the second tap of a double tap on Next');
+    await new Promise((resolve) => { setTimeout(resolve, 520); });
+    press('Done');
+    await settle();
     equal(text('.pp-meal-enjoy'), 'Enjoy!What you used has come out of your kitchen.');
     equal(document.activeElement.textContent, 'Log it');
     equal(el.querySelector('.pp-steps-card'), null);

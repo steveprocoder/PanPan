@@ -62,6 +62,7 @@ Listens to `inventory:food-eaten` and `inventory:undone` all the time (`services
 
 - **An entry stands on its own.** It keeps its name, amount and macros, so a recipe that is gone is never looked up again. `portionAmount` is how many portions, `portionUnit` what one is. Its macros are kept unrounded, and scale when the amount is changed; rows and totals add up the rounded numbers, as the prototype does.
 - **The log changes in turn** (`services/current-log.js`): quick taps can't overwrite each other.
+- **Typed numbers** (`services/about-to-add.js`): "1,500" is 1500 and "210,5" is 210.5. Add to today stays off for anything that isn't a number, or is over 10,000 kcal or 1,000 g. What was typed stays if it couldn't be saved.
 - **The plate.** An entry from the plate has the id `meal-<transactionId>`, so Undo finds it, also after a reload.
 - **Cooked meals.** An entry keeps its `sessionId`, so a cooked meal is logged once.
 - **Unknown values** make an entry and its day incomplete, never zero. The screens then say "Some values are missing, so the real total is higher."

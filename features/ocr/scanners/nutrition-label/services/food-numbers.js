@@ -49,7 +49,7 @@ export function withPortion(numbers, by, item) {
   const { step, most } = PORTIONS[item.measure];
   const portion = between(step, most, Math.round((numbers.portion + by * step) * 100) / 100);
   const k = portion / numbers.portion;
-  return { portion, label: false, mock: false, values: rounded(Object.fromEntries(ROWS.map(({ field }) => [field, numbers.values[field] == null ? null : numbers.values[field] * k]))) };
+  return { portion, label: false, mock: false, values: rounded(Object.fromEntries(ROWS.map((row) => [row.field, numbers.values[row.field] == null ? null : Math.min(row.most, numbers.values[row.field] * k)]))) };
 }
 
 /** A tap on one number's − or +. One that nobody knows starts from 0 */

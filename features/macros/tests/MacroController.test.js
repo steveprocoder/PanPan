@@ -107,9 +107,13 @@ export async function foodForAnEarlierDayIsLoggedAtNoon() {
 
 export async function typedFoodNeedsANameAndCaloriesAndTakesAComma() {
   await onMyMacros(async ({ actions, told }) => {
-    const read = (more) => actions().read({ name: ' toast ', energyKcal: '210,5', proteinGrams: '6.5', carbohydrateGrams: '', fatGrams: 'x', ...more });
+    const read = (more) => actions().read({ name: ' toast ', energyKcal: '210,5', proteinGrams: '6.5', carbohydrateGrams: '', fatGrams: '', ...more });
     deepEqual(read(), { description: 'Toast', values: { energyKcal: 210.5, proteinGrams: 6.5, carbohydrateGrams: 0, fatGrams: 0 }, ready: true });
-    deepEqual([read({ name: '  ' }).ready, read({ energyKcal: '0' }).ready, read({ energyKcal: '-5' }).ready], [false, false, false]);
+    deepEqual([read({ name: '  ' }).ready, read({ energyKcal: '0' }).ready, read({ energyKcal: '-5' }).ready, read({ fatGrams: 'x' }).ready], [false, false, false, false]);
+    const kcal = (typed) => read({ energyKcal: typed }).values.energyKcal;
+    deepEqual(['1,500', '1,500.5', '0,125', '1.500', '1500', ' 80 '].map(kcal), [1500, 1500.5, 0.125, 1.5, 1500, 80], 'a comma before three digits marks thousands');
+    deepEqual(['12abc', '1.5.5', '1,50,0'].map(kcal), [null, null, null]);
+    equal(read({ energyKcal: '99999' }).ready, false, 'more than anyone eats');
     await actions().type(read());
     const row = told.log.scene.rows.find(({ name }) => name === 'Toast');
     deepEqual([row.icon, row.amount, row.kcal], ['list', '1 portion', '211 kcal']);

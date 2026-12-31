@@ -52,15 +52,24 @@ export function aboutScene({ icon, name, per, mock, portions, portionUnit, one }
   };
 }
 
-/** A number as it was typed: a comma works as a decimal point. Anything that isn't a number from 0 up is 0 */
+/** The most that can be typed in, so a slip of the finger can't fill the day */
+const MOST_KCAL = 10000;
+const MOST_GRAMS = 1000;
+
+/**
+ * A number as it was typed. A comma before each group of three digits marks thousands ('1,500'), any other one is a decimal point ('210,5').
+ * Nothing typed is 0; null when it isn't a number from 0 up
+ */
 function typedNumber(text) {
-  const number = Number.parseFloat(String(text).replace(',', '.'));
-  return Number.isFinite(number) && number >= 0 ? number : 0;
+  const typed = String(text).trim();
+  if (!typed) return 0;
+  const plain = /^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(typed) ? typed.replaceAll(',', '') : typed.replace(',', '.');
+  return /^(\d+\.?\d*|\.\d+)$/.test(plain) ? Number(plain) : null;
 }
 
-/** What was typed in the Type card, { name, energyKcal, proteinGrams, ... } as text → { description, values, ready }. Ready once it has a name and more than 0 kcal */
+/** What was typed in the Type card, { name, energyKcal, proteinGrams, ... } as text → { description, values, ready }. Ready once it has a name, more than 0 kcal and nothing that isn't a number */
 export function typedFood({ name, ...numbers }) {
   const said = name.trim();
   const values = Object.fromEntries(Object.entries(numbers).map(([field, text]) => [field, typedNumber(text)]));
-  return { description: said.charAt(0).toUpperCase() + said.slice(1), values, ready: Boolean(said) && values.energyKcal > 0 };
+  return { description: said.charAt(0).toUpperCase() + said.slice(1), values, ready: Boolean(said) && values.energyKcal > 0 && Object.entries(values).every(([field, n]) => n !== null && n <= (field === 'energyKcal' ? MOST_KCAL : MOST_GRAMS)) };
 }

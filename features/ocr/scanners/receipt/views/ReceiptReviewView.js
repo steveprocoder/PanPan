@@ -32,6 +32,7 @@ export class ReceiptReviewView extends View {
   #fixText = null;
   #input = null;
   #suggestions = null;
+  #search = null;
   #total = null;
   #confirmSlot = null;
   #photoButton = null;
@@ -49,6 +50,10 @@ export class ReceiptReviewView extends View {
       autocomplete: 'off', enterkeyhint: 'done', onInput: () => this.#drawSuggestions(), onKeydown: (e) => this.#key(e),
     });
     this.#suggestions = h('div', { class: 'pp-suggest-row', role: 'group', 'aria-label': 'Suggestions' });
+    this.#search = h('div', { class: 'pp-receipt-search' },
+      this.#fixRow,
+      h('div', { class: 'pp-receipt-searchbox' }, PanPan.Emoji({ name: 'search', size: 24, alt: '' }), this.#input),
+      this.#suggestions);
     this.#total = h('span', { class: 'section-heading' });
     this.#confirmSlot = h('div', { class: 'pp-receipt-action' });
     this.#photoButton = PanPan.PrimaryButton({
@@ -64,10 +69,7 @@ export class ReceiptReviewView extends View {
             h('div', { class: 'pp-receipt-head-title' }, h('h2', { class: 'section-heading' }, 'What you bought'), this.#mock),
             this.#meta),
           this.#list,
-          h('div', { class: 'pp-receipt-search' },
-            this.#fixRow,
-            h('div', { class: 'pp-receipt-searchbox' }, PanPan.Emoji({ name: 'search', size: 24, alt: '' }), this.#input),
-            this.#suggestions),
+          this.#search,
           h('div', { class: 'pp-receipt-total' }, h('span', { class: 'section-heading' }, 'Total'), this.#total)),
         h('div', { class: 'pp-receipt-actions' }, this.#confirmSlot, h('div', { class: 'pp-receipt-action' }, this.#photoButton))));
     return this.el;
@@ -86,6 +88,7 @@ export class ReceiptReviewView extends View {
     this.#list.replaceChildren(...scene.rows.map((row) => this.#row(row)));
     this.#list.scrollTop = scroll;
     if (scene.fixing == null && this.#fixingId != null) this.#leaveFixing();
+    this.#search.hidden = scene.confirmed; // what is in the kitchen is changed there
     this.#drawConfirm(scene.confirmed);
     this.#wasConfirmed = scene.confirmed;
     this.#drawSuggestions();
@@ -163,9 +166,9 @@ export class ReceiptReviewView extends View {
             PanPan.Emoji({ name: 'macros', size: 20, alt: '' }), row.tag)
           : null)),
       row.isFood ? h('span', { class: 'pp-qty', role: 'group', 'aria-label': `How much ${row.label.toLowerCase()}` },
-        h('button', { type: 'button', class: 'pp-step-btn', 'data-key': `${lineId}:less`, disabled: row.atMin, 'aria-label': 'One fewer', onClick: () => this.#scene.actions.less(lineId) }, '−'),
+        row.locked ? null : h('button', { type: 'button', class: 'pp-step-btn', 'data-key': `${lineId}:less`, disabled: row.atMin, 'aria-label': 'One fewer', onClick: () => this.#scene.actions.less(lineId) }, '−'),
         h('span', { class: 'pp-step-val body', 'aria-live': 'polite' }, row.amount),
-        h('button', { type: 'button', class: 'pp-step-btn', 'data-key': `${lineId}:more`, disabled: row.atMax, 'aria-label': 'One more', onClick: () => this.#scene.actions.more(lineId) }, '+')) : null);
+        row.locked ? null : h('button', { type: 'button', class: 'pp-step-btn', 'data-key': `${lineId}:more`, disabled: row.atMax, 'aria-label': 'One more', onClick: () => this.#scene.actions.more(lineId) }, '+')) : null);
   }
 
   #li(lineId) {

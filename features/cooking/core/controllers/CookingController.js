@@ -42,6 +42,7 @@ export class CookingController extends Controller {
   #hasRoute;
   #now;
   #screen = null;
+  #tookFood = false;
 
   constructor({ inventory = new InventoryController(), engine, modes = allModes, hasRoute = (name) => router.has(name), now } = {}) {
     super();
@@ -67,13 +68,13 @@ export class CookingController extends Controller {
 
   /**
    * +startPhoneCooking(Recipe recipe, int servings) CookingSession · opens Cook with phone at step 1
-   * The same recipe, still being cooked, goes on in its session: its timers keep running. Another one ends, with its timers.
+   * The same recipe, still being cooked, goes on in its session: at the step it was at, with its timers running. Another one ends, with its timers.
    */
   async startPhoneCooking(recipe, servings) {
     const open = isCooking(cookingSession.current) && cookingSession.current.recipeId === recipe.recipeId ? cookingSession.current : null;
     if (!open) cookingSession.stopTimers();
     const session = open ?? new CookingSession({ sessionId: newId('cook'), recipeId: recipe.recipeId, guidanceMode: 'phone' });
-    Object.assign(session, { servings, currentStepIndex: 0, status: 'active', recipe });
+    Object.assign(session, { servings, currentStepIndex: open?.currentStepIndex ?? 0, status: 'active', recipe });
     // Called when a timer runs out, also after this controller's screen has closed
     cookingSession.begin(session, (timer) => new NotificationService({ engine: this.#engine }).sendTimerAlert(timer));
     await this.#modes.find((mode) => mode.id === 'phone').start(session);
@@ -106,14 +107,22 @@ export class CookingController extends Controller {
     return timer;
   }
 
-  /** +completeSession(bool updateInventory) void · Done: the timers stop and, if asked, what was used comes out of the kitchen. A second tap does nothing */
+  /**
+   * +completeSession(bool updateInventory) void · Done: what was used comes out of the kitchen, if asked, and the timers stop. A second tap while
+   * that saves does nothing. When it can't be saved it throws, no food has gone, and the recipe goes on: Done can be tapped again.
+   */
   async completeSession(updateInventory) {
     const session = cookingSession.current;
-    if (!isCooking(session)) return;
-    session.complete();
-    cookingSession.stopTimers();
-    if (updateInventory) await this.#inventory.consumeForRecipe(session);
-    this.#show();
+    if (!isCooking(session) || finishing.has(session)) return;
+    finishing.add(session);
+    try {
+      this.#tookFood = updateInventory && await this.#inventory.consumeForRecipe(session);
+      session.complete();
+      if (cookingSession.current === session) cookingSession.stopTimers();
+    } finally {
+      finishing.delete(session);
+    }
+    if (cookingSession.current === session) this.#show();
   }
 
   /** +listModes() List<String> · the cooking modes that can run on this phone: those whose screen the app has, in registry order */
@@ -188,5 +197,7 @@ export class CookingController extends Controller {
   }
 }
 
+/** The sessions whose Done is being saved now. Every CookingController shares the session, so they share this too */
+const finishing = new WeakSet();
 const isCooking = (session) => Boolean(session) && session.status !== 'done';
 const timerOf = (session, step) => session.timers.find((timer) => timer.stepId === step.stepId);

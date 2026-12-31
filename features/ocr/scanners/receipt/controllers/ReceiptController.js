@@ -18,6 +18,12 @@ const MOST_STEPS = 50;
 /** A proposed best-before date has this id, then the id of its line: 'prop-line-1-01' */
 const PROPOSAL = 'prop-';
 
+/**
+ * The lines whose food went into the kitchen since the app was opened. A line says so itself (confirmed) once that is saved too; this covers
+ * the moment between those two saves
+ */
+const addedLines = new Set();
+
 const round2 = (n) => Math.round(n * 100) / 100;
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 /** One step of the amount stepper: the item's pack (500 g of pasta), or 1 unit */
@@ -45,7 +51,8 @@ const stepOf = (item) => (item.measure === 'unit' ? 1 : item.usualPackSize);
  *   mock        true while the OCR engine is the mock (the Mock badge)
  *   confirmed   the shop is already in the kitchen: no dates, no amber lines, no Confirm
  *   fixing      the id of the unsure line being fixed, or null
- *   rows        one per line, in order: { lineId, icon, label, printed, qty, amount, isFood, atMin, atMax, itemId, tag, tagLabel }
+ *   rows        one per line, in order: { lineId, icon, label, printed, qty, amount, isFood, locked, atMin, atMax, itemId, tag, tagLabel }
+ *               locked: it is in the kitchen, so its amount can't be changed here
  *   search(text)         the best 4 foods for typed text: [{ itemId, icon, label }]
  *   guessOf(line)        the food the scan guessed for a line (its family's name), to fill the search with
  *   lineIdOf(batch), dateOf(batch)   which line a proposed date is for, and how it reads: { text, canSooner }
@@ -137,8 +144,10 @@ export class ReceiptController extends Controller {
   /**
    * +editLine(ReceiptLine line) void
    * A line was changed (its amount, or the food it is): it is checked, kept with the draft receipt, and the screen shown again.
+   * What is in the kitchen already can't be changed here, nor can a confirmed receipt: the kitchen wouldn't change with it.
    */
   async editLine(line) {
+    if (this.#isClosed(line.lineId)) return;
     const problems = line.validate();
     if (problems.length) throw new Error(`Receipt line is not valid: ${problems.join(', ')}`);
     this.#receipt.addLine(line);
@@ -148,7 +157,7 @@ export class ReceiptController extends Controller {
 
   /** +removeLine(String lineId) void · takes a line off the draft receipt. No screen has a button for it (the prototype has none) */
   async removeLine(lineId) {
-    if (!this.#receipt?.removeLine(lineId)) return;
+    if (this.#isClosed(lineId) || !this.#receipt?.removeLine(lineId)) return;
     this.#proposals.delete(lineId);
     if (this.#fixing?.lineId === lineId) this.#fixing = null;
     await this.#repository.saveReceipt(this.#receipt);
@@ -157,6 +166,7 @@ export class ReceiptController extends Controller {
 
   /** +addMissedLine(ReceiptLine line) void · food the scan missed, or a note with no food: it joins the draft receipt (a food gets a proposed date) */
   async addMissedLine(line) {
+    if (this.#isClosed()) return;
     this.#receipt.addLine(line);
     if (line.foodLine && line.itemId) await this.#propose(line);
     await this.#repository.saveReceipt(this.#receipt);
@@ -171,13 +181,15 @@ export class ReceiptController extends Controller {
   async proposeBestBefore(receipt) {
     this.#receipt = receipt;
     this.#proposals.clear();
-    for (const line of receipt.lines) if (line.foodLine && line.itemId) await this.#propose(line);
+    for (const line of receipt.lines) if (line.foodLine && line.itemId && !this.#inKitchen(line)) await this.#propose(line);
   }
 
   /**
    * +confirmReceipt(Receipt receipt) int
    * Every food line becomes a new batch in the kitchen, on its proposed date, in the item's usual place (repeat buys stay separate
    * batches, so each can be undone from the history). Returns how many were added; a receipt that is already confirmed adds none.
+   * A line is confirmed as soon as its food is in the kitchen, and saved then. So when the connection goes halfway, the rest can be tried
+   * again (it throws, and the screen is shown again) without adding anything twice. batchCount counts every food of the receipt.
    * Emits 'ocr:receipt-confirmed' { receiptId, batchCount } after saving.
    */
   async confirmReceipt(receipt) {
@@ -186,19 +198,35 @@ export class ReceiptController extends Controller {
     try {
       if (receipt !== this.#receipt || !this.#proposals.size) await this.proposeBestBefore(receipt);
       const { catalogue } = await this.#loaded();
-      for (const line of receipt.lines) line.confirm();
       let batchCount = 0;
-      for (const line of receipt.getConfirmedLines()) {
-        const item = catalogue.findItem(line.itemId);
-        if (await this.#inventory.addItem(line.itemId, line.quantity, this.#proposals.get(line.lineId).bestBeforeDate, item.defaultLocationId, false)) batchCount += 1;
+      for (const line of receipt.lines) {
+        if (!line.foodLine || !line.itemId) continue;
+        if (!this.#inKitchen(line)) {
+          const item = catalogue.findItem(line.itemId);
+          if (!await this.#inventory.addItem(line.itemId, line.quantity, this.#proposals.get(line.lineId).bestBeforeDate, item.defaultLocationId, false)) continue;
+          addedLines.add(line.lineId);
+          this.#proposals.delete(line.lineId);
+        }
+        batchCount += 1;
+        if (line.confirmed) continue;
+        line.confirm();
+        await this.#repository.saveReceipt(receipt);
       }
       receipt.confirm();
+      try {
+        await this.#repository.saveReceipt(receipt);
+      } catch (error) {
+        receipt.status = 'draft';
+        throw error;
+      }
       this.#proposals.clear();
       this.#fixing = null;
-      await this.#repository.saveReceipt(receipt);
       emit('ocr:receipt-confirmed', { receiptId: receipt.receiptId, batchCount });
       this.#show();
       return batchCount;
+    } catch (error) {
+      this.#show(); // Confirm shop can be tapped again
+      throw error;
     } finally {
       this.#confirming = false;
     }
@@ -258,8 +286,19 @@ export class ReceiptController extends Controller {
     if (this.#fixing) this.view?.showLineEditor?.(this.#fixing);
   }
 
+  /** Its food is in the kitchen already, although the rest of the receipt may not be */
+  #inKitchen(line) {
+    return line.confirmed || addedLines.has(line.lineId);
+  }
+
+  /** Nothing here can be changed any more: the receipt is confirmed, or being confirmed, or this line is in the kitchen */
+  #isClosed(lineId = null) {
+    const line = lineId && this.#receipt?.lines.find((other) => other.lineId === lineId);
+    return this.#receipt?.status === 'confirmed' || this.#confirming || Boolean(line && this.#inKitchen(line));
+  }
+
   #unsure(line) {
-    return this.#receipt.status !== 'confirmed' && line.foodLine && Boolean(line.itemId) && (line.confidence ?? 1) < UNSURE_BELOW;
+    return this.#receipt.status !== 'confirmed' && !this.#inKitchen(line) && line.foodLine && Boolean(line.itemId) && (line.confidence ?? 1) < UNSURE_BELOW;
   }
 
   #scene() {
@@ -304,13 +343,14 @@ export class ReceiptController extends Controller {
     const label = foodName(item, family);
     const row = {
       lineId: line.lineId, icon: family.iconName, label, printed: line.printedName, qty: amount.toUpperCase().replace(' ', ''), amount, isFood: true,
-      atMin: line.quantity <= step, atMax: line.quantity >= step * MOST_STEPS, itemId: item.itemId, tag: '', tagLabel: '',
+      locked: this.#receipt.status === 'confirmed' || this.#inKitchen(line), atMin: line.quantity <= step, atMax: line.quantity >= step * MOST_STEPS, itemId: item.itemId, tag: '', tagLabel: '',
     };
     return macroOn ? { ...row, ...macroTag(item, label, this.#nutrition) } : row;
   }
 
   /** The amount stepper: a pack (or 1 unit) at a time, from one step to 50 */
   async #step(lineId, direction) {
+    if (this.#isClosed(lineId)) return;
     const line = this.#receipt.lines.find((l) => l.lineId === lineId);
     const item = line?.itemId && (await this.#loaded()).catalogue.findItem(line.itemId);
     if (!item) return;
@@ -337,7 +377,7 @@ export class ReceiptController extends Controller {
   async #fixLine(itemId, catalogue, matcher) {
     const line = this.#fixing;
     const item = catalogue.findItem(itemId);
-    if (!line || !item) return;
+    if (!line || !item || this.#isClosed(line.lineId)) return;
     matcher.learnCorrection(line.printedName, item.itemId);
     line.assignItem(item);
     line.correctName(foodName(item, catalogue.findFamily(item.familyId)).toUpperCase());

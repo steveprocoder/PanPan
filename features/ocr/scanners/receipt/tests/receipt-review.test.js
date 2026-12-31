@@ -7,7 +7,7 @@ import { collections } from '../../../../../core/feature-registry.js';
 import { on } from '../../../../../core/event-bus.js';
 import { addDays, today } from '../../../../../core/util/dates.js';
 import { emptyTheAppsList } from './no-list.js';
-import { assert, deepEqual, equal } from '../../../../../tools/assert.js';
+import { assert, deepEqual, equal, rejects } from '../../../../../tools/assert.js';
 
 const USER = 'user-1';
 
@@ -291,4 +291,39 @@ export async function anOldReceiptOpensConfirmedWithNoDatesNoAmberAndNoConfirm()
   equal(await controller.confirmReceipt(seen.scenes.at(-1).receipt), 0, 'and it cannot be confirmed again');
   assert(scene.rows.some((r) => !r.isFood), 'the bag for life is greyed');
   equal(scene.rows.filter((r) => r.isFood).length, 9, 'and the nine foods are there');
+}
+
+export async function confirmShopGoesOnWhereItStoppedWhenTheConnectionWent() {
+  for (const failsAt of [1, 2, 4]) { // the save of a line, or of the whole receipt
+    const { controller, repository, seen } = await setup();
+    const { receipt } = seen.scenes.at(-1);
+    const foods = receipt.lines.filter((l) => l.foodLine && l.itemId);
+    const before = (await repository.loadInventory()).batches.length;
+    const save = repository.saveReceipt.bind(repository);
+    let saves = 0;
+    repository.saveReceipt = async (other) => {
+      saves += 1;
+      if (saves === failsAt) throw new Error('No connection');
+      return save(other);
+    };
+    await rejects(() => controller.confirmReceipt(receipt));
+    equal(receipt.status, 'draft', 'it can be tried again');
+    equal(await controller.confirmReceipt(receipt), foods.length);
+    equal((await repository.loadInventory()).batches.length, before + foods.length, `each food once (save ${failsAt} failed)`);
+    const saved = (await repository.loadReceipts()).find((r) => r.receiptId === receipt.receiptId);
+    deepEqual([saved.status, saved.getConfirmedLines().length], ['confirmed', receipt.getConfirmedLines().length]);
+  }
+}
+
+export async function foodInTheKitchenCanNotBeChangedOnTheReceipt() {
+  const { controller, scene, line, seen } = await setup();
+  const { receipt } = seen.scenes.at(-1);
+  await controller.confirmReceipt(receipt);
+  const milk = line('MILK');
+  const [amount, count] = [milk.quantity, receipt.lines.length];
+  assert(scene().rows.filter((row) => row.isFood).every((row) => row.locked));
+  await scene().actions.more?.(milk.lineId);
+  await controller.removeLine(milk.lineId);
+  await controller.addMissedLine(milk);
+  deepEqual([line('MILK').quantity, receipt.lines.length], [amount, count]);
 }

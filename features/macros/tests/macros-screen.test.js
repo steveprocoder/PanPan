@@ -112,3 +112,21 @@ export async function closingTheScreenStopsIt() {
     await controller.resume(); // the log was still loading
   });
 }
+
+export async function typedFoodThatCouldNotBeSavedIsStillThere() {
+  await onScreen(async ({ press, card, type, controller, phone }) => {
+    await press('Type in a food and its macros');
+    type('Food name', 'Toast');
+    type('Calories', '200');
+    const log = controller.logManualEntry;
+    controller.logManualEntry = async () => { throw new Error('No connection'); };
+    const quiet = (event) => event.preventDefault();
+    addEventListener('unhandledrejection', quiet);
+    await press('Add to today');
+    removeEventListener('unhandledrejection', quiet);
+    equal(card().querySelector('[aria-label="Food name"]').value, 'Toast');
+    controller.logManualEntry = log;
+    await press('Add to today');
+    deepEqual([card(), phone.querySelector('.pp-eaten').textContent.includes('Toast')], [null, true]);
+  });
+}

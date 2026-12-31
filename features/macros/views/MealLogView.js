@@ -8,6 +8,10 @@ import { keepFocus } from './parts/keep-focus.js';
 /** The Type card's numbers: [field, what follows it, its accessible name] */
 const NUMBERS = [['energyKcal', 'kcal', 'Calories'], ['proteinGrams', 'g protein', 'Protein, grams'], ['carbohydrateGrams', 'g carbs', 'Carbs, grams'], ['fatGrams', 'g fat', 'Fat, grams']];
 
+/** The longest name and number that can be typed */
+const MOST_NAME = 60;
+const MOST_DIGITS = 8;
+
 /**
  * Links on the diagram:
  *   ───> MacroController (association) logs edits and deletes
@@ -144,15 +148,22 @@ export class MealLogView extends View {
   }
 
   #openType() {
-    const name = PanPan.TextInput({ placeholder: 'What did you eat?', 'aria-label': 'Food name', autocomplete: 'off', onInput: () => check() });
+    const name = PanPan.TextInput({ placeholder: 'What did you eat?', 'aria-label': 'Food name', autocomplete: 'off', maxlength: MOST_NAME, onInput: () => check() });
     // Text, not type="number": that drops a number typed with a comma
-    const numbers = NUMBERS.map(([field, unit, label]) => ({ field, unit, input: PanPan.TextInput({ inputmode: 'decimal', placeholder: '0', autocomplete: 'off', 'aria-label': label, className: 'pp-num-input', onInput: () => check() }) }));
+    const numbers = NUMBERS.map(([field, unit, label]) => ({ field, unit, input: PanPan.TextInput({ inputmode: 'decimal', placeholder: '0', autocomplete: 'off', maxlength: MOST_DIGITS, 'aria-label': label, className: 'pp-num-input', onInput: () => check() }) }));
     const typed = () => this.#scene.actions.read({ name: name.value, ...Object.fromEntries(numbers.map(({ field, input }) => [field, input.value])) });
-    const choice = this.#choice(() => this.#close(), () => {
+    let saving = false; // a second tap must not add it twice
+    const choice = this.#choice(() => this.#close(), async () => {
       const food = typed();
-      if (!food.ready) return;
-      this.#close();
-      this.#scene.actions.type(food);
+      if (!food.ready || saving) return;
+      const { el } = this.#card;
+      saving = true;
+      try {
+        await this.#scene.actions.type(food);
+      } finally {
+        saving = false; // not saved: what was typed is still there, to try again
+      }
+      if (this.#card?.el === el) this.#close();
     });
     const check = () => { this.#card.add.disabled = !typed().ready; };
     this.#open('type', 'Type in a food', {}, [

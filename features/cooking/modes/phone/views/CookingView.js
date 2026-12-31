@@ -8,6 +8,9 @@ import { MacroController } from '../../../../macros/index.js';
 import { mmss, percentLeft, timerChipText } from '../../../core/services/cooking-text.js';
 import { MealDone } from './parts/MealDone.js';
 
+/** Two taps this close together, in ms, are one double tap */
+const DOUBLE_TAP_MS = 500;
+
 /**
  * Links on the diagram:
  *   ───> CookingController (association) navigates steps and timers
@@ -20,7 +23,7 @@ import { MealDone } from './parts/MealDone.js';
  * The second argument of showStep, `scene`, is not on V4 (see CookingController).
  *
  * new CookingView(controller)               the app's macros
- * new CookingView(controller, { macros })   another MacroController (tests)
+ * new CookingView(controller, { macros, now })   another MacroController and clock, in ms (tests)
  */
 export class CookingView extends View {
   #scene = null;
@@ -32,9 +35,12 @@ export class CookingView extends View {
   #stop = null;
   #macros;
   #meal = null;
+  #now;
+  #nextAt = -Infinity; // when Next was last tapped
 
-  constructor(controller = null, { macros = new MacroController() } = {}) {
+  constructor(controller = null, { macros = new MacroController(), now = Date.now } = {}) {
     super(controller);
+    this.#now = now;
     this.#macros = macros;
   }
 
@@ -135,6 +141,14 @@ export class CookingView extends View {
 
   #build() {
     const button = (label, onClick, name) => PanPan.PrimaryButton({ onClick, 'aria-label': name, children: h('span', {}, label) });
+    // Next turns into Done on the last step: the second tap of a double tap mustn't finish the recipe
+    const onNext = () => {
+      if (!this.#last) {
+        this.#nextAt = this.#now();
+        return this.controller?.nextStep();
+      }
+      return this.#now() - this.#nextAt < DOUBLE_TAP_MS ? undefined : this.controller?.completeSession(true);
+    };
     const parts = {
       dots: h('div', { class: 'pp-steps-dots', 'aria-hidden': true }),
       number: h('span', { class: 'pp-steps-number', 'aria-hidden': true }),
@@ -144,7 +158,7 @@ export class CookingView extends View {
       timer: h('div', { class: 'pp-steps-timer' }),
       others: h('div', { class: 'pp-steps-others' }),
       back: button('Back', () => this.controller?.previousStep(), 'Back one step'),
-      next: button('Next', () => (this.#last ? this.controller?.completeSession(true) : this.controller?.nextStep())),
+      next: button('Next', onNext),
       finished: false,
     };
     parts.card = h('section', { class: 'pp-card pp-steps-card' }, h('div', { class: 'pp-shine-line' }),

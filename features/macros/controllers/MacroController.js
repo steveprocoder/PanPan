@@ -307,6 +307,15 @@ export class MacroController extends Controller {
     const about = this.#about;
     if (!about) return;
     this.#about = null; // a second tap must not add it twice
+    try {
+      await this.#logAbout(about);
+    } catch (error) {
+      this.#about ??= about; // not saved: it is still there, to try again
+      throw error;
+    }
+  }
+
+  async #logAbout(about) {
     if (!about.label) {
       const item = this.#catalogue.findItem(about.itemId);
       await this.logFood(item.itemId, item.toGrams(Number.parseFloat(about.portionUnit)) * about.portions);
