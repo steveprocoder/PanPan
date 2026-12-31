@@ -28,6 +28,7 @@ export default [
   '../features/inventory/kinds/food/tests/food-changes-screens.test.js',
   '../features/inventory/kinds/cookware/tests/cookware.test.js',
   '../features/macros/tests/nutrition.test.js',
+  '../features/macros/tests/macro-models.test.js',
   '../features/ocr/core/tests/scanner-contract.test.js',
   '../features/ocr/core/tests/ocr-engine.test.js',
   '../features/ocr/scanners/receipt/tests/receipt-models.test.js',

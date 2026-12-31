@@ -130,11 +130,11 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | MacroGoal | «M» | `features/macros/models/MacroGoal.js` | V2 | stub | schema `macro-goal.schema.js`, collection `macroGoals`; validate() must call super.validate() first (Phase 6) |
 | MealLogEntry | «M» | `features/macros/models/MealLogEntry.js` | V2 | stub | schema `meal-log-entry.schema.js`, collection `mealLogEntries` |
 | NutritionLog | «M» | `features/macros/models/NutritionLog.js` | V2 | stub | schema `nutrition-log.schema.js`, collection `nutritionLogs` |
-| DailyMacroSummary | «M» | `features/macros/models/DailyMacroSummary.js` | V2 | stub | schema `daily-macro-summary.schema.js`, collection `dailyMacroSummaries` |
+| DailyMacroSummary | «M» | `features/macros/models/DailyMacroSummary.js` | V2 | built | schema `daily-macro-summary.schema.js`. Worked out when needed, never saved |
 | NutritionProfile | «M» | `features/macros/models/NutritionProfile.js` | V2 | built | schema `nutrition-profile.schema.js`, collection `nutritionProfiles`. Its records come from the nutrition source, so it has no seed file |
 | MacroEstimate | «M» | `features/macros/models/MacroEstimate.js` | V2 | built | schema `macro-estimate.schema.js`, collection `macroEstimates` |
-| NutritionService | «M» | `features/macros/services/NutritionService.js` | V2 | stub | Built: `forFood` (Phase 2). The rest are Phase 6 |
-| NutritionDatabase | «M» | `features/macros/services/NutritionDatabase.js` | V2 | built | asks the source named in `nutrition-config.js`: the backend's database, or sample data |
+| NutritionService | «M» | `features/macros/services/NutritionService.js` | V2 | built | `forFood` (Phase 2), the rest Phase 6. An unknown amount makes an estimate incomplete, never zero |
+| NutritionDatabase | «M» | `features/macros/services/NutritionDatabase.js` | V2 | built | asks the source named in `nutrition-config.js`: the backend's database, or sample data. A food's own numbers come first |
 | MacroController | «C» | `features/macros/controllers/MacroController.js` | V2 | stub |  |
 | MacroDashboardView | «V» | `features/macros/views/MacroDashboardView.js` | V2 | stub |  |
 | MealLogView | «V» | `features/macros/views/MealLogView.js` | V2 | stub |  |
@@ -193,6 +193,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `shared/notifications/views/banner.js` | `mountBanner(phone)`: the notification banner over any screen | working |
 | `shared/notifications/tests/notifications.test.js` | Tests for the engine contract, the switch, the mock and NotificationService | working |
 | `shared/notifications/tests/banner.test.js` | Tests for the banner (need a page) | working |
+| `shared/catalogue/services/food-text.js` | How amounts and dates read: `halves`, `fmtAmt`, `amtText`, `useByText`, `shortDay`, `foodName`, `timeText` | working |
 | `shared/catalogue/data/foodFamilies.seed.js` | Seed: 154 food families: 82 from the prototype, and 72 that recipes often ask for | working |
 | `shared/catalogue/data/foodItems.seed.js` | Seed: their 192 items | working |
 | `shared/catalogue/tests/catalogue.test.js` | Tests for the catalogue, conversions and search, and that every seeded food hangs together | working |
@@ -256,7 +257,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/inventory/core/tests/cooked-food.test.js` | Tests for `consumeForRecipe`: which batches, how much, its transactions, undo and events | working |
 | `features/inventory/kinds/food/kind.js` | The food kind: routes `kitchen`, `fridge`, `cupboard`, `foodedit`; collection `foodBatches` | working |
 | `features/inventory/kinds/food/data/foodBatches.seed.js` | Seed: the prototype's kitchen, two meal prep tubs, and honey and lemon used up | working |
-| `features/inventory/kinds/food/services/food-text.js` | How amounts and dates read: `halves`, `fmtAmt`, `amtText`, `useByText`, `shortDay`, `foodName`, `timeText` | working |
+| `features/inventory/kinds/food/services/food-text.js` | Passes on `shared/catalogue/services/food-text.js` to the inventory's files | working |
 | `features/inventory/kinds/food/services/food-tiles.js` | `tilesOf`: one tile per family per place, the most urgent batch first; `OFF_DAYS` | working |
 | `features/inventory/kinds/food/services/food-card-data.js` | `foodCardData`: what the food card says, as plain text and numbers | working |
 | `features/inventory/kinds/food/services/amount-steps.js` | `nextAmount`: how far one tap on + or − moves an amount of food | working |
@@ -399,6 +400,12 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/expiry/tests/ExpiryController.test.js` | Tests for ExpiryAlert and ExpiryController | working |
 | `features/expiry/tests/use-soon-screen.test.js` | Tests for Use soon (need a page) | working |
 | `features/macros/index.js` | Macros public API: `NutritionService`, `NutritionProfile` (routes and collections come in Phase 6) | working |
+| `features/macros/services/default-goals.js` | `DEFAULT_GOALS`: the goals of someone who hasn't set any | working |
+| `features/macros/services/portions.js` | One portion of a food and what it holds: 1 unit, or 100 g or ml, unless the person set another | working |
+| `features/macros/services/own-nutrition.js` | `ownNutrition`: a food's own numbers, kept until the app reloads | working |
+| `features/macros/services/macro-text.js` | How macros and logged amounts are rounded and read | working |
+| `features/macros/services/daily-totals.js` | `summaryOf`: what some entries add up to; `dayOf`, `localTime` | working |
+| `features/macros/tests/macro-models.test.js` | Tests for the models, how amounts read, and what recipes add up to | working |
 | `features/macros/data/nutrition-sample.js` | Sample nutrition per 100 g for every seeded food | working |
 | `features/macros/services/nutrition-config.js` | Which nutrition source to use: `database` with the backend, else `sample` | working |
 | `features/macros/services/DatabaseNutritionSource.js` | The nutrition source on the backend's database, and `loadNutrition()` | working |

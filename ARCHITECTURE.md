@@ -98,7 +98,7 @@ panpan/
 ├─ shared/
 │  ├─ collections.js the collections shared/ owns ({ model, seed }), merged by core/feature-registry.js
 │  ├─ catalogue/     models: FoodFamily, FoodItem
-│  │                 services: FoodCatalogue, UnitConversionService, FoodMatchingService
+│  │                 services: FoodCatalogue, UnitConversionService, FoodMatchingService (+ food-text.js)
 │  │                 data: foodFamilies.seed.js, foodItems.seed.js
 │  ├─ user/          models: UserProfile   data: userProfiles.seed.js
 │  │                 helpers for logging in: services/account.js, controllers/sign-in.js, views/sign-in-screen.js

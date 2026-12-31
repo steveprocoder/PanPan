@@ -1,6 +1,8 @@
-/* NutritionService «M» · diagram V2 · feature: macros · status: stub */
+/* NutritionService «M» · diagram V2 · feature: macros · status: built */
 import { MacroEstimate } from '../models/MacroEstimate.js';
 import { MacroValues } from '../models/MacroValues.js';
+import { summaryOf, dayOf } from './daily-totals.js';
+import { macrosOfGrams } from './portions.js';
 import { NutritionDatabase } from './NutritionDatabase.js';
 
 /**
@@ -9,7 +11,7 @@ import { NutritionDatabase } from './NutritionDatabase.js';
  *   - - > UnitConversionService (dependency) converts quantities
  *   - - > MacroEstimate (dependency) returns values and gaps
  *
- * Built: forFood (Phase 2). The rest come in Phase 6.
+ * Quantities come here in grams already: FoodItem and RecipeIngredient turn them into grams.
  */
 export class NutritionService {
   #database;
@@ -23,22 +25,35 @@ export class NutritionService {
     const profile = this.#database.lookup(item);
     const hasGrams = typeof grams === 'number' && Number.isFinite(grams) && grams >= 0;
     const missingInputs = [profile ? null : 'nutrition', hasGrams ? null : 'quantity'].filter(Boolean);
-    const known = missingInputs.length ? new MacroValues({ energyKcal: 0, proteinGrams: 0, carbohydrateGrams: 0, fatGrams: 0 }) : profile.forGrams(grams);
+    const known = missingInputs.length ? nothing() : profile.forGrams(grams);
     return new MacroEstimate({ status: missingInputs.length ? 'incomplete' : 'complete', missingInputs, knownValues: known.toJSON() });
   }
 
-  /** +forRecipePortion(Recipe recipe, float servingsEaten) MacroEstimate */
+  /**
+   * +forRecipePortion(Recipe recipe, float servingsEaten) MacroEstimate
+   * From the recipe's own foods and amounts, for its baseServings. An ingredient that is no known food, or whose grams nobody knows, makes
+   * it incomplete: the known ones still count, and missingInputs says what is missing. RecipeController fills in each ingredient's item.
+   */
   forRecipePortion(recipe, servingsEaten) {
-    throw new Error('Not built yet: NutritionService.forRecipePortion');
+    const parts = recipe.getIngredients().map(({ item, gramsKnown, baseGrams }) => macrosOfGrams(item, gramsKnown ? baseGrams : null, this));
+    const missingInputs = [...new Set(parts.flatMap((part) => part.missingInputs))];
+    const batch = parts.filter((part) => part.isComplete()).reduce((sum, part) => sum.add(part.getKnownValues()), nothing());
+    if (!parts.length) missingInputs.push('nutrition');
+    return new MacroEstimate({
+      status: missingInputs.length ? 'incomplete' : 'complete', missingInputs,
+      knownValues: batch.scale(servingsEaten / (recipe.baseServings || 1)).toJSON(),
+    });
   }
 
-  /** +forCookedPortion(CookingSession session, float servingsEaten) MacroEstimate */
+  /** +forCookedPortion(CookingSession session, float servingsEaten) MacroEstimate · a portion is the same however many people it was cooked for */
   forCookedPortion(session, servingsEaten) {
-    throw new Error('Not built yet: NutritionService.forCookedPortion');
+    return this.forRecipePortion(session.recipe, servingsEaten);
   }
 
-  /** +sumEntries(List<MealLogEntry> entries) DailyMacroSummary */
+  /** +sumEntries(List<MealLogEntry> entries) DailyMacroSummary · dated by the first entry */
   sumEntries(entries) {
-    throw new Error('Not built yet: NutritionService.sumEntries');
+    return summaryOf(entries.length ? dayOf(entries[0]) : null, entries);
   }
 }
+
+const nothing = () => new MacroValues({ energyKcal: 0, proteinGrams: 0, carbohydrateGrams: 0, fatGrams: 0 });

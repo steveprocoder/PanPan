@@ -10,6 +10,8 @@ FoodFamily, FoodItem, FoodCatalogue, UnitConversionService, FoodMatchingService 
 
 Import a class straight from its file; `shared/` has no `index.js`. `LocalRepository.loadCatalogue()` gives the FoodCatalogue with every family and its items, and `loadInventory()` puts it on the store.
 
+`services/food-text.js` says how amounts and dates read ("1½", "250 g", "Use by Fri"), for the kitchen and the macros.
+
 ## Collections owned
 
 `foodFamilies` and `foodItems`, registered in `shared/collections.js`.
