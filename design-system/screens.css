@@ -38,6 +38,9 @@
    ############################################################################# */
 
 /* Log in: the logo above the email and password, in the middle of the screen */
+/* The app couldn't open (core/start.js): what to do about it, in the middle of the phone */
+.pp-start-failed { align-items: center; justify-content: center; gap: var(--space-16); padding: var(--space-24); text-align: center; }
+
 .pp-login { justify-content: safe center; padding: var(--space-24); }
 .pp-login > * { flex: none; }
 .pp-login-logo { width: 140px; }

@@ -30,6 +30,9 @@ export class Router {
   #busy = false;
   #waiting = [];
 
+  /** Called each time a change is over: core/browser-back.js follows the stack with it */
+  onSettled = null;
+
   /** The element screens are shown in (the .pp-phone frame). */
   mount(root) {
     this.#root = root;
@@ -151,6 +154,7 @@ export class Router {
   #free() {
     this.#busy = false;
     for (const resolve of this.#waiting.splice(0)) resolve();
+    this.onSettled?.();
   }
 
   /** The doors that belong in the page now, bottom first: the top screen, and the ones below it while each says keepBelow. */

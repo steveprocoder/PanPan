@@ -39,7 +39,7 @@ Notation: `models: A, B` means `models/A.js` and `models/B.js`. Every feature an
 
 ```
 panpan/
-├─ index.html                  loads the 2 CSS files and core/app.js (type="module")
+├─ index.html                  loads the 2 CSS files and core/start.js (type="module")
 ├─ CLAUDE.md                   rules (read first, every session)
 ├─ AGENTS.md                   points other AI tools at CLAUDE.md
 ├─ ARCHITECTURE.md             this file
@@ -67,6 +67,7 @@ panpan/
 │
 ├─ core/                       the framework. No PanPan feature logic in here.
 │  ├─ app.js                   boots the app: the notification banner, features, data, data-motion, then the Home screen
+│  ├─ start.js                 loads app.js, or says PanPan couldn't open
 │  ├─ feature-registry.js      one line per feature; merges every collection (the only core file that imports features)
 │  ├─ router.js                screen stack, async go(name, params), back() and backTo(name), card-shuffle transitions
 │  ├─ event-bus.js             emit / on / off, events named 'feature:thing-happened'

@@ -169,8 +169,9 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 
 | File | What it does | Status |
 |---|---|---|
-| `index.html` | The app page: loads the two CSS files and `core/app.js`; holds the `.pp-phone` frame on the `.pp-shell` desk; `?device=se` for the iPhone SE size; `<meta name="panpan-data">` says demo or database; links the favicon and app icons | working |
+| `index.html` | The app page: loads the two CSS files and `core/start.js`; holds the `.pp-phone` frame on the `.pp-shell` desk; `?device=se` for the iPhone SE size; `<meta name="panpan-data">` says demo or database; links the favicon and app icons | working |
 | `core/app.js` | Boots the app: marks `?device=se`, mounts the router, mounts the notification banner and the cover for a sideways phone, registers every feature's routes, logs in and loads the account's data (or loads the demo's seeds), calls each feature's `start()`, sets `data-motion` from Settings, opens Home, suggests installing on a phone | working |
+| `core/start.js` | Loads `core/app.js`; if a file can't be fetched, shows "PanPan couldn't open" with Try again | working |
 | `core/feature-registry.js` | Every feature, one import line each; `collections`: shared/'s and every feature's, merged | working |
 | `shared/collections.js` | The collections shared/ owns (`userProfiles`, `foodFamilies`, `foodItems`), as `{ model, seed }` | working |
 | `shared/user/data/userProfiles.seed.js` | Seed: the demo user with the prototype's default settings, except the alert period (3 days, as the diagram says) | working |
@@ -200,6 +201,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `shared/catalogue/tests/catalogue.test.js` | Tests for the catalogue, conversions and search, and that every seeded food hangs together | working |
 | `core/router.js` | Screen stack: async `go(name, params)`, `back()` and `backTo(name)`, with the card shuffle; ignores taps during a change. `backWhenIdle()` goes back once the change has ended. A route may set `params` and `keepBelow`; after going back it calls the controller's `resume()` | working |
 | `core/tests/router.test.js` | Tests for the router | working |
+| `core/tests/browser-back.test.js` | Tests for the browser's Back button with a pretend history | working |
 | `core/event-bus.js` | `on` / `off` / `emit`, events named `feature:thing-happened` | working |
 | `core/dom.js` | `h(tag, attrs, ...children)`, `svg(tag, attrs, ...children)` and `clear(el)` | working |
 | `core/base/Model.js` | Base of every entity model: schema defaults, `validate`, `toJSON`, `fromJSON` | working |

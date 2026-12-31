@@ -5,6 +5,7 @@ export default [
   './design-check.test.js',
   './seed-files.test.js',
   '../core/tests/router.test.js',
+  '../core/tests/browser-back.test.js',
   '../core/data/tests/HardcodedDataSource.test.js',
   '../core/data/tests/DatabaseDataSource.test.js',
   '../core/data/tests/LocalRepository.test.js',
