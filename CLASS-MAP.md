@@ -228,6 +228,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `backend/gemini.py` | Asks Gemini | working |
 | `backend/recipe_draft.py` | What Gemini is asked, and checking its answers | working |
 | `backend/recipe_idea.py` | "Make something up": what Gemini is told, and checking the recipes it invents | working |
+| `backend/meal_aim.py` | What one portion of a made-up recipe should come to, from the daily goals and today's log | working |
 | `backend/try_idea.py` | Tries "Make something up" by hand with the real Gemini | working |
 | `backend/preview_commit.py`, `backend/commit.txt` | Which commit a branch's preview runs, in the corner of its page. Git fills in the text file (`.gitattributes`) | working |
 | `backend/database.py` | The SQLite tables, connection and seeds | working |

@@ -9,7 +9,7 @@ from contextlib import contextmanager
 
 from flask import Blueprint, current_app, jsonify, request
 
-from . import gemini, recipe_draft, recipe_idea, safe_fetch, social_posts
+from . import gemini, meal_aim, recipe_draft, recipe_idea, safe_fetch, social_posts
 from .accounts import Attempts, current_account, json_text
 from .database import get_database, shared_list
 from .recipe_page import MAX_TEXT, read_recipe_page
@@ -144,14 +144,15 @@ def recipe():
 
 @recipe_import.post("/ideas")
 def ideas():
-    """Three recipes made up from the account's own food: { recipes }, each as /recipe gives it. The app only says what to use first, the cookware and the time."""
-    family_ids, cookware_ids, max_minutes = _asked_for()
+    """Three recipes made up from the account's own food: { recipes }, each as /recipe gives it. The app only says what to use first, the cookware, the time, and what time it is on the phone."""
+    family_ids, cookware_ids, max_minutes, now = _asked_for()
     items, families = shared_list("foodItems"), shared_list("foodFamilies")
     known, profile = {family["familyId"] for family in families}, (_own("userProfiles") or [{}])[0]
     owned = {row.get("cookwareId") for row in _own("cookwareItems") if row.get("owned") is True and isinstance(row.get("cookwareId"), str)}
     wishes = recipe_idea.Wishes(
         _own("foodBatches"), items, families, [i for i in family_ids if i in known], [i for i in cookware_ids if i in owned], max_minutes,
         profile.get("recipeRequests"), profile.get("recipeTurnedDown"), recipe_idea.liked(_own("recipes")),
+        aim=meal_aim.meal_aim(now, profile, _own("macroGoals"), _own("mealLogEntries")), profiles=shared_list("nutritionProfiles"),
     )
     if not wishes.kitchen:
         raise ImportProblem("There’s no food to cook with yet", 422)
@@ -161,7 +162,7 @@ def ideas():
         try:
             settings = _ai(MAKING)  # a second try counts as a question too
             patience = gemini.PATIENCE if extra else recipe_idea.PATIENCE  # a second question starts late, so it has less time
-            return _ask(settings, recipe_idea.IDEAS, [*wishes.parts(), *([extra] if extra else [])], wishes.schema(), "medium", MAKING, patience)
+            return _ask(settings, wishes.instructions(), [*wishes.parts(), *([extra] if extra else [])], wishes.schema(), "medium", MAKING, patience)
         except ImportProblem:
             if extra:
                 return None  # what the first answer had still counts
@@ -181,10 +182,11 @@ def _asked_for():
     body = request.get_json(silent=True)
     body = body if isinstance(body, dict) else {}
     lists, minutes = [body.get("familyIds"), body.get("cookwareIds")], body.get("maxMinutes")
+    sent, now = body.get("localTime"), meal_aim.local_time(body.get("localTime"))  # the server's day can differ from the phone's. Without it there is no aim
     fine = all(isinstance(ids, list) and len(ids) <= MAX_IDS and all(isinstance(i, str) and len(i) <= 100 for i in ids) for ids in lists)
-    if not fine or not (minutes is None or type(minutes) is int and 1 <= minutes <= recipe_draft.MAX_MINUTES):
+    if not fine or not (minutes is None or type(minutes) is int and 1 <= minutes <= recipe_draft.MAX_MINUTES) or (sent is not None and now is None):
         raise ImportProblem("PanPan can’t cook with that", 400)
-    return *lists, minutes
+    return *lists, minutes, now
 
 
 def _own(collection):

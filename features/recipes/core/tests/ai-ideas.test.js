@@ -87,14 +87,15 @@ export async function aNameThatWasUsedGetsANumber() {
   deepEqual(titles(await controller.generateAIRecipe(['fam-eggs'])), ['Eggs skillet 2', 'Eggs stir-fry 2', 'Eggs hash 2']);
 }
 
-export async function theBackendIsSentIdsAndTheTimeOnly() {
+export async function theBackendIsSentIdsTheTimeLimitAndThePhonesTimeOnly() {
   const { ai, waiting } = slowAI();
   const { open } = await setup({ ai });
   recipeSession.filter.maxPreparationMinutes = 30;
   const made = (await open()).generateAIRecipe(['fam-eggs']);
   await tick();
   const [method, path, body] = waiting[0].sent;
-  deepEqual([method, path, body.familyIds, body.maxMinutes, Object.keys(body)], ['POST', 'import/ideas', ['fam-eggs'], 30, ['familyIds', 'cookwareIds', 'maxMinutes']]);
+  deepEqual([method, path, body.familyIds, body.maxMinutes, Object.keys(body)], ['POST', 'import/ideas', ['fam-eggs'], 30, ['familyIds', 'cookwareIds', 'maxMinutes', 'localTime']]);
+  assert(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(body.localTime) && body.localTime.startsWith(today()), 'the phone’s own day and time, with no time zone');
   equal(body.cookwareIds.includes('cw-blender'), false, 'only what you own');
   waiting[0].resolve(found('Mushroom omelette'));
   const [recipe] = await made;

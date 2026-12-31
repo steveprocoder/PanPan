@@ -50,6 +50,13 @@ For each recipe:
   - Raw meat, fish and eggs are always cooked. Never tell people to wash raw meat.
   - uses: the positions in foods (the first is 0) of what goes in at this step or is being cooked in it. Not what comes later.
   - timerSeconds: when the step has one clear waiting or cooking time, else null."""
+# Added to IDEAS only when there is an aim: without one the question is what it always was
+AIM_RULE = """
+
+AIM is what one portion of each recipe should come to. Count it from foods: grams × the kcal or protein per 100 g in KITCHEN ÷ 100, all added up, ÷ serves. For "unit" foods the grams are the amount × the weight of 1.
+- Come within 10% of its kcal. Reach its protein when the food allows it: more meat, fish, eggs, cheese or beans gives more.
+- Change the amounts to get there, first of the main food and the filling part. AIM wins over the usual amounts for one person, such as 75 g of dry pasta or rice.
+- USE FIRST, REQUESTS and a full meal still win over AIM. Never use more than there is."""
 AGAIN = "Some of your recipes can't be used. Write {count} new ones, different from these good ones: {good}. Put these problems right:"
 
 
@@ -309,7 +316,7 @@ def _odd_mixes(turned_down):
 class Wishes:
     """Everything one question is about, worked out once: the food that may be used, what goes first, the cookware, the time, and what the person asked for or turned down."""
 
-    def __init__(self, batches, items, families, family_ids=(), cookware_ids=(), max_minutes=None, requests=None, turned_down=None, liked_titles=(), today=None):
+    def __init__(self, batches, items, families, family_ids=(), cookware_ids=(), max_minutes=None, requests=None, turned_down=None, liked_titles=(), today=None, aim=None, profiles=()):
         self.items, self.families = {item["itemId"]: item for item in items}, {family["familyId"]: family for family in families}
         self.names = food_names(items, families)
         self.requests, self.turned_down, self.liked = checked_requests(requests), checked_turned_down(turned_down, families), list(liked_titles)
@@ -319,6 +326,8 @@ class Wishes:
         self.first = [item_id for item_id, food in self.kitchen.items() if food["family"]["familyId"] in first]
         self.cookware = [cookware_id for cookware_id in COOKWARE if cookware_id in cookware_ids]
         self.max_minutes = max_minutes
+        self.aim = aim  # meal_aim.Aim, or None
+        self.nutrition = _nutrition(profiles)
         self.odd = _odd_mixes(self.turned_down)
         self.plate = plate(items, self.families.values())
         self._sent = self._choose()
@@ -374,13 +383,14 @@ class Wishes:
             food = self.kitchen[item_id]
             item = food["item"]
             measure = f"unit, 1 is {item['gramsPerUnit']} g" if item["measure"] == "unit" else item["measure"]
-            lines.append(f"{item_id} | {food['said']} | {measure} | {food['amount']:g} | {'no date' if food['days'] is None else food['days']}")
+            line = f"{item_id} | {food['said']} | {measure} | {food['amount']:g} | {'no date' if food['days'] is None else food['days']}"
+            lines.append(f"{line} | {self._per_100(item)}" if self.aim else line)
         turned_down = [
             f"{row['title']} | {', '.join(self.families[family_id]['familyName'] for family_id in row['familyIds']) or 'unknown'} | {row['minutes'] or 'unknown'} | {REASONS.get(row['reason'], 'no reason')}"
             for row in self.turned_down[-TOLD_TURNED_DOWN:]
         ]
         return [
-            "KITCHEN (id | food | measure | how much there is | days left)\n" + "\n".join(lines),
+            f"KITCHEN (id | food | measure | how much there is | days left{' | kcal and protein per 100 g' if self.aim else ''})\n" + "\n".join(lines),
             "\n".join([
                 "USE FIRST: " + (", ".join(item_id for item_id in self.first if item_id in self.sent()) or "none"),
                 "COOKWARE: " + (", ".join(f"{cookware_id} = {COOKWARE[cookware_id]}" for cookware_id in self.cookware) or "none"),
@@ -388,11 +398,25 @@ class Wishes:
                 "REQUESTS: " + _listed(self.requests),
                 "TURNED DOWN: " + _listed(turned_down),
                 "LIKED: " + _listed(self.liked),
+                *([f"AIM: about {self.aim.kcal} kcal and at least {self.aim.protein} g of protein for one portion"] if self.aim else []),
             ]),
         ]
 
+    def _per_100(self, item):
+        values = self.nutrition.get(item["profileId"])
+        return f"{values[0]:g} kcal, {values[1]:g} g" if values else "unknown"
+
+    def instructions(self):
+        return IDEAS + AIM_RULE if self.aim else IDEAS
+
     def schema(self):
         return ideas_schema(self.sent(), self.cookware)
+
+
+def _nutrition(profiles):
+    """{ profile id: (kcal, grams of protein) } per 100 g, for the foods where both are known."""
+    found = {row.get("profileId"): (row.get("kcalPer100g"), row.get("proteinPer100g")) for row in _dicts(list(profiles))}
+    return {profile_id: values for profile_id, values in found.items() if all(type(value) in (int, float) and value >= 0 for value in values)}
 
 
 def _listed(lines):
@@ -410,7 +434,7 @@ def for_the_log(problems):
     kept = []
     for problem in problems:
         problem = problem.split(": ", 1)[-1] if "odd: " not in problem else problem  # without the title
-        for secret, plain in (("REQUESTS", "against a request"), ("turned down", "turned down before"), ("there is only", "more than there is"), ("the same main food", "the same main food as another one")):
+        for secret, plain in (("REQUESTS", "against a request"), ("turned down", "turned down before"), ("there is only", "more than there is"), ("the same main food", "the same main food as another one"), ("AIM", "not near the aim")):
             problem = plain if secret in problem else problem
         kept.append(problem)
     return "; ".join(dict.fromkeys(kept))
@@ -437,29 +461,37 @@ def checked_ideas(answer, wishes, good=()):
             title = _line(one.get("title")) or f"recipe {number}"
             problems += [f"{title}: {problem}" for problem in wrong]
         elif len(found) < IDEAS_AT_ONCE:
-            found.append(recipe)
+            found.append(_fitted(recipe, wishes))  # once: the good ones of a first answer come in through good
     return found, problems
 
 
 def make_up(ask, wishes, may_ask_again, log):
     """Up to three good recipes. ask(extra part or None) gives Gemini's answer, or None when a second question fails; log(problems) is told what was wrong.
-    Asks once more when some are missing, have the same main food or aren't a full plate. Those are only shown when there is nothing better."""
+    Asks once more when some are missing, have the same main food, aren't a full plate or are far from the aim. Those are only shown when there is nothing better."""
     good, problems = checked_ideas(ask(None), wishes)
     kept, repeats, same = _apart(good, wishes)
     kept, short, lacking = _full_plates(kept, wishes)
-    if problems or same or lacking:
-        log(problems + same + lacking)
-    enough = len(good) == IDEAS_AT_ONCE and not same and not lacking
+    kept, off, missed = _near_the_aim(kept, wishes)
+    if problems or same or lacking or missed:
+        log(problems + same + lacking + missed)
+    enough = len(good) == IDEAS_AT_ONCE and not same and not lacking and not missed
     if not enough and may_ask_again():
-        answer = ask(again(kept, problems + same + lacking or ["there were too few recipes"]))
+        answer = ask(again(kept, problems + same + lacking + missed or ["there were too few recipes"]))
         good, problems = checked_ideas(answer, wishes, kept)
         kept, more, _ = _apart(good, wishes)
         kept, more_short, lacking = _full_plates(kept, wishes)
-        if problems or lacking:
-            log(problems + lacking)
+        kept, more_off, missed = _near_the_aim(kept, wishes)
+        if problems or lacking or missed:
+            log(problems + lacking + missed)
         repeats += more
         short += more_short
-    for recipe in [*short, *repeats]:  # a different main food first, as variety was asked for before a full plate
+        off += more_off
+    if wishes.aim:
+        kept.sort(key=lambda recipe: -_protein_reached(recipe, wishes))  # the most protein first, as far as the aim asks for it
+        off.sort(key=lambda recipe: abs(portion(recipe, wishes)[0] - wishes.aim.kcal))
+        together, more, _ = _apart([*kept, *off], wishes)  # one far from the aim can have the main food of a better one that came later
+        off, repeats = [recipe for recipe in together if recipe not in kept], repeats + more
+    for recipe in [*off, *short, *repeats]:  # a different main food first, as variety was asked for before a full plate
         if len(kept) < IDEAS_AT_ONCE and not any(_same(recipe, other) for other in kept):
             kept.append(recipe)
     return kept
@@ -516,6 +548,66 @@ def _full_plates(recipes, wishes):
         (short if lacking else kept).append(recipe)
         problems += lacking
     return kept, short, problems
+
+
+# ---- the aim ----
+
+NEAR_ENOUGH, FAR = 0.10, 0.25  # of the aim's kcal: nearer than the first, the amounts stay as Gemini gave them; further than the second, it is asked again
+MOST_CHANGE = 0.3  # of an amount, either way
+CHANGES = [step / 20 for step in range(14, 27)]  # 0.7 to 1.3 times all the amounts
+WHOLE = {"fam-eggs"}  # nobody cooks half an egg
+
+
+def portion(recipe, wishes):
+    """(kcal, grams of protein) of one portion, from the database's values and never from Gemini's sums. None when a food's values aren't known: that is never 0."""
+    values = [wishes.nutrition.get(wishes.items[food["itemId"]]["profileId"]) for food in recipe["ingredients"]]
+    if not all(values):
+        return None
+    return tuple(sum(food["grams"] * value[at] / 100 for food, value in zip(recipe["ingredients"], values)) / recipe["baseServings"] for at in (0, 1))
+
+
+def _fitted(recipe, wishes):
+    """The recipe with all its amounts changed alike, by at most 30%, to come as near to the aim's kcal as it can. The steps never say amounts, so they stay right.
+    Never more than there is, and never short of a part of a full plate it had."""
+    if not wishes.aim or not (now := portion(recipe, wishes)) or abs(now[0] - wishes.aim.kcal) <= NEAR_ENOUGH * wishes.aim.kcal:
+        return recipe
+    lacking = set(_unbalanced(recipe, wishes))
+    choices = [recipe if by == 1 else {**recipe, "ingredients": [_times(food, by, wishes) for food in recipe["ingredients"]]} for by in CHANGES]
+    return min((choice for choice in choices if set(_unbalanced(choice, wishes)) <= lacking), key=lambda choice: abs(portion(choice, wishes)[0] - wishes.aim.kcal))
+
+
+def _times(food, by, wishes):
+    """An ingredient with that many times as much, in an amount people can measure, and never more than there is."""
+    amount, item = food["quantity"], wishes.items[food["itemId"]]
+    if item["measure"] != "unit":
+        step = 5 if amount >= 20 else 1
+    elif food["familyId"] in WHOLE:
+        step = 1
+    else:
+        step = 0.5 if amount % 0.5 == 0 else 0.05  # halves, but garlic and bread come in parts of one: a clove is 0.1 and a slice 0.05
+    changed = round(min(max(round(amount * by / step), 1) * step, wishes.kitchen[food["itemId"]]["amount"], MAX_AMOUNT[item["measure"]]), 2)
+    if abs(changed - amount) <= MOST_CHANGE * amount:  # rounding must not make half an onion of one
+        amount = changed
+    return {**food, "quantity": amount, "grams": round(_grams(item, amount), 2)}
+
+
+def _near_the_aim(recipes, wishes):
+    """(the recipes near the aim's kcal, the others, those as problems for Gemini). Little protein is no problem: it is asked for, but few kitchens have enough for three recipes."""
+    kept, off, problems = [], [], []
+    for recipe in recipes:
+        now = portion(recipe, wishes) if wishes.aim else None
+        if not now or abs(now[0] - wishes.aim.kcal) <= FAR * wishes.aim.kcal:
+            kept.append(recipe)
+            continue
+        off.append(recipe)
+        much = "much, use less" if now[0] > wishes.aim.kcal else "little, use more"
+        problems.append(f"{recipe['title']}: one portion has about {now[0]:.0f} kcal and AIM is {wishes.aim.kcal}. That is too {much} of the main food and the filling part, or give another dish")
+    return kept, off, problems
+
+
+def _protein_reached(recipe, wishes):
+    now = portion(recipe, wishes)
+    return min(now[1], wishes.aim.protein) if now else 0
 
 
 def _same(one, other):

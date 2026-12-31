@@ -1,4 +1,4 @@
-"""Helper, not on class diagram · tests for "Make something up": the food that may be used, what Gemini is told, every check on its recipes, and the limits. Nothing here goes on the internet."""
+"""Helper, not on class diagram · tests for "Make something up": the food that may be used, what Gemini is told, every check on its recipes, the aim for a portion, and the limits. Nothing here goes on the internet."""
 
 import contextlib
 import io
@@ -10,13 +10,14 @@ from datetime import date, timedelta
 from pathlib import Path
 from unittest import mock
 
-from backend import gemini, recipe_idea, recipe_import, try_idea
+from backend import gemini, meal_aim, recipe_idea, recipe_import, try_idea
 from backend.app import create_app
 from backend.database import read_seed
 
 SETTINGS = {"key": "secret-key", "model": "test-model"}
 SHARED = read_seed("shared")
 ITEMS, FAMILIES = list(SHARED["foodItems"].values()), list(SHARED["foodFamilies"].values())
+PROFILES = list(SHARED["nutritionProfiles"].values())
 TODAY = date(2027, 3, 1)
 OWNED = ["cw-oven", "cw-hob", "cw-frying-pan", "cw-saucepan"]
 
@@ -29,8 +30,8 @@ FOOD = [batch("item-eggs", 6, 12), batch("item-mushroom-chestnut", 250, 3), batc
         batch("item-fish", 2, 90), batch("item-rice-basmati", 500, 400), batch("item-onion-red", 1, 2), batch("item-onion-brown", 3, 20), batch("item-beef-mince", 500, 2)]
 
 
-def wishes(batches=FOOD, first=(), cookware=OWNED, minutes=None, requests=None, turned_down=None):
-    return recipe_idea.Wishes(batches, ITEMS, FAMILIES, first, cookware, minutes, requests, turned_down, today=TODAY)
+def wishes(batches=FOOD, first=(), cookware=OWNED, minutes=None, requests=None, turned_down=None, aim=None, profiles=PROFILES):
+    return recipe_idea.Wishes(batches, ITEMS, FAMILIES, first, cookware, minutes, requests, turned_down, today=TODAY, aim=aim and meal_aim.Aim(*aim), profiles=profiles)
 
 
 def step(text, *uses, timer=None):
@@ -417,6 +418,168 @@ class PlateTests(unittest.TestCase):
         self.assertEqual(recipe_idea.for_the_log(["Pie: it has no vegetable, or too little. Add one from KITCHEN"]), "it has no vegetable, or too little. Add one from KITCHEN")
 
 
+GOAL = {"goalId": "goal-1", "userId": "user-1", "dailyEnergyKcal": 2000, "dailyProteinGrams": 130, "dailyCarbohydrateGrams": 230, "dailyFatGrams": 70}
+
+
+def eaten(kcal, protein=13, at="2026-03-02T08:10:00", name="Secret cereal"):
+    return {"entryId": f"meal-{at}-{kcal}", "logId": "log-1", "description": name, "eatenAt": at, "macroSnapshot": {"energyKcal": kcal, "proteinGrams": protein, "carbohydrateGrams": 60, "fatGrams": 5}}
+
+
+class MealAimTests(unittest.TestCase):
+    """What one portion should come to, from what is left of the day."""
+
+    def aim(self, hour, *entries, day="2026-03-02", profile=None, goals=(GOAL,)):
+        return meal_aim.meal_aim(meal_aim.local_time(f"{day}T{hour}:00"), profile or {}, list(goals), list(entries))
+
+    def test_what_is_left_is_shared_over_the_meals_to_come(self):
+        self.assertEqual(self.aim("08:00"), (667, 43))
+        self.assertEqual(self.aim("13:00", eaten(330)), (835, 59))
+        self.assertEqual(self.aim("18:00", eaten(330)), (900, 59))  # 45% of the day at most: 1670 and 117 are left
+        self.assertEqual(self.aim("18:00", eaten(2100, 150)), (400, 26))  # the day is over: a lighter meal, never nothing
+
+    def test_the_hours(self):
+        self.assertEqual([self.aim(hour, eaten(1000))[0] for hour in ("00:00", "10:59", "11:00", "15:59", "16:00", "23:59")], [400, 400, 500, 500, 900, 900])
+
+    def test_a_small_goal_still_gives_a_meal(self):
+        self.assertEqual(self.aim("18:00", eaten(900), goals=[{**GOAL, "dailyEnergyKcal": 800}])[0], 300)
+
+    def test_it_is_the_phones_day_not_the_servers(self):
+        entries = [eaten(500, at="2026-03-01T23:50:00"), eaten(1300, at="2026-03-02T00:10:00")]
+        self.assertEqual([self.aim("23:55", *entries, day=day)[0] for day in ("2026-03-01", "2026-03-02", "2026-03-03")], [900, 700, 900])
+
+    def test_entries_count_as_the_app_shows_them(self):
+        self.assertEqual(self.aim("18:00", *[eaten(260.5, 9.96)] * 5), (695, 59))  # five times 261
+        self.assertEqual(self.aim("18:00", *[eaten(260.5, 19.96)] * 5), (695, 30))  # five times 20.0
+
+    def test_no_aim(self):
+        self.assertIsNone(self.aim("18:00", goals=[]))
+        self.assertIsNone(self.aim("18:00", profile={"macroTrackingEnabled": False}))
+        self.assertIsNone(meal_aim.meal_aim(None, {}, [GOAL], []))
+        for wrong in ({}, {**GOAL, "dailyEnergyKcal": "2000"}, {**GOAL, "dailyEnergyKcal": True}, {**GOAL, "dailyEnergyKcal": 0}, {**GOAL, "dailyProteinGrams": None}):
+            with self.subTest(wrong):
+                self.assertIsNone(self.aim("18:00", goals=[wrong]))
+
+    def test_entries_of_the_wrong_shape_count_as_nothing(self):
+        odd = [{}, {"eatenAt": 5}, {"eatenAt": "2026-03-02T08:00:00"}, {"eatenAt": "2026-03-02T08:00:00", "macroSnapshot": [1]}, eaten("330", None), eaten(-900), eaten(float("nan"))]
+        self.assertEqual(self.aim("08:00", *odd)[0], 667)
+
+    def test_only_the_phones_own_time_is_a_time(self):
+        self.assertEqual(meal_aim.local_time("2026-03-02T18:05:09").hour, 18)
+        for wrong in (None, 5, "", "2026-03-02", "2026-03-02T18:00", "2026-03-02T18:00:00Z", "2026-03-02T18:00:00+02:00", "2026-13-02T18:00:00", "2026-03-02T25:00:00", "2026-03-02T18:00:00\n"):
+            with self.subTest(wrong):
+                self.assertIsNone(meal_aim.local_time(wrong))
+
+
+class FitTests(unittest.TestCase):
+    """Recipes near the aim: counted from the database's values, changed a little, and asked for again when that isn't enough."""
+
+    FULL, FISH, NO_CARBS = PlateTests.FULL, PlateTests.FISH, PlateTests.NO_CARBS  # one portion of the first: 487 kcal
+    CHEESY = dish("Cheesy carrot rice", [("item-rice-basmati", 150), ("item-carrot", 2), ("item-cheese-cheddar", 120)],
+                  step("Boil the rice and carrots for 12 minutes.", 0, 1), step("Stir in the cheddar.", 2))
+
+    def one(self, answer, aim, **asked):
+        asked = wishes(aim=aim, **asked)
+        good, problems = recipe_idea.checked_ideas({"recipes": [answer]}, asked)
+        self.assertEqual(problems, [])
+        return good[0], asked
+
+    def amounts(self, answer, aim, **asked):
+        return [food["quantity"] for food in self.one(answer, aim, **asked)[0]["ingredients"]]
+
+    def make(self, *answers, aim, batches=FOOD):
+        asked, logged, left = [], [], [answer and {"recipes": list(answer)} for answer in answers]
+        found = wishes(batches, aim=aim)
+        good = recipe_idea.make_up(lambda extra: (asked.append(extra), left.pop(0))[1], found, lambda: True, logged.extend)
+        return [recipe["title"] for recipe in good], asked, logged
+
+    def test_a_portion_is_counted_from_the_database(self):
+        recipe, asked = self.one(self.FULL, None)
+        kcal, protein = recipe_idea.portion(recipe, asked)
+        # 300 g of chicken at 120 and 22.5, 150 g of rice at 365 and 7.13, 160 g of carrot at 41 and 0.93, for 2
+        self.assertEqual((round(kcal, 1), round(protein, 1)), (486.6, 39.8))
+
+    def test_a_food_without_values_leaves_the_recipe_alone(self):
+        some = [profile for profile in PROFILES if profile["profileId"] != "np-carrot"]
+        recipe, asked = self.one(self.FULL, (900, 59), profiles=some)
+        self.assertIsNone(recipe_idea.portion(recipe, asked))
+        self.assertEqual([food["quantity"] for food in recipe["ingredients"]], [2, 150, 2])
+        self.assertEqual(recipe_idea._near_the_aim([recipe], asked), ([recipe], [], []))
+
+    def test_near_enough_stays_as_it_is(self):
+        self.assertEqual([self.amounts(self.FULL, (kcal, 40)) for kcal in (450, 487, 530)], [[2, 150, 2]] * 3)
+
+    def test_all_amounts_change_alike_by_30_percent_at_most(self):
+        self.assertEqual(self.amounts(self.FULL, (900, 59)), [2, 195, 2.5])  # there are only 2 chicken breasts
+        self.assertEqual(self.amounts(self.FULL, (300, 20)), [1.5, 105, 1.5])
+        for aim in range(300, 1500, 50):
+            for before, after in zip((2, 150, 2), self.amounts(self.FULL, (aim, 59))):
+                self.assertLessEqual(abs(after - before), before * 0.3 + 0.001, aim)
+
+    def test_never_more_than_there_is(self):
+        little = [batch("item-chicken-breast", 2), batch("item-rice-basmati", 160), batch("item-carrot", 2)]
+        self.assertEqual(self.amounts(self.FULL, (900, 59), batches=little), [2, 160, 2])
+
+    def test_amounts_people_can_measure(self):
+        eggs = dish("Garlic eggs on toast", [("item-eggs", 4), ("item-garlic", 0.2), ("item-bread", 0.2), ("item-cheese-cheddar", 12)],
+                    step("Fry the eggs and garlic for 5 minutes.", 0, 1), step("Toast the bread.", 2), step("Scatter over the cheddar.", 3))
+        amounts = self.amounts(eggs, (600, 30), batches=[*FOOD, batch("item-garlic", 2), batch("item-bread", 1)])
+        self.assertEqual(amounts, [5, 0.25, 0.25, 15])  # a whole egg, a clove and a bit, 5 slices, and no 15.6 g
+
+    def test_a_full_plate_wins(self):
+        just = dish("Small plate", [("item-chicken-breast", 1), ("item-rice-basmati", 105), ("item-carrot", 1)], *self.FULL["steps"])
+        recipe, asked = self.one(just, (150, 10))
+        self.assertEqual(recipe_idea._unbalanced(recipe, asked), [])
+        self.assertGreaterEqual(recipe["ingredients"][1]["grams"], 100)
+
+    def test_a_recipe_is_changed_once(self):
+        aim, asked = (1500, 59), wishes(aim=(1500, 59))
+        first, _ = recipe_idea.checked_ideas({"recipes": [self.FULL]}, asked)
+        again, _ = recipe_idea.checked_ideas({"recipes": [self.FISH]}, asked, first)
+        self.assertEqual([food["quantity"] for food in again[0]["ingredients"]], self.amounts(self.FULL, aim))
+
+    def test_far_from_the_aim_is_asked_for_again(self):
+        big = dish("Big chicken rice", [("item-chicken-breast", 2), ("item-rice-basmati", 300), ("item-carrot", 2)], *self.FULL["steps"])
+        titles, asked, logged = self.make([big, self.FISH, self.CHEESY], [dish("Beef and rice", [("item-beef-mince", 300), ("item-rice-basmati", 150), ("item-carrot", 2)],
+                                          step("Fry the beef and carrots for 10 minutes.", 0, 2), step("Boil the rice.", 1))], aim=(800, 52))
+        self.assertEqual(titles, ["Big chicken rice", "Beef and rice", "Cheesy carrot rice"])  # 45, 36 and 25 g of protein
+        self.assertIn("Fish with rice and onion: one portion has about", asked[1])
+        self.assertIn("and AIM is 800. That is too little, use more of the main food and the filling part, or give another dish", asked[1])
+        self.assertEqual(recipe_idea.for_the_log(logged), "not near the aim")
+
+    def test_it_is_shown_when_nothing_better_comes(self):
+        three = [self.NO_CARBS, self.FISH, self.CHEESY]
+        for second in (None, [], [self.FISH]):
+            with self.subTest(str(second)[:40]):
+                titles, asked, _ = self.make(three, second, aim=(1500, 59))
+                self.assertEqual((titles, len(asked)), (["Cheesy carrot rice", "Fish with rice and onion", "Chicken and carrots"], 2))  # only off the aim first, then short of a full plate
+
+    def test_a_better_one_with_the_same_main_food_goes_first(self):
+        big_fish = dish("Big fish and rice", [("item-fish", 2), ("item-rice-basmati", 400), ("item-onion-brown", 2)], *self.FISH["steps"])
+        titles, _, _ = self.make([self.FISH, self.CHEESY, self.NO_CARBS], [big_fish], aim=(950, 40))
+        self.assertEqual(titles, ["Big fish and rice", "Cheesy carrot rice", "Chicken and carrots"])
+
+    def test_little_protein_is_no_reason_to_ask_again(self):
+        titles, asked, logged = self.make([self.CHEESY, self.FISH, self.FULL], aim=(480, 59))
+        self.assertEqual((len(asked), logged), (1, []))
+        self.assertEqual(titles[0], "Chicken and carrot rice")  # the most protein first
+
+    def test_the_order_stays_when_all_have_enough_protein(self):
+        self.assertEqual(self.make([self.CHEESY, self.FISH, self.FULL], aim=(480, 15))[0], ["Cheesy carrot rice", "Fish with rice and onion", "Chicken and carrot rice"])
+
+    def test_the_question(self):
+        food, rest = wishes(first=["fam-eggs"], aim=(900, 59)).parts()
+        self.assertTrue(food.startswith("KITCHEN (id | food | measure | how much there is | days left | kcal and protein per 100 g)\nitem-eggs | eggs | unit, 1 is 60 g | 6 | 12 | 143 kcal, 12.56 g\n"))
+        self.assertTrue(rest.endswith("LIKED: none\nAIM: about 900 kcal and at least 59 g of protein for one portion"))
+        self.assertEqual(wishes(aim=(900, 59)).instructions(), recipe_idea.IDEAS + recipe_idea.AIM_RULE)
+        self.assertIn("| unknown\n", wishes(aim=(900, 59), profiles=[]).parts()[0])
+
+    def test_without_an_aim_nothing_changes(self):
+        self.assertEqual((wishes().parts(), wishes().instructions(), wishes().schema()), (wishes(profiles=[]).parts(), recipe_idea.IDEAS, wishes(aim=(900, 59)).schema()))
+        self.assertNotIn("AIM", "".join([recipe_idea.IDEAS, *wishes().parts()]))
+        self.assertEqual(self.make([self.CHEESY, self.FISH, self.FULL], aim=None)[0], ["Cheesy carrot rice", "Fish with rice and onion", "Chicken and carrot rice"])
+        self.assertEqual(self.amounts(self.FULL, None), [2, 150, 2])
+
+
 class PatienceTests(unittest.TestCase):
     def test_it_all_fits_in_the_time_cloudflare_allows(self):
         last_pause, a_place = 5, 10
@@ -472,7 +635,7 @@ class IdeasTests(unittest.TestCase):
         self.assertEqual(self.ask(client=self.person("two@example.com"))[:2], (503, {"error": "PanPan can’t make recipes up yet"}))
 
     def test_what_may_be_asked(self):
-        for change in ({"familyIds": "x"}, {"familyIds": [5]}, {"familyIds": None}, {"cookwareIds": ["x" * 101]}, {"cookwareIds": ["x"] * 201}, {"maxMinutes": 0}, {"maxMinutes": 601}, {"maxMinutes": True}, {"maxMinutes": "20"}):
+        for change in ({"familyIds": "x"}, {"familyIds": [5]}, {"familyIds": None}, {"cookwareIds": ["x" * 101]}, {"cookwareIds": ["x"] * 201}, {"maxMinutes": 0}, {"maxMinutes": 601}, {"maxMinutes": True}, {"maxMinutes": "20"}, {"localTime": "now"}, {"localTime": 5}, {"localTime": "2026-03-02T18:00:00Z"}):
             with self.subTest(change):
                 self.assertEqual(self.ask(body={**BODY, **change})[0], 400)
         self.assertEqual([self.ask(body=body)[0] for body in ([], "x", {})], [400] * 3)
@@ -539,7 +702,46 @@ class IdeasTests(unittest.TestCase):
         for words in ("item-eggs", "olives", "Egg soup", "Golden eggs"):
             self.assertNotIn(words, other)
 
+    def with_goals(self, *entries, **profile):
+        self.save(self.client, "macroGoals", "goal-1", GOAL)
+        for entry in entries:
+            self.save(self.client, "mealLogEntries", entry["entryId"], entry)
+        if profile:
+            self.save(self.client, "userProfiles", "user-1", {"userId": "user-1", **profile})
+
+    def question(self, time="2026-03-02T18:00:00"):
+        """(the instructions, both parts as one text)"""
+        asked = self.ask(self.three(), {}, body={**BODY, "localTime": time} if time else BODY)[2]
+        return asked[0][1], "\n".join(asked[0][2])
+
+    def test_the_aim_comes_from_the_saved_goals_and_todays_log(self):
+        before = self.question()
+        self.assertEqual((before[0], "AIM" in before[1]), (recipe_idea.IDEAS, False))  # no goals: the question it always was
+        self.with_goals(eaten(1300, 100), eaten(777, 7, at="2026-03-01T19:00:00"), macroTrackingEnabled=True)
+        instructions, said = self.question()
+        self.assertEqual(instructions, recipe_idea.IDEAS + recipe_idea.AIM_RULE)
+        self.assertIn("AIM: about 700 kcal and at least 30 g of protein for one portion", said)
+        self.assertIn("AIM: about 900 kcal", self.question("2026-03-03T18:00:00")[1])  # tomorrow on the phone, whatever day the server has
+        self.assertEqual(self.question(None), before)  # an app from before this, which doesn't send the time
+
+    def test_macro_tracking_off_means_no_aim(self):
+        before = self.question()
+        self.with_goals(eaten(1300), macroTrackingEnabled=False)
+        self.assertEqual(self.question(), before)
+
+    def test_what_was_eaten_and_the_goals_are_never_sent(self):
+        self.with_goals(eaten(1317, 41.7), macroTrackingEnabled=True)
+        with self.assertLogs(self.app.logger, "WARNING") as logged:
+            _, _, asked = self.ask(self.three(), {}, body={**BODY, "localTime": "2026-03-02T18:00:00"})
+        self.assertEqual(len(asked), 2)
+        for secret in ("Secret cereal", "1317", "41.7", "2000", "130 g", "2026-03-02", "goal-1", "log-1"):
+            self.assertNotIn(secret, "\n".join(asked[0][2]) + asked[1][2][-1])
+        for secret in ("683", "kcal", "AIM"):  # the aim, and how far a recipe is from it
+            self.assertNotIn(secret, "".join(logged.output))
+
     def test_records_of_the_wrong_shape(self):
+        self.save(self.client, "macroGoals", "goal-1", {"dailyEnergyKcal": ["x"]})
+        self.save(self.client, "mealLogEntries", "m", {"eatenAt": 5, "macroSnapshot": "x"})
         self.save(self.client, "userProfiles", "user-1", {"recipeRequests": {"a": 1}, "recipeTurnedDown": [5, {"title": "x", "familyIds": [["y"]], "reason": ["mix"], "minutes": "z", "at": 3}]})
         self.save(self.client, "recipes", "r", {"title": ["x"], "sourceType": "generated", "saved": True})
         self.save(self.client, "cookwareItems", "c", {"cookwareId": ["x"], "owned": True})
@@ -560,6 +762,14 @@ class TryItTests(unittest.TestCase):
         for words in ("asks once more", "real limit", "Gemini's recipes", "PanPan's versions", "there is no title"):
             self.assertIn(words, said.getvalue())
         self.assertNotIn("secret-key", said.getvalue())
+
+    def test_an_aim_and_what_a_portion_has(self):
+        with mock.patch.object(gemini, "ai_settings", return_value=SETTINGS), mock.patch.object(gemini, "ask", return_value={"recipes": [FitTests.NO_CARBS]}) as ask, contextlib.redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(try_idea.main(["--aim", "900"]), 0)
+        self.assertIn("AIM: about 900 kcal and at least 59 g of protein", ask.call_args.args[2][1])
+        self.assertRegex(said.getvalue(), r"--- One portion ---")
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            try_idea.main(["--aim", "20"])
 
 
 if __name__ == "__main__":

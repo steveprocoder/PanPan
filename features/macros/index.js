@@ -37,6 +37,9 @@ export { totalsScene } from './services/day-scene.js';
 export { loggedWords } from './services/day-scene.js';
 export { foodEntry } from './services/log-entries.js';
 
+/** A Date as the food log holds it, in the phone's own time: '2026-03-02T18:00:00' (Make something up sends it to the backend) */
+export { localTime } from './services/daily-totals.js';
+
 /** How macros read: estimateText(estimate) { line: '761 kcal · P 69 g · C 90 g · F 13 g', note }, portionsText(1.5) '1½ portions'. showLogMessage(el, message): "Added banana to your calories…" with Undo */
 export { estimateText, portionsText, roundMacros } from './services/macro-text.js';
 export { showLogMessage } from './views/parts/log-message.js';

@@ -18,6 +18,7 @@ MacroValues, MacroGoal, MealLogEntry, NutritionLog, DailyMacroSummary, Nutrition
 - `NutritionDatabase`: `new NutritionDatabase(null, { own: false })` gives only what the database says ("Use database values")
 - `ownNutrition`, `portionOf`, `portionMacros`, `usualPortion`, `macroTag`: one portion of a food, and the calorie tag
 - `totalsScene`, `estimateText`, `portionsText`, `roundMacros`, `loggedWords`, `foodEntry`, `showLogMessage`: how macros read, and the message after logging
+- `localTime`: a date and time as the food log holds it, which "Make something up" sends to the backend
 - `StepRow`, `keepFocus`: a row with − and +, and drawing it again without losing the focus
 - `NutritionProfile`: the label scanner makes one from a nutrition label
 - `start()`: fetches the nutrition values when they come from the database (`core/app.js` waits for it), then follows the plate

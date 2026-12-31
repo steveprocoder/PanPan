@@ -1,6 +1,7 @@
 /* AIRecipeService «M» · diagram V4 · feature: recipes · status: built */
 import { api as appApi } from '../../../../core/data/api.js';
 import { DATA_SOURCE } from '../../../../core/data/config.js';
+import { localTime } from '../../../macros/index.js';
 import { RecipeIngredient } from '../models/RecipeIngredient.js';
 import { RecipeStep } from '../models/RecipeStep.js';
 import { mockIdeas } from './mock-ideas.js';
@@ -32,12 +33,14 @@ export class AIRecipeService {
 
   /**
    * +generateRecipe(List<FoodFamily> families, List<CookwareItem> cookware, RecipeFilter filter) List<Recipe> · up to three, not saved.
-   * families are the foods to use first: the backend reads the rest of the kitchen itself. Throws an ApiError when there are none.
+   * families are the foods to use first: the backend reads the rest of the kitchen itself, and what is left of the daily goals on the phone's day,
+   * which is why it is told the phone's time. Throws an ApiError when there are none.
    */
   async generateRecipe(families, cookware, filter) {
     if (!this.#api && this.#demoWait) await new Promise((resolve) => { setTimeout(resolve, this.#demoWait); });
     const { recipes } = this.#api ? await this.#api('POST', 'import/ideas', {
       familyIds: families.map(({ familyId }) => familyId), cookwareIds: cookware.map(({ cookwareId }) => cookwareId), maxMinutes: filter.maxPreparationMinutes,
+      localTime: localTime(new Date()),
     }) : { recipes: mockIdeas(families) };
     return recipes.map((found) => fill(newGeneratedRecipe({ title: found.title }), found));
   }
