@@ -193,9 +193,9 @@ panpan/
 │  ├─ macros/     models: MacroValues, MacroGoal, MealLogEntry, NutritionLog,
 │  │                      DailyMacroSummary, NutritionProfile, MacroEstimate
 │  │              services: NutritionService, NutritionDatabase
-│  │                        (+ nutrition-config.js, nutrition-source-contract.js, SampleNutritionSource.js)
+│  │                        (+ nutrition-config.js, nutrition-source-contract.js, UsdaNutritionSource.js, SampleNutritionSource.js)
 │  │                        and helpers for the log, its texts, portions, own numbers and the plate (see its README)
-│  │              data: nutrition-sample.js, macroGoals, nutritionLogs, mealLogEntries (.seed.js)
+│  │              data: usda-foods.js, nutrition-usda.js, nutrition-sample.js, macroGoals, nutritionLogs, mealLogEntries (.seed.js)
 │  │              controllers: MacroController
 │  │              views: MacroDashboardView, MealLogView, MacroGoalView   (+ parts/)
 │  ├─ home/       controllers: HomeController
@@ -213,6 +213,7 @@ panpan/
    ├─ test-runner.html         runs every test listed in tools/tests.js
    ├─ tests.js                 one line per test file
    ├─ assert.js                tiny assert helpers for tests
+   ├─ import-usda.mjs          writes features/macros/data/nutrition-usda.js from USDA's download
    └─ export-seeds.mjs         writes backend/seed/ from the seed files (seed-files.js; seed-files.test.js checks it was run)
 ```
 
@@ -323,11 +324,12 @@ Nothing else changes. If something else would need to change, the model or view 
 
 ### Nutrition data
 
-Nutrition values come through a seam like the data layer's, inside `features/macros/`. They are sample data, not a mock.
+Nutrition values come through a seam like the data layer's, inside `features/macros/`. They are USDA FoodData Central's, with PanPan's own estimate for the 12 foods USDA has no fair match for.
 
-- `NutritionDatabase.lookup(item)` asks the one source named in `services/nutrition-config.js` (`database` when the backend serves the app, else `sample`) and returns a NutritionProfile, or null.
-- A source follows `services/nutrition-source-contract.js`: `sourceName`, `lookup(item)`, `isAvailable()`. `SampleNutritionSource` reads `data/nutrition-sample.js`, by the item's `profileId`.
-- A real source (CoFID, Open Food Facts) is a new file beside it, one line in `SOURCES` in `NutritionDatabase.js`, and its name in the config.
+- `NutritionDatabase.lookup(item)` asks the one source named in `services/nutrition-config.js` (`database` when the backend serves the app, else `usda`) and returns a NutritionProfile, or null.
+- A source follows `services/nutrition-source-contract.js`: `sourceName`, `lookup(item)`, `isAvailable()`. `UsdaNutritionSource` reads `data/nutrition-usda.js`, then the estimates in `data/nutrition-sample.js`, by the item's `profileId`. The backend's values are the same ones, through `backend/seed/shared.json`.
+- `data/nutrition-usda.js` is generated: `tools/import-usda.mjs` writes it from USDA's download and `data/usda-foods.js`. Never edit it by hand (`features/macros/README.md` says how to run it).
+- Another source (CoFID, Open Food Facts) is a new file beside it, one line in `SOURCES` in `NutritionDatabase.js`, and its name in the config.
 - Other features use `NutritionService` from the macros `index.js`. `forFood(item, grams)` gives an incomplete estimate, never a zero, when the food or the amount is unknown.
 - A food's own numbers (Food macros) come before the source's, everywhere, until the app reloads: V4's LocalRepository has no operation to save them.
 

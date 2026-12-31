@@ -141,10 +141,10 @@ export async function mealDoneLogsWhatYouAteOnce() {
     await finish(kit);
     equal(el.dataset.screenLabel, 'Meal done');
     equal(el.querySelector('h1').textContent, 'Chicken tomato pasta');
-    deepEqual(portion(el), ['You made 2 portions', '1 portion', '761 kcal · P 69 g · C 90 g · F 13 g', 'Log it']);
+    deepEqual(portion(el), ['You made 2 portions', '1 portion', '691 kcal · P 55 g · C 85 g · F 10 g', 'Log it']);
     press('More');
     await settle();
-    deepEqual(portion(el).slice(1, 3), ['1½ portions', '1142 kcal · P 103 g · C 136 g · F 19 g']);
+    deepEqual(portion(el).slice(1, 3), ['1½ portions', '1036 kcal · P 83 g · C 127 g · F 15 g']);
     press('More');
     press('More');
     equal(el.querySelector('[aria-label="More"]').disabled, true, 'no more than all of them');
@@ -159,7 +159,7 @@ export async function mealDoneLogsWhatYouAteOnce() {
     equal(el.querySelector('[role="status"]').textContent, 'Logged 1 portion on today’s macros.');
     deepEqual([...el.querySelectorAll('.pp-receipt-actions button')].map((button) => button.textContent), ['Home', 'My Macros']);
     deepEqual([...el.querySelectorAll('.pp-step-btn')].map((button) => button.disabled), [true, true]);
-    assert(phone.querySelector(':scope > .pp-toast').textContent.startsWith('Added chicken tomato pasta to your calories for today1 portion · 761 kcal'), 'on the phone, so it stays when My Macros opens');
+    assert(phone.querySelector(':scope > .pp-toast').textContent.startsWith('Added chicken tomato pasta to your calories for today1 portion · 691 kcal'), 'on the phone, so it stays when My Macros opens');
     await controller.resume();
     equal(el.querySelectorAll('[role="status"].pp-meal-saved').length, 1, 'coming back changes nothing');
     const meals = await mealsOf(repository);

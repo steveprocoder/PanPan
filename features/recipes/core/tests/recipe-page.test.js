@@ -150,10 +150,10 @@ export async function onePortionsMacrosComeAfterTheCookware() {
   await on(PASTA, async ({ el, press }) => {
     await settle();
     const chip = el.querySelector('.pp-recipe-macros');
-    equal(chip.textContent, 'Each: 761 kcal · P 69 g · C 90 g · F 13 g');
+    equal(chip.textContent, 'Each: 691 kcal · P 55 g · C 85 g · F 10 g');
     assert(chip.previousElementSibling.querySelector('.pp-recipe-kit'), 'straight after the cookware');
     await press('One person more');
-    deepEqual([el.querySelector('.pp-recipe-macros').textContent, el.querySelectorAll('.pp-recipe-macros').length], ['Each: 761 kcal · P 69 g · C 90 g · F 13 g', 1], 'for one portion, however many people');
+    deepEqual([el.querySelector('.pp-recipe-macros').textContent, el.querySelectorAll('.pp-recipe-macros').length], ['Each: 691 kcal · P 55 g · C 85 g · F 10 g', 1], 'for one portion, however many people');
   });
 }
 

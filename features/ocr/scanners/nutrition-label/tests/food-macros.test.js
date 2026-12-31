@@ -63,18 +63,18 @@ export async function weighedFoodStepsIn25MlOr10G() {
 
 export async function theNumbersStepByTenAndByOneWithinTheirLimits() {
   await onFood('item-banana', async ({ shown, values }) => {
-    deepEqual(values(), ['107 kcal', '1.2 g', '27.6 g', '0.4 g']);
+    deepEqual(values(), ['107 kcal', '1.3 g', '24.3 g', '0.4 g']);
     await shown.actions.value('energyKcal', 1);
     await shown.actions.value('proteinGrams', 1);
     await shown.actions.value('fatGrams', -1);
-    deepEqual([values(), shown.rows[3].canLess], [['117 kcal', '2.2 g', '27.6 g', '0 g'], false]);
+    deepEqual([values(), shown.rows[3].canLess], [['117 kcal', '2.3 g', '24.3 g', '0 g'], false]);
     for (let i = 0; i < 320; i += 1) {
       await shown.actions.value('energyKcal', 1);
       await shown.actions.value('carbohydrateGrams', 1);
     }
     deepEqual([values()[0], values()[2]], ['3000 kcal', '300 g']);
     shown.actions.reset();
-    deepEqual(values(), ['107 kcal', '1.2 g', '27.6 g', '0.4 g'], 'Use database values');
+    deepEqual(values(), ['107 kcal', '1.3 g', '24.3 g', '0.4 g'], 'Use database values');
   });
 }
 

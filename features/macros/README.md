@@ -33,7 +33,21 @@ Nearly every feature imports this file, so nothing in macros imports another fea
 
 ## Nutrition source
 
-NutritionDatabase asks one source, named in `services/nutrition-config.js`. With the backend that is `database` (the values below, fetched once by `start()`), otherwise `sample`: `data/nutrition-sample.js` holds values per 100 g for every seeded food, found by `profileId`. They were worked out once in the prototype's order: `MACRO_100` for the item, then for its family, then `MACRO_TYPE` for its food type, then 100 kcal, 3 g protein, 15 g carbs and 3 g fat. To add a real source, follow `services/nutrition-source-contract.js` (ARCHITECTURE.md section 4).
+NutritionDatabase asks one source, named in `services/nutrition-config.js`. With the backend that is `database` (the values below, fetched once by `start()`), otherwise `usda`. Both hold the same values per 100 g, found by `profileId`:
+
+- **180 foods have USDA's values.** `data/usda-foods.js` says which USDA food each one is, and `tools/import-usda.mjs` writes `data/nutrition-usda.js` from the download. They are SR Legacy foods, because each of those has all four values. PanPan weighs food as you buy it, so meat, pasta and rice are raw or dry.
+- **12 foods keep PanPan's estimate** in `data/nutrition-sample.js`, because USDA has no fair match: UK products such as back bacon and halloumi, a dish, and a whole chicken weighed with its bones. That file still holds the prototype's estimate for every food (`SampleNutritionSource`).
+- **Carbs are without fibre**, as on UK labels, so a scanned label and the database mean the same thing. USDA's own number includes it. Prawns and coconut milk have no fibre value, so nothing is taken off.
+- A profile's `dataSource` says where its values come from (`USDA SR Legacy 171077` or `PanPan estimate`). No screen shows it.
+
+**Import again, or add a food.** Download the full CSV release from fdc.nal.usda.gov into the project folder (git ignores `FoodData_Central_csv_*/`). For a new food, add its line to `data/usda-foods.js`, or to `data/nutrition-sample.js` when USDA has no fair match. Then run:
+
+1. `node tools/import-usda.mjs FoodData_Central_csv_2026-10-29`. It stops and writes nothing when a food or a value is missing, and prints the foods whose calories moved a lot.
+2. `node tools/export-seeds.mjs`, so the backend gets the same values the next time it starts.
+
+Another source follows `services/nutrition-source-contract.js` (ARCHITECTURE.md section 4).
+
+**Credit.** U.S. Department of Agriculture, Agricultural Research Service. FoodData Central, 2026-10-29 release. fdc.nal.usda.gov.
 
 ## Events
 
@@ -55,7 +69,7 @@ Listens to `inventory:food-eaten` and `inventory:undone` all the time (`services
 
 ## Mocks
 
-None. The nutrition values are sample data, not a mock. Values from a mock label scan carry the "Mock" chip.
+None. The nutrition values are USDA's, or an estimate for 12 foods, and never a mock. Values from a mock label scan carry the "Mock" chip.
 
 ## How to add a datapoint
 

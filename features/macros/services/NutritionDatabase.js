@@ -3,14 +3,15 @@ import { NutritionProfile } from '../models/NutritionProfile.js';
 import { NUTRITION_SOURCE } from './nutrition-config.js';
 import { DatabaseNutritionSource } from './DatabaseNutritionSource.js';
 import { SampleNutritionSource } from './SampleNutritionSource.js';
+import { UsdaNutritionSource } from './UsdaNutritionSource.js';
 import { check } from './nutrition-source-contract.js';
 import { ownNutrition } from './own-nutrition.js';
 
 /** The source for each name nutrition-config.js may give. */
-const SOURCES = { sample: SampleNutritionSource, database: DatabaseNutritionSource };
+const SOURCES = { usda: UsdaNutritionSource, sample: SampleNutritionSource, database: DatabaseNutritionSource };
 
 /**
- * Looks foods up in the nutrition source nutrition-config.js names (the backend's database, or sample data), and hands out NutritionProfile models.
+ * Looks foods up in the nutrition source nutrition-config.js names (the backend's database, or the same USDA values in the frontend), and hands out NutritionProfile models.
  * Profiles come from the source, not from LocalRepository.
  * A food the person set their own numbers for gives those instead (own-nutrition.js).
  * new NutritionDatabase()                       the source in nutrition-config.js

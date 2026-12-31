@@ -134,7 +134,7 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | NutritionProfile | «M» | `features/macros/models/NutritionProfile.js` | V2 | built | schema `nutrition-profile.schema.js`, collection `nutritionProfiles`. Its records come from the nutrition source, so it has no seed file |
 | MacroEstimate | «M» | `features/macros/models/MacroEstimate.js` | V2 | built | schema `macro-estimate.schema.js`, collection `macroEstimates` |
 | NutritionService | «M» | `features/macros/services/NutritionService.js` | V2 | built | `forFood` (Phase 2), the rest Phase 6. An unknown amount makes an estimate incomplete, never zero |
-| NutritionDatabase | «M» | `features/macros/services/NutritionDatabase.js` | V2 | built | asks the source named in `nutrition-config.js`: the backend's database, or sample data. A food's own numbers come first |
+| NutritionDatabase | «M» | `features/macros/services/NutritionDatabase.js` | V2 | built | asks the source named in `nutrition-config.js`: the backend's database, or the same USDA values in the frontend. A food's own numbers come first |
 | MacroController | «C» | `features/macros/controllers/MacroController.js` | V2 | built | logs nothing and previews nothing while macro tracking is off |
 | MacroDashboardView | «V» | `features/macros/views/MacroDashboardView.js` | V2 | built | My Macros, with MealLogView inside it. Its `scene` arguments are not on V4 |
 | MealLogView | «V» | `features/macros/views/MealLogView.js` | V2 | built | adding food and the eaten list, inside My Macros |
@@ -426,11 +426,15 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/macros/tests/macros-screen.test.js` | Tests for My Macros (need a page) | working |
 | `features/macros/tests/plate-listener.test.js` | Tests for the plate and its Undo | working |
 | `features/macros/tests/macros-kit.js` | What the macros tests share | working |
-| `features/macros/data/nutrition-sample.js` | Sample nutrition per 100 g for every seeded food | working |
-| `features/macros/services/nutrition-config.js` | Which nutrition source to use: `database` with the backend, else `sample` | working |
+| `features/macros/tests/usda-nutrition.test.js` | Tests for the USDA values and the estimates beside them | working |
+| `features/macros/data/usda-foods.js` | Which USDA food each of PanPan's foods is | working |
+| `features/macros/data/nutrition-usda.js` | USDA's nutrition per 100 g, written by `tools/import-usda.mjs` | working |
+| `features/macros/data/nutrition-sample.js` | PanPan's estimates per 100 g for every seeded food, used where USDA has no fair match | working |
+| `features/macros/services/nutrition-config.js` | Which nutrition source to use: `database` with the backend, else `usda` | working |
+| `features/macros/services/UsdaNutritionSource.js` | The nutrition source without the backend: USDA's values, then the estimates | working |
 | `features/macros/services/DatabaseNutritionSource.js` | The nutrition source on the backend's database, and `loadNutrition()` | working |
 | `features/macros/services/nutrition-source-contract.js` | The nutrition source contract and `check(source)` | working |
-| `features/macros/services/SampleNutritionSource.js` | The sample nutrition source | working |
+| `features/macros/services/SampleNutritionSource.js` | The nutrition source with the estimates alone | working |
 | `features/macros/tests/nutrition.test.js` | Tests for the nutrition seam | working |
 | `features/home/index.js` | Home public API: the `home` route | working |
 | `features/home/tests/HomeController.test.js` | Tests for HomeController | working |
@@ -454,6 +458,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `tools/seed-files.js` | What `backend/seed/` must hold, from the frontend's seed files | working |
 | `tools/seed-files.test.js` | Checks that `backend/seed/` is up to date | working |
 | `tools/export-seeds.mjs` | Writes `backend/seed/` (run with Node) | working |
+| `tools/import-usda.mjs` | Writes `nutrition-usda.js` from USDA's download (run with Node) | working |
 | `tools/assert.js` | `assert`, `equal`, `deepEqual`, `throws`, `rejects` | working |
 | `design-system/components/index.js` | The `PanPan` namespace: the only import path for components | working |
 | design-system/components/ (15 files) | The 15 components, listed one by one in `design-system/components/CATALOGUE.md` | working |

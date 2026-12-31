@@ -28,6 +28,7 @@ export default [
   '../features/inventory/kinds/food/tests/food-changes-screens.test.js',
   '../features/inventory/kinds/cookware/tests/cookware.test.js',
   '../features/macros/tests/nutrition.test.js',
+  '../features/macros/tests/usda-nutrition.test.js',
   '../features/macros/tests/macro-models.test.js',
   '../features/macros/tests/MacroController.test.js',
   '../features/macros/tests/macros-screen.test.js',

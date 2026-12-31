@@ -40,9 +40,9 @@ export function whatIsMissingMakesItIncompleteNotZero() {
   deepEqual(service({ isAvailable: () => false }).forFood({ itemId: 'known' }, 50).missingInputs, ['nutrition'], 'a source that can’t be reached');
 }
 
-export function theSampleSourceIsTheDefault() {
+export function theUsdaSourceIsTheDefaultWithoutTheBackend() {
   const database = new NutritionDatabase();
-  equal(database.sourceName, 'Sample data');
+  equal(database.sourceName, 'USDA FoodData Central');
   equal(database.lookup({ itemId: 'item-milk', profileId: 'np-milk' }).kcalPer100g, 50);
   equal(database.lookup({ itemId: 'x', profileId: 'toString' }), null, 'not a name every object has');
 }

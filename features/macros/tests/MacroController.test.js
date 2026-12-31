@@ -64,7 +64,7 @@ export async function aSearchedFoodIsAddedWithItsPortions() {
     deepEqual(actions().search('bana').map(({ icon, label }) => [icon, label])[0], ['banana', 'Banana']);
     equal(actions().search('a').length, 4, 'at most four');
     actions().pick('item-banana');
-    deepEqual([told.about.scene.per, told.about.scene.amount, told.about.scene.total], ['~107 kcal each', '×1', '107 kcal · P 1 g · C 28 g · F 0 g']);
+    deepEqual([told.about.scene.per, told.about.scene.amount, told.about.scene.total], ['~107 kcal each', '×1', '107 kcal · P 1 g · C 24 g · F 0 g']);
     actions().moreOfIt();
     deepEqual([told.about.scene.amount, told.preview.value.getKnownValues().energyKcal], ['×1½', 160.5]);
     for (let i = 0; i < 30; i += 1) actions().moreOfIt();
@@ -158,8 +158,8 @@ export async function aCookedMealIsLoggedOnceAndStandsOnItsOwn() {
   equal(await controller.logCookedPortion(session, 1), null, 'a second time does nothing');
   const saved = (await repository.loadNutritionLog('user-1')).entries.filter((other) => other.sessionId === 'session-1');
   deepEqual([saved.length, saved[0].description, saved[0].portionAmount, saved[0].portionUnit, saved[0].itemId, saved[0].recipeId], [1, 'Beans and pasta', 1.5, 'portion', 'item-pasta-penne', 'recipe-made-up']);
-  deepEqual([saved[0].estimateStatus, saved[0].getMacroSnapshot().energyKcal], ['incomplete', 540], 'what is known counts, and it says the rest is missing');
-  deepEqual([controller.message.id, controller.message.sub], [entry.entryId, '1½ portions · 540 kcal']);
+  deepEqual([saved[0].estimateStatus, saved[0].getMacroSnapshot().energyKcal], ['incomplete', 556.5], 'what is known counts, and it says the rest is missing');
+  deepEqual([controller.message.id, controller.message.sub], [entry.entryId, '1½ portions · 557 kcal']);
   equal((await repository.loadSavedRecipes()).some((recipe) => recipe.recipeId === 'recipe-made-up'), false, 'the recipe is not saved');
   equal((await controller.loadDay(today())).hasIncompleteEntries(), true);
   equal((await controller.logRecipePortion(session.recipe, 1)).entrySource, 'recipe');

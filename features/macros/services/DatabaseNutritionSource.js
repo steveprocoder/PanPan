@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · the nutrition source for the backend's SQLite database: the same sample values, stored there. loadNutrition() fetches them once as the app opens, because lookup() answers at once */
+/* Helper, not on class diagram · the nutrition source for the backend's SQLite database: the values UsdaNutritionSource gives, stored there. loadNutrition() fetches them once as the app opens, because lookup() answers at once */
 import { api as appApi } from '../../../core/data/api.js';
 
 let profiles = new Map();

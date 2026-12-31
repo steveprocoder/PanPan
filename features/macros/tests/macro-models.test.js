@@ -79,15 +79,15 @@ export function anAmountIsWorkedOutFromTheRoundedPortion() {
 export function aRecipeAddsUpItsOwnFoods() {
   const nutrition = new NutritionService();
   const pasta = recipe(2, uses('item-chicken-breast', 300), uses('item-pasta-penne', 200));
-  deepEqual(listOf(nutrition.forRecipePortion(pasta, 1).getKnownValues()).map(Math.round), [608, 60, 72, 8]);
-  equal(Math.round(nutrition.forCookedPortion({ recipe: pasta, servings: 6 }, 0.5).getKnownValues().energyKcal), 304, 'half of one portion, however many it was cooked for');
+  deepEqual(listOf(nutrition.forRecipePortion(pasta, 1).getKnownValues()).map(Math.round), [551, 47, 72, 5]);
+  equal(Math.round(nutrition.forCookedPortion({ recipe: pasta, servings: 6 }, 0.5).getKnownValues().energyKcal), 276, 'half of one portion, however many it was cooked for');
 }
 
 export function anUnknownAmountMakesARecipeIncompleteNotZero() {
   const nutrition = new NutritionService();
   const known = uses('item-pasta-penne', 200);
   const noGrams = nutrition.forRecipePortion(recipe(1, known, { item: item('item-garlic'), gramsKnown: false, baseGrams: null }), 1);
-  deepEqual([noGrams.isComplete(), noGrams.missingInputs, noGrams.getKnownValues().energyKcal], [false, ['quantity'], 720], 'what is known still counts');
+  deepEqual([noGrams.isComplete(), noGrams.missingInputs, noGrams.getKnownValues().energyKcal], [false, ['quantity'], 742], 'what is known still counts');
   const noFood = nutrition.forRecipePortion(recipe(1, known, { item: null, gramsKnown: false, baseGrams: null }), 1);
   deepEqual([noFood.isComplete(), noFood.missingInputs], [false, ['nutrition', 'quantity']]);
   equal(nutrition.forRecipePortion(recipe(1), 1).isComplete(), false, 'no ingredients');
@@ -101,7 +101,7 @@ export function yourOwnNumbersAreUsedInsteadOfTheDatabases() {
     ownNutrition.set(breast.itemId, { portion: 2, profile: { profileId: 'own', kcalPer100g: 400 / grams * 100, proteinPer100g: 1, carbohydratePer100g: 1, fatPer100g: 1 } });
     deepEqual([portionOf(breast), portionMacros(breast, nutrition).getKnownValues().energyKcal], [2, 400]);
     const fromDatabase = new NutritionService(new NutritionDatabase(null, { own: false }));
-    equal(portionMacros(breast, fromDatabase, 1).getKnownValues().energyKcal, Math.round(1.65 * breast.toGrams(1)), 'what the database says is still there');
+    equal(portionMacros(breast, fromDatabase, 1).getKnownValues().energyKcal, Math.round(1.2 * breast.toGrams(1)), 'what the database says is still there');
   } finally {
     ownNutrition.reset();
   }

@@ -53,11 +53,7 @@ export async function start() {
 
 /** The nutrition values everyone shares, for tools/export-seeds.mjs: { collection: async () => ({ id: record }) } */
 export const sharedSeeds = {
-  nutritionProfiles: async () => {
-    const [{ default: values }, { SampleNutritionSource }] = await Promise.all([import('./data/nutrition-sample.js'), import('./services/SampleNutritionSource.js')]);
-    const sample = new SampleNutritionSource();
-    return Object.fromEntries(Object.keys(values).map((profileId) => [profileId, sample.lookup({ profileId })]));
-  },
+  nutritionProfiles: async () => (await import('./services/UsdaNutritionSource.js')).allProfiles(),
 };
 
 /** Screens: { name, view, controller } (name: the prototype's key, SCREEN-MAP.md) */

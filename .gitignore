@@ -30,3 +30,6 @@ node_modules/
 
 # AI prompt files: local only
 PROMPT-*.md
+
+# USDA FoodData Central download (3.3 GB): local only
+FoodData_Central_csv_*/
