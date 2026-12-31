@@ -227,10 +227,6 @@
 .pp-fridge-hint { padding: var(--space-8) var(--space-24) 0; }
 
 /* Add or edit food: the search with its suggestions, then the food with its steppers, Move and Macros */
-.pp-food-form { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
-.pp-food-form-head { display: flex; align-items: center; gap: var(--space-12); }
-.pp-food-form-names { flex: 1; min-width: 0; }
-.pp-food-form-names > h2 { margin: 0; }
 .pp-food-form-more { display: flex; flex-wrap: wrap; gap: var(--space-8); }
 .pp-food-form-errors { flex: none; display: flex; flex-direction: column; gap: var(--space-8); }
 .pp-food-form-errors:empty { display: none; }
@@ -758,6 +754,14 @@
 .pp-week-day { background: var(--milk); }
 .pp-week-day[aria-pressed="true"] { background: var(--beige-pressed); }
 .pp-week-average { text-align: center; }
+/* Food macros: the food's name with the Mock chip, "Read from the label", and the portion above the four numbers */
+.pp-food-name { display: flex; align-items: center; gap: var(--space-8); min-width: 0; }
+.pp-food-name > h2 { margin: 0; }
+.pp-food-name > .pp-mock[hidden], .pp-from-label[hidden], .pp-food-form > .pp-warn[hidden] { display: none; }
+.pp-from-label { align-self: flex-start; background: var(--mint); }
+.pp-food-numbers > :first-child .pp-step-label { font-weight: 600; }
+.pp-food-numbers > :last-child > .pp-step-row { border-top: var(--border-divider) solid var(--beige-pressed); }
+.pp-food-reset { align-self: center; }
 
 /* My Inventory: the cookware to tick (faded until you own it), your own under it, and the field to add more */
 .pp-cookware { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }

@@ -45,11 +45,11 @@ export function MyList({ onTick, onScan }) {
   }
 
   function drawRow({ entryId }) {
-    const { icon, label, packs, bought, tag, tagLabel } = scene.rows[entryId];
+    const { icon, label, packs, bought, itemId, tag, tagLabel } = scene.rows[entryId];
     const row = PanPan.ListRow({
       className: tag ? 'pp-list-row has-tag' : 'pp-list-row', emoji: icon, checked: bought, onChange: (e) => onTick(entryId, e.target.checked),
       qty: packs, qtyLabel: 'How many ' + label, onLess: () => scene.actions.less(entryId), onMore: () => scene.actions.more(entryId),
-      ...(tag ? { tag, tagLabel, onTag: () => console.info('Not built yet: macroedit') } : {}),
+      ...(tag ? { tag, tagLabel, onTag: () => router.go('macroedit', { itemId }) } : {}),
       children: h('span', { class: bought && 'pp-list-bought' }, label),
     });
     row.dataset.entry = entryId;

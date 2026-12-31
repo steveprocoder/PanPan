@@ -14,6 +14,8 @@ MacroValues, MacroGoal, MealLogEntry, NutritionLog, DailyMacroSummary, Nutrition
 
 - `NutritionService`: `forFood(item, grams)` and the recipe methods give a MacroEstimate
 - `MacroController`: for logging and previews from other features (Home, Recipe, Meal done, the label scanner)
+- `NutritionDatabase`: `new NutritionDatabase(null, { own: false })` gives only what the database says ("Use database values")
+- `ownNutrition`, `portionOf`, `portionMacros`, `usualPortion`, `macroTag`: one portion of a food, and the calorie tag
 - `StepRow`, `keepFocus`: a row with − and +, and drawing it again without losing the focus
 - `NutritionProfile`: the label scanner makes one from a nutrition label
 - `start()`: fetches the nutrition values when they come from the database; `core/app.js` waits for it

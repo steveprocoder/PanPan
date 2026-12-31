@@ -44,4 +44,4 @@ Add one line to `schema/food-batch.schema.js`. Set `card: true` to show it on th
 
 ## Status
 
-Phase 2 is done: all four screens work. FoodFormView's `showItems` and `confirmRemoval` stay stubs, because no prototype screen uses them. The Macros button waits for Phase 6, and Cook opens What Do I Cook? in Phase 5.
+Phase 2 is done: all four screens work. FoodFormView's `showItems` and `confirmRemoval` stay stubs, because no prototype screen uses them. The Macros button opens Food macros (Phase 6), and Cook opens Recipe ideas (Phase 5).

@@ -329,6 +329,7 @@ Nutrition values come through a seam like the data layer's, inside `features/mac
 - A source follows `services/nutrition-source-contract.js`: `sourceName`, `lookup(item)`, `isAvailable()`. `SampleNutritionSource` reads `data/nutrition-sample.js`, by the item's `profileId`.
 - A real source (CoFID, Open Food Facts) is a new file beside it, one line in `SOURCES` in `NutritionDatabase.js`, and its name in the config.
 - Other features use `NutritionService` from the macros `index.js`. `forFood(item, grams)` gives an incomplete estimate, never a zero, when the food or the amount is unknown.
+- A food's own numbers (Food macros) come before the source's, everywhere, until the app reloads: V4's LocalRepository has no operation to save them.
 
 ### Recipe database
 

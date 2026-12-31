@@ -1,6 +1,8 @@
 /* Helper, not on class diagram · the food about to be logged on My Macros: from the search or a scanned label (the prototype's mScan), or typed in (mNew) */
 import { MEAL_PREP, amtText, foodName } from '../../../shared/catalogue/services/food-text.js';
-import { loggedAmount, macroLine } from './macro-text.js';
+import { MacroEstimate } from '../models/MacroEstimate.js';
+import { NUTRITION_FIELDS, NutritionProfile } from '../models/NutritionProfile.js';
+import { loggedAmount, macroLine, roundMacros } from './macro-text.js';
 import { ownNutrition } from './own-nutrition.js';
 import { portionMacros, portionOf } from './portions.js';
 
@@ -22,14 +24,31 @@ export function foundFood(item, { catalogue, nutrition }) {
   };
 }
 
+/**
+ * A packaged food whose label was read ('ocr:label-read'), one serving of it. A label that says no serving is taken per 100 g. Its picture is
+ * the one of the catalogue food it is most like (itemId), or the list
+ */
+export function labelFood({ itemId, name, unit, servingGrams, mock, ...values }, catalogue) {
+  const profile = new NutritionProfile(values);
+  const missingInputs = Object.keys(NUTRITION_FIELDS).filter((field) => profile[NUTRITION_FIELDS[field]] == null);
+  const one = new MacroEstimate({ status: missingInputs.length ? 'incomplete' : 'complete', missingInputs, knownValues: roundMacros(profile.forGrams(servingGrams || 100)).toJSON() });
+  const item = itemId ? catalogue.findItem(itemId) : null;
+  return {
+    label: true, itemId: item?.itemId ?? null, icon: item ? catalogue.findFamily(item.familyId).iconName : 'list', name: name || 'Food', portions: 1, mock: Boolean(mock), one,
+    portionUnit: servingGrams ? unit || 'portion' : '100 g',
+    per: `From the label: ${one.getKnownValues().energyKcal} kcal ${servingGrams ? `a ${unit || 'portion'}` : 'per 100 g'}`,
+  };
+}
+
 /** Half a portion less or more */
 export const stepped = (portions, by) => Math.max(LEAST, Math.min(MOST, portions + by));
 
-/** What the card shows: { icon, name, per, mock, amount, total, canLess, missing }. missing names what nobody knows; then there are no numbers to show */
+/** What the card shows: { icon, name, per, mock, amount, total, canLess, missing }. missing names what nobody knows; a food nobody knows at all has no numbers to show */
 export function aboutScene({ icon, name, per, mock, portions, portionUnit, one }) {
+  const missing = one.missingInputs;
   return {
-    icon, name, mock, per: one.isComplete() ? per : '', amount: loggedAmount(portionUnit, portions), canLess: portions > LEAST,
-    total: one.isComplete() ? macroLine(one.getKnownValues().scale(portions)) : '', missing: one.missingInputs,
+    icon, name, mock, per: missing.length ? '' : per, amount: loggedAmount(portionUnit, portions), canLess: portions > LEAST,
+    total: missing.includes('nutrition') ? '' : macroLine(one.getKnownValues().scale(portions)), missing,
   };
 }
 

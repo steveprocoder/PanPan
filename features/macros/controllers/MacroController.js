@@ -10,13 +10,13 @@ import { MacroEstimate } from '../models/MacroEstimate.js';
 import { MacroGoal } from '../models/MacroGoal.js';
 import { NutritionLog } from '../models/NutritionLog.js';
 import { NutritionService } from '../services/NutritionService.js';
-import { aboutScene, foundFood, stepped, typedFood } from '../services/about-to-add.js';
+import { aboutScene, foundFood, labelFood, stepped, typedFood } from '../services/about-to-add.js';
 import { USER_ID, changeLog, inTurn } from '../services/current-log.js';
 import { MOST_DAYS_AGO, entryRow, longDayName, shortDayName, totalsScene, weekScene } from '../services/day-scene.js';
 import { DEFAULT_GOALS } from '../services/default-goals.js';
 import { foodEntry, newEntry } from '../services/log-entries.js';
 import { addedText, loggedAmount } from '../services/macro-text.js';
-import { complete } from '../services/portions.js';
+import { complete, scaled } from '../services/portions.js';
 
 /** Search shows this many foods */
 const MOST_SUGGESTIONS = 4;
@@ -343,12 +343,10 @@ export class MacroController extends Controller {
   }
 
   /** A food label was read on the Scan screen, which My Macros opened: it is the food about to be added */
-  #scanned({ mode }) {
-    if (mode !== 'food') return;
+  #scanned(label) {
+    if (label.mode === 'food' && this.#catalogue) this.#setAbout(labelFood(label, this.#catalogue));
   }
 }
-
-const scaled = (estimate, by) => new MacroEstimate({ status: estimate.status, missingInputs: estimate.missingInputs, knownValues: estimate.getKnownValues().scale(by).toJSON() });
 
 /** An entry has no picture of its own: its food's, or the list for something typed in */
 function iconOf(entry, catalogue) {

@@ -59,4 +59,4 @@ Add one line to the model's schema (for example `schema/shopping-list-entry.sche
 
 ## Status
 
-Built: Phase 4, and `addMissingIngredients` in Phase 5. The ~kcal tag logs `Not built yet: macroedit` until Phase 6.
+Built: Phase 4, and `addMissingIngredients` in Phase 5. The ~kcal tag opens Food macros (Phase 6).

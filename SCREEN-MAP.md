@@ -17,7 +17,7 @@ Every screen in the prototype (`_reference/prototype/`), the view on the class d
 | 4 | Cupboard | `cupboard` | KitchenView | inventory/food | 2 | **built**: as Fridge; Edit mode also moves food and renames shelves |
 | 5 | Shopping Day | `shopping` | ShoppingListView | shopping | 4 | **built**: picking what to buy: `showSuggestions`, the search and its chips. Opens My List, Scan Receipt and Old receipts |
 | 6 | My List | `list` | ShoppingListView | shopping | 4 | **built**: the list itself: `showList`, `showGroupedEntries`, `showBasketProgress`. Grouped by kind of food, as on the diagram; the prototype's list is flat |
-| 7 | Scan Receipt | `scan-receipt` | ReceiptScanView | ocr/receipt | 3 | **built**. Opened from Shopping Day and My List; the mock prints the shopping list. The same screen in label or food mode ("Scan label", "Scan food") is LabelScanView (ocr/nutrition-label, route `scan-label`), extends ScanView; built (Part B), with no way in until Phase 6 (`?start=scan-label`, `&mode=food` for Scan food) |
+| 7 | Scan Receipt | `scan-receipt` | ReceiptScanView | ocr/receipt | 3 | **built**. Opened from Shopping Day and My List; the mock prints the shopping list. The same screen in label or food mode ("Scan label", "Scan food") is LabelScanView (ocr/nutrition-label, route `scan-label`), extends ScanView; built (Part B). Food macros opens Scan label and My Macros opens Scan food |
 | 8 | What Do I Cook? | `cook` | RecipeSuggestionView | recipes | 5 | **built**: "My ingredients", tapped to pick: `showFilters` (RecipeFilter `prioritisedFamilyIds`), food going off first. Shares its picks with the kitchen and Use soon. "What do I cook?" opens `recipes` with `{ make: true }`, which asks for three recipes at once (Gemini; canned in the demo). "Browse recipes" opens `saved` |
 | 9 | Old receipts | `receipts` | ReceiptHistoryView | ocr/receipt | 3 | **built**: `showReceipts`, `showEmptyMessage`; opens one in ReceiptReviewView. Opened from Shopping Day; no time of day, `purchaseDate` is a date |
 | 10 | Receipt summary | `receipt` | ReceiptReviewView | ocr/receipt | 3 | built (Part B): rows with ~kcal tag, proposed date and amount steppers, amber lines to fix, search for missed food, Confirm shop, Receipt photo. Opened by a scan and by a row of Old receipts; `?start=receipt&receiptId=rcpt-3` opens an old one |
@@ -30,11 +30,11 @@ Every screen in the prototype (`_reference/prototype/`), the view on the class d
 | 17 | Cook with AR | `ar` | ARCookingView | cooking/ar | 7 | measuring is ARMeasureView; "Send to headset" is HeadsetPanelView (cooking/headset) |
 | 18 | Recipes (was Saved) | `saved` | RecipeSuggestionView | recipes | 5 | **built**: `showMatches`, for three tabs: Everyone (it opens on this), Saved, Mine. Under the tabs, "What have I got ingredients for?" leaves only the tab's finished recipes you have enough of everything for, food going off first, or the closest three with a line when there are none. "Add a recipe" drops down: write my own, video or post, website. They open Check recipe (`draft`) |
 | 19 | My Macros | `macros` | MacroDashboardView | macros | 6 | **built**: the day, its totals and the week. Adding food (search, type, scan) and the eaten list are MealLogView. The "Mock" chip shows only on a scanned label |
-| 20 | Food macros | `macroedit` | MealLogView | macros | 6 | values read from a label are LabelReviewView (ocr/nutrition-label) |
+| 20 | Food macros | `macroedit` | LabelReviewView | ocr/nutrition-label | 6 | **built**, with LabelScanController. Opened with `{ itemId }` by the Macros button on Add or edit food and the calorie tags on My List and Receipt summary. A food's own numbers last until the app reloads |
 | 21 | Meal done | `meal` | CookingView | cooking/phone | 6 | `showLogMealPrompt`; logs through MacroController. Until then "Enjoy!" on Cook with phone (`showCompletion`) goes Home |
 | 22 | Use soon | `expiring` | ExpiryAlertView | expiry | 4 | **built**: opened by Home's chip. Cook with it picks the food and opens What Do I Cook? |
 | 23 | Check recipe | `draft` | ReelImportView | recipes/reel-import | 7 | **partly built**: `showRecipeEditor`, `showMissingQuantityPrompt`, `showShareConfirmation`, `showProgress`, `showImportFailure`, `showManualEntryOption`. Makes and changes your own recipes, public or private. Opened with nothing, `{ link }` or `{ recipeId }`, also from the phone's Share menu. The link is kept, then read (page, caption or video) and the recipe filled in to be checked |
-| 24 | Add or edit food | `foodedit` | FoodFormView | inventory/food | 2 | **built**: `showAddItemForm`, `showEditForm`. The Macros button waits for Phase 6 |
+| 24 | Add or edit food | `foodedit` | FoodFormView | inventory/food | 2 | **built**: `showAddItemForm`, `showEditForm`. Its Macros button opens Food macros |
 | 25 | Coming soon | `soon` | **NO VIEW ON DIAGRAM** | none | none | a placeholder screen |
 
 ## Intro screens (`Intro.dc.html`, 5)
@@ -62,9 +62,8 @@ First-run setup, on the class diagram since V4. IntroView shows all five as step
 | View | Where it appears |
 |---|---|
 | ScanView | parent of ReceiptScanView and LabelScanView; never shown by itself |
-| LabelScanView | the Scan screen (`scan-label`) in label or food mode; built, with no way in until Phase 6 |
-| LabelReviewView | inside Food macros |
-| MealLogView | inside My Macros, and as Food macros |
+| LabelScanView | the Scan screen (`scan-label`) in label or food mode |
+| MealLogView | inside My Macros |
 | MacroGoalView | the daily goals inside Settings |
 | ARMeasureView | inside Cook with AR |
 | HeadsetPanelView | "Send to headset" inside Cook with AR |

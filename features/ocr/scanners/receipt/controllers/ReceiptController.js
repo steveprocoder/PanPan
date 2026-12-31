@@ -6,7 +6,7 @@ import { addDays, today } from '../../../../../core/util/dates.js';
 import { newId } from '../../../../../core/util/ids.js';
 import { FoodMatchingService } from '../../../../../shared/catalogue/services/FoodMatchingService.js';
 import { ExpiryEstimationService, FoodBatch, InventoryController, fmtAmt, foodName, shortDay } from '../../../../inventory/index.js';
-import { NutritionService } from '../../../../macros/index.js';
+import { NutritionService, macroTag } from '../../../../macros/index.js';
 import { OCRService } from '../../../core/services/OCRService.js';
 import { ReceiptLine, UNSURE_BELOW } from '../models/ReceiptLine.js';
 import { ReceiptParser } from '../services/ReceiptParser.js';
@@ -45,7 +45,7 @@ const stepOf = (item) => (item.measure === 'unit' ? 1 : item.usualPackSize);
  *   mock        true while the OCR engine is the mock (the Mock badge)
  *   confirmed   the shop is already in the kitchen: no dates, no amber lines, no Confirm
  *   fixing      the id of the unsure line being fixed, or null
- *   rows        one per line, in order: { lineId, icon, label, printed, qty, amount, isFood, atMin, atMax, tag, tagLabel }
+ *   rows        one per line, in order: { lineId, icon, label, printed, qty, amount, isFood, atMin, atMax, itemId, tag, tagLabel }
  *   search(text)         the best 4 foods for typed text: [{ itemId, icon, label }]
  *   guessOf(line)        the food the scan guessed for a line (its family's name), to fill the search with
  *   lineIdOf(batch), dateOf(batch)   which line a proposed date is for, and how it reads: { text, canSooner }
@@ -97,9 +97,10 @@ export class ReceiptController extends Controller {
     }
   }
 
-  /** Back on top (the receipt closed): show Old receipts as they are now */
+  /** Back on top: Old receipts as they are now, or the receipt with the calories Food macros may have changed */
   async resume() {
     if (this.#screen === 'history') await this.loadReceipts();
+    else if (this.#screen === 'review' && this.#receipt) this.#show();
   }
 
   /** The screen closes: proposed dates that weren't confirmed are dropped (reopening the receipt proposes them again) */
@@ -303,17 +304,9 @@ export class ReceiptController extends Controller {
     const label = foodName(item, family);
     const row = {
       lineId: line.lineId, icon: family.iconName, label, printed: line.printedName, qty: amount.toUpperCase().replace(' ', ''), amount, isFood: true,
-      atMin: line.quantity <= step, atMax: line.quantity >= step * MOST_STEPS, tag: '', tagLabel: '',
+      atMin: line.quantity <= step, atMax: line.quantity >= step * MOST_STEPS, itemId: item.itemId, tag: '', tagLabel: '',
     };
-    if (macroOn) {
-      const estimate = this.#nutrition.forFood(item, item.toGrams(item.measure === 'unit' ? 1 : 100));
-      if (estimate.isComplete()) {
-        const kcal = Math.round(estimate.getKnownValues().energyKcal);
-        // Always with "~": the values are the database's guess until the user sets their own (Phase 6)
-        Object.assign(row, { tag: `~${kcal} kcal`, tagLabel: `Macros for ${label}: ${kcal} kcal a portion, assumed from the food database. Edit or scan the label` });
-      }
-    }
-    return row;
+    return macroOn ? { ...row, ...macroTag(item, label, this.#nutrition) } : row;
   }
 
   /** The amount stepper: a pack (or 1 unit) at a time, from one step to 50 */

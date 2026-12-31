@@ -159,7 +159,7 @@ export class ReceiptReviewView extends View {
       h('div', { class: 'pp-receipt-row-body' },
         h('span', { class: 'body pp-ellipsis', 'data-role': 'name' }, row.label),
         h('div', { class: 'pp-receipt-extras' }, row.tag
-          ? h('button', { type: 'button', class: 'pp-row-tag pp-receipt-tag', 'aria-label': row.tagLabel, onClick: () => console.info('Not built yet: macroedit') },
+          ? h('button', { type: 'button', class: 'pp-row-tag pp-receipt-tag', 'aria-label': row.tagLabel, onClick: () => router.go('macroedit', { itemId: row.itemId }) },
             PanPan.Emoji({ name: 'macros', size: 20, alt: '' }), row.tag)
           : null)),
       row.isFood ? h('span', { class: 'pp-qty', role: 'group', 'aria-label': `How much ${row.label.toLowerCase()}` },

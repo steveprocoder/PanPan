@@ -5,7 +5,7 @@ import { today } from '../../../../core/util/dates.js';
 import { newId } from '../../../../core/util/ids.js';
 import { UnitConversionService } from '../../../../shared/catalogue/services/UnitConversionService.js';
 import { repository } from '../../../../core/data/LocalRepository.js';
-import { NutritionService } from '../../../macros/index.js';
+import { NutritionService, portionOf } from '../../../macros/index.js';
 import { CookwareItem } from '../../kinds/cookware/models/CookwareItem.js';
 import { FoodBatch } from '../../kinds/food/models/FoodBatch.js';
 import { ExpiryEstimationService } from '../../kinds/food/services/ExpiryEstimationService.js';
@@ -14,7 +14,7 @@ import { foodForm } from '../../kinds/food/services/food-form.js';
 import { MEAL_PREP } from '../../kinds/food/services/food-text.js';
 import { poolFor } from '../../kinds/food/services/recipe-pool.js';
 import { tilesOf } from '../../kinds/food/services/food-tiles.js';
-import { foodCardData, portionOf } from '../../kinds/food/services/food-card-data.js';
+import { foodCardData } from '../../kinds/food/services/food-card-data.js';
 import { InventoryTransaction } from '../models/InventoryTransaction.js';
 
 /** The one user until there are accounts (shared/user/data/userProfiles.seed.js) */
@@ -152,7 +152,7 @@ export class InventoryController extends Controller {
     return this.#useUp(batchId, 'used', (batch) => batch.amount);
   }
 
-  /** +eatPortion(String batchId) bool · eats 1 unit, or 100 g or ml, or what is left. Units go in halves (the prototype's takeG) */
+  /** +eatPortion(String batchId) bool · eats one portion of it (1 unit, or 100 g or ml, unless changed in Food macros), or what is left. Units go in halves (the prototype's takeG) */
   eatPortion(batchId) {
     return this.#useUp(batchId, 'plate', (batch, item) => {
       const portion = Math.min(portionOf(item), batch.amount);

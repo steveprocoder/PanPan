@@ -6,9 +6,10 @@ import { newId } from '../../../../../core/util/ids.js';
 const VALUES = ['kcalPer100g', 'proteinPer100g', 'carbohydratePer100g', 'fatPer100g'];
 
 const NUMBER = '(\\d+(?:[.,]\\d+)?)';
-/** The ways UK labels give a serving: 'per serving (30g)', 'serving size: 30g', '30g serving' */
+/** The ways UK labels give a serving: 'per serving (30g)', 'per bar (60g)', 'serving size: 30g', '30g serving' */
 const SERVING = [
   new RegExp(`per\\s+serving\\s*\\(?\\s*${NUMBER}\\s*(?:g|ml)\\b`, 'i'),
+  new RegExp(`per\\s+[a-z]+\\s*\\(\\s*${NUMBER}\\s*(?:g|ml)\\b`, 'i'),
   new RegExp(`serving\\s*size\\s*:?\\s*${NUMBER}\\s*(?:g|ml)\\b`, 'i'),
   new RegExp(`${NUMBER}\\s*(?:g|ml)\\s+(?:per\\s+)?serving`, 'i'),
 ];

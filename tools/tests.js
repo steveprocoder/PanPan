@@ -40,6 +40,7 @@ export default [
   '../features/ocr/scanners/receipt/tests/receipt-screens.test.js',
   '../features/ocr/scanners/receipt/tests/receipt-review-screen.test.js',
   '../features/ocr/scanners/nutrition-label/tests/label.test.js',
+  '../features/ocr/scanners/nutrition-label/tests/food-macros.test.js',
   '../features/ocr/scanners/nutrition-label/tests/label-screen.test.js',
   '../features/shopping/tests/add-missing.test.js',
   '../features/shopping/tests/shopping-models.test.js',

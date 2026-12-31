@@ -12,7 +12,23 @@ import { MacroDashboardView } from './views/MacroDashboardView.js';
 export { NutritionService } from './services/NutritionService.js';
 
 /** What a nutrition label scan makes: new NutritionProfile({ kcalPer100g, ... }) (the label scanner uses it) */
-export { NutritionProfile } from './models/NutritionProfile.js';
+export { NUTRITION_FIELDS, NutritionProfile } from './models/NutritionProfile.js';
+
+/** Only what the food database says, without the person's own numbers: new NutritionDatabase(null, { own: false }) (Food macros) */
+export { NutritionDatabase } from './services/NutritionDatabase.js';
+
+/** One portion of a food, the person's own numbers first: how much it is, what it holds, and the calorie tag on My List and receipts */
+export { macroTag } from './services/macro-tag.js';
+export { roundMacros } from './services/macro-text.js';
+export { ownNutrition } from './services/own-nutrition.js';
+export { portionMacros, portionOf, usualPortion } from './services/portions.js';
+
+/** For logging: Food macros' scanned food, Home's chip, Settings' goals, the recipe's portion and Meal done */
+export { MacroController };
+
+/** A row with − and +, and drawing it again without losing the focus (Food macros and Meal done use them) */
+export { StepRow } from './views/parts/StepRow.js';
+export { keepFocus } from './views/parts/keep-focus.js';
 
 /** core/app.js waits for it before Home opens: the nutrition values are fetched when they come from the database */
 export async function start() {

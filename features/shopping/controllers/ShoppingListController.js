@@ -4,7 +4,7 @@ import { repository } from '../../../core/data/LocalRepository.js';
 import { router } from '../../../core/router.js';
 import { FoodMatchingService } from '../../../shared/catalogue/services/FoodMatchingService.js';
 import { foodCardData, foodName, placeText } from '../../inventory/index.js';
-import { NutritionService } from '../../macros/index.js';
+import { NutritionService, macroTag } from '../../macros/index.js';
 import { MAX_PACKS, ShoppingListEntry } from '../models/ShoppingListEntry.js';
 import { changeList, currentList } from '../services/current-list.js';
 import { entryForFamily, entryOfFamily, fillEntry } from '../services/entries.js';
@@ -37,7 +37,7 @@ const USER_ID = 'user-1';
  *     chips     [{ entryId, icon, label }]: typed and searched food, and picked food that has no tile on the screen
  *     search(text)   the best 4 foods: [{ itemId, icon, label }]
  *   My List        { rows, actions }
- *     rows      { entryId: { icon, label, packs, bought, tag, tagLabel } }
+ *     rows      { entryId: { icon, label, packs, bought, itemId, tag, tagLabel } }
  *
  * new ShoppingListController()                             the app's repository
  * new ShoppingListController({ repository, nutrition })    others (tests)
@@ -229,15 +229,11 @@ export class ShoppingListController extends Controller {
     };
   }
 
-  /** One row of My List. The ~kcal tag reads as a receipt's does: one portion, always "~" until the user sets their own (Phase 6) */
+  /** One row of My List. Its calorie tag reads as a receipt's does, and opens Food macros for itemId */
   #row(entry, catalogue, macroOn) {
     const { item, displayName: label } = entry;
-    const row = { icon: iconOf(entry, catalogue), label, packs: entry.packCount, bought: entry.inBasket, tag: null, tagLabel: '' };
-    if (!macroOn || !item) return row;
-    const estimate = this.#nutrition.forFood(item, item.toGrams(item.measure === 'unit' ? 1 : 100));
-    if (!estimate.isComplete()) return row;
-    const kcal = Math.round(estimate.getKnownValues().energyKcal);
-    return { ...row, tag: `~${kcal} kcal`, tagLabel: `Macros for ${label}: ${kcal} kcal a portion, assumed from the food database. Edit or scan the label` };
+    const row = { icon: iconOf(entry, catalogue), label, packs: entry.packCount, bought: entry.inBasket, itemId: item?.itemId ?? null, tag: null, tagLabel: '' };
+    return macroOn && item ? { ...row, ...macroTag(item, label, this.#nutrition) } : row;
   }
 
   /** The pack stepper: 1 to 99. The entry on the screen changes first, so quick taps add up */

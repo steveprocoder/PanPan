@@ -30,12 +30,13 @@ Helpers in `core/`: `CameraCapture.js` (MOCK stand-in), `motion.js`, `views/scan
 
 ## Events
 
-On `core/event-bus.js`. Payloads carry ids and numbers only.
+On `core/event-bus.js`. Payloads are plain values, never models.
 
 | Event | Payload | When |
 |---|---|---|
 | `ocr:receipt-confirmed` | `{ receiptId, batchCount }` | Confirm shop has put the receipt's food in the kitchen and saved the receipt. The shopping feature ends an active list on it; Phase 5 uses it for "scan what the recipe needs" |
-| `ocr:label-read` | `{ mode, itemId, servingGrams, kcalPer100g, proteinPer100g, carbohydratePer100g, fatPer100g }` | a nutrition label was read (or its values corrected): `mode` is `label` or `food`, `itemId` the food scanned for (null in food mode), a value the label didn't give is null. Phase 6 (Food macros, My Macros) listens |
+| `ocr:label-read` | `{ mode, itemId, name, unit, servingGrams, kcalPer100g, proteinPer100g, carbohydratePer100g, fatPer100g, mock }` | a nutrition label was read: `mode` is `label` (Food macros listens) or `food` (My Macros listens). See `scanners/nutrition-label/README.md` |
+| `macros:numbers-changed` | `{ itemId }` | Food macros saved a food's own numbers. The kitchen listens |
 
 It listens for nothing. It calls `inventory:changed` indirectly: every batch added by Confirm shop comes through `InventoryController.addItem`, which emits it.
 
@@ -51,7 +52,7 @@ It listens for nothing. It calls `inventory:changed` indirectly: every batch add
 - **Nutrition labels:** `scanners/nutrition-label/data/mock-labels.js` prints a food's label as its sample values × 0.90 to 1.10 (a hash of its ids, as the prototype's `readLabel`), and plays four packaged foods in turn for Scan food. Their weights are assumed: the prototype gives none.
 - **The camera:** `core/CameraCapture.js` shows a "camera feed" placeholder and hands out made-up picture paths (`mock:receipt/<n>`). A real camera (getUserMedia over HTTPS, with a file upload as the fallback) is Yaksh's package.
 - Page address switches for trying the exits: `?camera=denied`, `?scan=blurry`, `?scan=nofood`.
-- Shopping Day opens `scan-receipt` and `receipts`, and My List opens `scan-receipt`. `scan-label` has no way in until Phase 6: use `index.html?start=scan-label`.
+- Shopping Day opens `scan-receipt` and `receipts`, and My List opens `scan-receipt`. Food macros opens `scan-label` as Scan label, My Macros as Scan food.
 
 ## How to add a datapoint
 
@@ -67,4 +68,4 @@ Never put scanner-specific code in `core/`.
 
 ## Status
 
-Phase 3 is built: a mock scan makes a draft receipt you can review, fix, add to and confirm into the kitchen; Old receipts lists the past ones; the nutrition label scanner reads a label into a NutritionProfile and announces it. Still stubs: LabelScanController's `confirmForItem` and `logScannedFood`, and LabelReviewView, which belong to Food macros and My Macros (Phase 6).
+Phase 3 is built: a mock scan makes a draft receipt you can review, fix, add to and confirm into the kitchen; Old receipts lists the past ones; the nutrition label scanner reads a label into a NutritionProfile and announces it. Phase 6: Food macros (LabelReviewView, `confirmForItem`, `logScannedFood`).

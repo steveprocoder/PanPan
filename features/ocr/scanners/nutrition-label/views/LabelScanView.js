@@ -13,7 +13,7 @@ import { router } from '../../../../../core/router.js';
  * The same scan screen as the receipt's, in label mode ("Scan label": the label of a food in the kitchen) or food mode
  * ("Scan food": a packaged food). The controller says which in showCameraPreview({ mock, mode, itemId }), after the screen is drawn,
  * so the title and hint change then (prototype: scn). A label that was read closes this screen; the values go on in the
- * 'ocr:label-read' event, which Food macros and My Macros (Phase 6) show for review.
+ * 'ocr:label-read' event, which Food macros and My Macros show for review.
  */
 export class LabelScanView extends ScanView {
   #mode = 'label';

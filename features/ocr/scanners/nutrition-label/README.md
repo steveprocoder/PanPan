@@ -4,7 +4,7 @@
 
 ## Screens
 
-The Scan screen in label or food mode (LabelScanView) · the values shown inside Food macros (LabelReviewView).
+The Scan screen in label or food mode (LabelScanView) · Food macros (LabelReviewView): what one portion of a food holds, changed by hand or by its label.
 
 ## Diagram classes
 
@@ -12,7 +12,7 @@ NutritionLabelParser «M» · LabelScanController «C» · LabelScanView (extend
 
 ## Plug-in object (`scanner.js`)
 
-`id: 'nutrition-label'`, `icon: 'macros'`, `route: 'scan-label'`, `scanView: LabelScanView`, `reviewView: LabelReviewView`, `controller: LabelScanController`; `parse` reads label text into a NutritionProfile per 100 g; `mockSamples` prints the mock labels; `routes`: `scan-label` (params `{ mode: 'label' | 'food', itemId }`). Nothing opens it until Phase 6: try `index.html?start=scan-label` or `index.html?start=scan-label&mode=food`.
+`id: 'nutrition-label'`, `icon: 'macros'`, `route: 'scan-label'`, `scanView: LabelScanView`, `reviewView: LabelReviewView`, `controller: LabelScanController`; `parse` reads label text into a NutritionProfile per 100 g; `mockSamples` prints the mock labels; `routes`: `scan-label` (params `{ mode: 'label' | 'food', itemId }`; Food macros opens `label`, My Macros `food`) and `macroedit` (Food macros, params `{ itemId }`; opened by the Macros button on Add or edit food and the calorie tags on My List and Receipt summary).
 
 ## Collections owned
 
@@ -20,7 +20,8 @@ None (its result is a NutritionProfile, owned by macros).
 
 ## Events
 
-`ocr:label-read` `{ mode, itemId, servingGrams, kcalPer100g, proteinPer100g, carbohydratePer100g, fatPer100g }`, after a label is read (and again after `editValues`). `mode` is `label` (a food in the kitchen, `itemId` is that food) or `food` (a packaged food, `itemId` null); a value the label didn't give is null. Nothing listens until Phase 6.
+- `ocr:label-read` `{ mode, itemId, name, unit, servingGrams, kcalPer100g, proteinPer100g, carbohydratePer100g, fatPer100g, mock }`, after a label is read. `mode` is `label` (a food in the kitchen, `itemId` is that food; Food macros listens) or `food` (a packaged food; My Macros listens). A packaged food has a `name` and a `unit` ("bar"), and `itemId` is the food in the catalogue it is most like, for its picture, or null. A value the label didn't give is null. `mock` says the mock engine made it up.
+- `macros:numbers-changed` `{ itemId }`, after Food macros saves a food's own numbers. The kitchen shows its food card again.
 
 ## Mocks
 
@@ -32,8 +33,9 @@ It has no entity model of its own. NutritionProfile's fields are in `features/ma
 
 ## Status
 
-Phase 3 is built except what belongs to Phase 6: LabelReviewView, `confirmForItem` and `logScannedFood`.
+Built: scanning in Phase 3, Food macros in Phase 6.
 
 - **NutritionLabelParser** reads the usual UK wording ("Energy 1033kJ / 247kcal", "Protein", "Carbohydrate(s)", "Fat", "per 100g", "per serving (30g)", "Serving size 30g"). A per-serving label is scaled to 100 g with the serving size. A value the label doesn't give is null (never 0), and `findMissingValues` names it (`kcalPer100g`, `proteinPer100g`, `carbohydratePer100g`, `fatPer100g`). Kilojoules alone are converted to kcal.
-- **LabelScanController.captureLabel** says retake for a blurry picture and "no nutrition found" for a page with none; otherwise it announces what it read and the view goes back. **editValues** refuses a value that isn't a number from 0 up, and announces the corrected label.
-- The event has no product name: Phase 6's Scan food will need one.
+- **LabelScanController.captureLabel** says retake for a blurry picture and "no nutrition found" for a page with none; otherwise it announces what it read and the view goes back. **editValues** refuses a value that isn't a number from 0 up.
+- **Food macros** (`services/food-numbers.js`): the portion steps by ½ (counted), 25 ml or 10 g and scales the four numbers; calories step by 10, the others by 1. **confirmForItem** makes them the food's own, used everywhere, until the app reloads: V4's LocalRepository has no operation to save them.
+- **logScannedFood** works, but no screen calls it: My Macros logs a scan itself, once you have said how much.

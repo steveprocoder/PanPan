@@ -56,6 +56,7 @@ export class KitchenView extends View {
     this.el = h('div', { class: 'pp-screen' });
     this.#stops = [
       on('inventory:changed', () => this.controller?.loadInventory()),
+      on('macros:numbers-changed', () => this.controller?.loadInventory()),
       on('inventory:picks-changed', () => this.#showPicks()),
     ];
     this.#drag = foodDrag({

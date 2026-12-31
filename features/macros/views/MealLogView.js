@@ -94,9 +94,11 @@ export class MealLogView extends View {
       : [h('div', { class: 'body pp-muted pp-eaten-none' }, 'Nothing yet. Search, type or scan a food, drag one onto the plate, or finish a recipe.')])));
   }
 
-  /** +showMissingNutritionPrompt(List<String> missingInputs) void · nobody knows what this food holds */
-  showMissingNutritionPrompt() {
-    if (this.#card?.kind === 'about') this.#card.per.textContent = 'PanPan doesn’t know its macros, so they won’t count';
+  /** +showMissingNutritionPrompt(List<String> missingInputs) void · nobody knows what this food holds, or its label left something out */
+  showMissingNutritionPrompt(missingInputs) {
+    if (this.#card?.kind !== 'about') return;
+    const left = NUMBERS.filter(([field]) => missingInputs.includes(field)).map(([, , label]) => label.split(',')[0].toLowerCase());
+    this.#card.per.textContent = left.length ? `The label doesn’t say its ${left.join(', ')}` : 'PanPan doesn’t know its macros, so they won’t count';
   }
 
   #row({ entryId, icon, name, amount, meta, kcal, time, canLess, canMore }, open) {

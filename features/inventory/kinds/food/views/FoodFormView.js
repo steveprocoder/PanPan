@@ -133,7 +133,7 @@ export class FoodFormView extends View {
       h('div', {}, amount.row, when.row, h('div', { class: 'pp-step-row' }, h('span', { class: 'pp-step-label body' }, 'Opened'), opened)),
       canMove || canMacros ? h('div', { class: 'pp-food-form-more' },
         canMove ? h('button', { type: 'button', class: 'pp-pill-button', onClick: () => this.#move() }, 'Move') : null,
-        canMacros ? h('button', { type: 'button', class: 'pp-pill-button', onClick: () => console.info('Not built yet: macroedit') }, PanPan.Emoji({ name: 'macros', size: 22, alt: '' }), 'Macros') : null) : null));
+        canMacros ? h('button', { type: 'button', class: 'pp-pill-button', onClick: () => router.go('macroedit', { itemId: form.values().itemId }) }, PanPan.Emoji({ name: 'macros', size: 22, alt: '' }), 'Macros') : null) : null));
     this.#refresh();
   }
 

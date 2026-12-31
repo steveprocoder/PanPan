@@ -15,16 +15,18 @@ export const portionOf = (item) => ownNutrition.get(item.itemId)?.portion ?? usu
  * so three portions are always three times the number on the tag.
  */
 export function portionMacros(item, nutrition, portion = portionOf(item)) {
-  const estimate = nutrition.forFood(item, item.toGrams(portion));
-  return estimate.isComplete() ? complete(roundMacros(estimate.getKnownValues())) : estimate;
+  const { status, missingInputs, knownValues } = nutrition.forFood(item, item.toGrams(portion));
+  return new MacroEstimate({ status, missingInputs, knownValues: roundMacros(knownValues).toJSON() });
 }
 
 /** What some grams of a food hold. Incomplete, never just zero, when the food's values or the grams are unknown */
 export function macrosOfGrams(item, grams, nutrition) {
   if (!item || typeof grams !== 'number' || !Number.isFinite(grams)) return nutrition.forFood(item, grams);
-  const one = portionMacros(item, nutrition);
-  return one.isComplete() ? complete(one.getKnownValues().scale(grams / item.toGrams(portionOf(item)))) : one;
+  return scaled(portionMacros(item, nutrition), grams / item.toGrams(portionOf(item)));
 }
+
+/** The estimate for that many times as much */
+export const scaled = (estimate, by) => new MacroEstimate({ status: estimate.status, missingInputs: estimate.missingInputs, knownValues: estimate.getKnownValues().scale(by).toJSON() });
 
 /** A complete estimate of these values */
 export const complete = (values) => new MacroEstimate({ status: 'complete', missingInputs: [], knownValues: new MacroValues(values).toJSON() });

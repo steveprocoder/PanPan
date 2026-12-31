@@ -58,9 +58,9 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | ReceiptReviewView | «V» | `features/ocr/scanners/receipt/views/ReceiptReviewView.js` | V2 | built | Receipt summary. `showReceipt` takes the controller's `scene` as a second argument (not on V4) |
 | ReceiptHistoryView | «V» | `features/ocr/scanners/receipt/views/ReceiptHistoryView.js` | V4 | built | new in V4; Old receipts |
 | NutritionLabelParser | «M» | `features/ocr/scanners/nutrition-label/services/NutritionLabelParser.js` | V3 | built | new in V3. `findMissingValues` names profile fields (`kcalPer100g` ...); `extractServingGrams` gives null when the label has none |
-| LabelScanController | «C» | `features/ocr/scanners/nutrition-label/controllers/LabelScanController.js` | V3 | stub | new in V3. Built (Phase 3): `captureLabel`, `editValues`. `confirmForItem` and `logScannedFood` are Phase 6 (Food macros, My Macros) |
-| LabelScanView | «V» | `features/ocr/scanners/nutrition-label/views/LabelScanView.js` | V3 | built | new in V3; extends ScanView; Scan label and Scan food. Nothing opens it until Phase 6 (`?start=scan-label`) |
-| LabelReviewView | «V» | `features/ocr/scanners/nutrition-label/views/LabelReviewView.js` | V3 | stub | new in V3. Phase 6: the values are shown inside Food macros and My Macros |
+| LabelScanController | «C» | `features/ocr/scanners/nutrition-label/controllers/LabelScanController.js` | V3 | built | new in V3. Also the controller of Food macros (`macroedit`). `confirmForItem` keeps a food's own numbers until the app reloads: V4 has no operation to save them |
+| LabelScanView | «V» | `features/ocr/scanners/nutrition-label/views/LabelScanView.js` | V3 | built | new in V3; extends ScanView; Scan label (opened by Food macros) and Scan food (opened by My Macros) |
+| LabelReviewView | «V» | `features/ocr/scanners/nutrition-label/views/LabelReviewView.js` | V3 | built | new in V3. Food macros. Its `scene` argument is not on V4 |
 
 ### Recipes master (`features/recipes/`)
 
@@ -309,10 +309,13 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/ocr/scanners/receipt/tests/list-lines.test.js` | Tests that the printed list parses and matches back, with every third line amber | working |
 | `features/ocr/scanners/receipt/tests/no-list.js` | `emptyTheAppsList`: for tests that expect the samples, not the list | working |
 | `shared/catalogue/tests/FoodMatchingService.test.js` | Tests for FoodMatchingService | working |
-| `features/ocr/scanners/nutrition-label/scanner.js` | The nutrition label scanner: `parse`, `mockSamples`, route `scan-label` | working |
+| `features/ocr/scanners/nutrition-label/scanner.js` | The nutrition label scanner: `parse`, `mockSamples`, routes `scan-label` and `macroedit` | working |
 | `features/ocr/scanners/nutrition-label/data/mock-labels.js` | MOCK label samples: `LABEL_FOODS` (with assumed grams), the label printers, `labelSamples` | working (MOCK) |
 | `features/ocr/scanners/nutrition-label/tests/label.test.js` | Tests for the label parser, the mock label values and LabelScanController | working |
-| `features/ocr/scanners/nutrition-label/tests/label-screen.test.js` | Tests for Scan label on a page (need a page) | working |
+| `features/ocr/scanners/nutrition-label/services/food-numbers.js` | The numbers on Food macros while they are changed: steps, limits, a portion to per 100 g and back | working |
+| `features/ocr/scanners/nutrition-label/services/label-details.js` | `labelDetails`: a packaged food's name, what one serving is called and its kind of food | working |
+| `features/ocr/scanners/nutrition-label/tests/label-screen.test.js` | Tests for Scan label and Food macros on a page (need a page) | working |
+| `features/ocr/scanners/nutrition-label/tests/food-macros.test.js` | Tests for Food macros without a page | working |
 | `features/recipes/index.js` | Recipes public API: `routes` (`cook`, `recipes`, `saved`, `recipe`, `draft`), `collections`, `sources`, and for cooking `heroIcons`, `iconOf`, `ingredientAmount`, `timeText` | working |
 | `features/recipes/core/source-contract.js` | The source contract and `check(source)` | working |
 | `features/recipes/core/sources.js` | Sources registry: database, AI generated, reel import, public | working |
@@ -406,6 +409,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/macros/services/portions.js` | One portion of a food and what it holds: 1 unit, or 100 g or ml, unless the person set another | working |
 | `features/macros/services/own-nutrition.js` | `ownNutrition`: a food's own numbers, kept until the app reloads | working |
 | `features/macros/services/macro-text.js` | How macros and logged amounts are rounded and read | working |
+| `features/macros/services/macro-tag.js` | `macroTag`: the calorie tag on My List and Receipt summary | working |
 | `features/macros/services/meal-type.js` | `mealTypeAt`: which meal a time of day belongs to | working |
 | `features/macros/services/daily-totals.js` | `summaryOf`: what some entries add up to; `dayOf`, `localTime` | working |
 | `features/macros/services/log-entries.js` | `newEntry`, `foodEntry`: makes the MealLogEntry for a food or a meal | working |
