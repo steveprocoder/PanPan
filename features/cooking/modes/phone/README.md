@@ -32,4 +32,4 @@ Session and timer fields are in `../../core/schema/`.
 
 ## Status
 
-Phase 5: Cook with phone is built, up to "Enjoy!". `showLogMealPrompt` (Meal done) is Phase 6 and `showSourceReference` Phase 7.
+Phase 5: Cook with phone. Phase 6: Meal done (`showLogMealPrompt`, drawn by `views/parts/MealDone.js`), then "Logged 1 portion on today’s macros." (`showCompletion`). CookingView makes its own MacroController, as on the diagram. Left out: the Meal prep card, because V4 has no operation to keep leftovers. `showSourceReference` is Phase 7.

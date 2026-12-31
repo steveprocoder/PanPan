@@ -92,7 +92,7 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | CookingTimer | «M» | `features/cooking/core/models/CookingTimer.js` | V2 | built | schema `cooking-timer.schema.js`. Lasts for the session, never stored. Runtime field `step`; works its time left out from the time it ends |
 | CookingController | «C» | `features/cooking/core/controllers/CookingController.js` | V4 | built | changed in V4. Gives its views a `scene` (not on V4). Both screens share `core/services/cooking-session.js` |
 | CookModeView | «V» | `features/cooking/core/views/CookModeView.js` | V4 | built | new in V4; How to cook. AR is faded until its mode can run (Phase 7) |
-| CookingView | «V» | `features/cooking/modes/phone/views/CookingView.js` | V2 | stub | Built (Phase 5): everything but `showLogMealPrompt` (Phase 6) and `showSourceReference` (Phase 7) |
+| CookingView | «V» | `features/cooking/modes/phone/views/CookingView.js` | V2 | stub | Built: everything but `showSourceReference` (Phase 7). `showLogMealPrompt` is Meal done and `showCompletion` its "Logged" card (Phase 6). Makes its own MacroController |
 | ARSession | «M» | `features/cooking/modes/ar/models/ARSession.js` | V2 | stub | schema `ar-session.schema.js`, collection `arSessions` |
 | ARQuantityEstimate | «M» | `features/cooking/modes/ar/models/ARQuantityEstimate.js` | V2 | stub | schema `ar-quantity-estimate.schema.js`, collection `arQuantityEstimates` |
 | ARTrackingService | «M» | `features/cooking/modes/ar/services/ARTrackingService.js` | V2 | stub | MOCK when built |
@@ -379,6 +379,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/cooking/core/tests/cooking-screens.test.js` | Tests for How to cook and Cook with phone (need a page) | working |
 | `features/cooking/core/tests/cooking-kit.js` | What the cooking tests share | working |
 | `features/cooking/modes/phone/mode.js` | Phone mode: opens `cook-phone` | working |
+| `features/cooking/modes/phone/views/parts/MealDone.js` | Meal done: how much you ate, its macros, and the way Home or to My Macros | working |
 | `features/cooking/modes/ar/mode.js` | AR mode (falls back to phone) | stub functions |
 | `features/cooking/modes/headset/mode.js` | Headset mode (falls back to phone) | stub functions |
 | `features/shopping/index.js` | Shopping public API: `routes`, `collections`, `ShoppingListController`, `ShoppingListEntry`, `listUndo`, `start` | working |

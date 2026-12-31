@@ -57,10 +57,9 @@ Never put mode-specific code in `core/`.
 
 ## Status
 
-Phase 5: How to cook and Cook with phone are built.
+Phase 5: How to cook and Cook with phone are built. Phase 6: Meal done.
 
 | Still to come | Phase |
 |---|---|
-| Meal done: `CookingView.showLogMealPrompt`. Until then "Enjoy!" goes Home | 6 |
 | `CookingView.showSourceReference` (imported recipes) | 7 |
 | The `ar` and `headset` modes | 7 |

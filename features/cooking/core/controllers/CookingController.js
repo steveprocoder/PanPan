@@ -20,7 +20,7 @@ import { cookingSession } from '../services/cooking-session.js';
  * One controller class for both cooking screens; each open screen has its own instance, and they share one session
  * (services/cooking-session.js). The route's params say which screen:
  *   { screen: 'modes', recipe, servings }   How to cook        showModes(modeIds, scene), showModeUnavailable
- *   { screen: 'steps' }                     Cook with phone    showStep(step, scene), showProgress, showStepIngredients, showTimer, showCompletion
+ *   { screen: 'steps' }                     Cook with phone    showStep(step, scene), showProgress, showStepIngredients, showTimer, showLogMealPrompt
  * The recipe travels in the params: V4 has no line from here to RecipeController or LocalRepository. With no recipe, or no session, the
  * screen goes back.
  *
@@ -131,7 +131,7 @@ export class CookingController extends Controller {
     const session = cookingSession.current;
     if (!this.view || !session) return;
     if (!isCooking(session)) {
-      this.view.showCompletion?.();
+      this.view.showLogMealPrompt?.(session);
       return;
     }
     const step = session.getCurrentStep();

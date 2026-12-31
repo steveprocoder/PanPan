@@ -19,12 +19,16 @@ export { NutritionDatabase } from './services/NutritionDatabase.js';
 
 /** One portion of a food, the person's own numbers first: how much it is, what it holds, and the calorie tag on My List and receipts */
 export { macroTag } from './services/macro-tag.js';
-export { roundMacros } from './services/macro-text.js';
+
 export { ownNutrition } from './services/own-nutrition.js';
 export { portionMacros, portionOf, usualPortion } from './services/portions.js';
 
 /** For logging: Food macros' scanned food, Home's chip, Settings' goals, the recipe's portion and Meal done */
 export { MacroController };
+
+/** How macros read: macroLine(values) '761 kcal · P 69 g · C 90 g · F 13 g', portionsText(1.5) '1½ portions'. showLogMessage(el, message): "Added banana to your calories…" with Undo */
+export { macroLine, portionsText, roundMacros } from './services/macro-text.js';
+export { showLogMessage } from './views/parts/log-message.js';
 
 /** A row with − and +, and drawing it again without losing the focus (Food macros and Meal done use them) */
 export { StepRow } from './views/parts/StepRow.js';

@@ -8,7 +8,7 @@ import { assert, deepEqual, equal } from '../../../../tools/assert.js';
 async function cooking(kit, recipeId, servings = 2) {
   const controller = kit.controller();
   const shown = {};
-  controller.attach(Object.fromEntries(['showStep', 'showProgress', 'showStepIngredients', 'showTimer', 'showCompletion'].map((name) => [name, (...args) => {
+  controller.attach(Object.fromEntries(['showStep', 'showProgress', 'showStepIngredients', 'showTimer', 'showLogMealPrompt'].map((name) => [name, (...args) => {
     if (name === 'showStep') delete shown.showTimer;
     shown[name] = args;
   }])));
@@ -153,7 +153,7 @@ export async function finishingTakesTheFoodOnceOrNotAtAll() {
     taken.length = 0;
     const controller = kit.controller({ inventory });
     const shown = [];
-    controller.attach({ showCompletion: () => shown.push('completion') });
+    controller.attach({ showLogMealPrompt: (session) => shown.push(session) });
     const session = await controller.startPhoneCooking(await kit.recipe(), 2);
     while (!session.getCurrentStep().hasTimer() && session.nextStep());
     const timer = controller.startStepTimer();

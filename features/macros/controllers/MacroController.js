@@ -78,9 +78,8 @@ export class MacroController extends Controller {
 
   /** Back on top: the goals may have changed, or macro tracking was turned off, and then there is no My Macros to go back to */
   async resume() {
-    const profile = await this.#repository.loadUserProfile(USER_ID);
-    if (profile && !profile.macroTrackingEnabled) router.backWhenIdle();
-    else await this.#show();
+    if (await this.#isTracking()) await this.#show();
+    else router.backWhenIdle();
   }
 
   leave() {
@@ -119,8 +118,9 @@ export class MacroController extends Controller {
     });
   }
 
-  /** +previewRecipePortion(Recipe recipe, float servingsEaten) MacroEstimate */
+  /** +previewRecipePortion(Recipe recipe, float servingsEaten) MacroEstimate · null while macro tracking is off: then no screen shows macros */
   async previewRecipePortion(recipe, servingsEaten) {
+    if (!await this.#isTracking()) return null;
     await this.#findFoods(recipe);
     return this.#nutrition.forRecipePortion(recipe, servingsEaten);
   }
@@ -130,7 +130,7 @@ export class MacroController extends Controller {
     return this.#logMeal(recipe, servingsEaten, { mealType, entrySource: 'recipe' });
   }
 
-  /** +logCookedPortion(CookingSession session, float servingsEaten, String mealType) MealLogEntry · null when it is in the log already: a cooked meal is logged once */
+  /** +logCookedPortion(CookingSession session, float servingsEaten, String mealType) MealLogEntry · null, logging nothing, when it is in the log already (a cooked meal is logged once) or macro tracking is off */
   async logCookedPortion(session, servingsEaten, mealType) {
     return this.#logMeal(session.recipe, servingsEaten, { mealType, entrySource: 'cooked', sessionId: session.sessionId });
   }
@@ -154,6 +154,10 @@ export class MacroController extends Controller {
   /** +deleteEntry(String entryId) bool · false if it has gone */
   async deleteEntry(entryId) {
     return changeLog(this.#repository, (log) => log.removeEntry(entryId));
+  }
+
+  async #isTracking() {
+    return (await this.#repository.loadUserProfile(USER_ID))?.macroTrackingEnabled ?? true;
   }
 
   async #loadLog() {
@@ -180,14 +184,16 @@ export class MacroController extends Controller {
   /** Its name, amount and macros are kept in the entry: a made-up recipe may be gone tomorrow. Its picture is the recipe's first food */
   async #logMeal(recipe, servingsEaten, fields) {
     const estimate = await this.previewRecipePortion(recipe, servingsEaten);
+    if (!estimate) return null;
     return this.#add(newEntry({
       ...fields, description: recipe.title, estimate, portionAmount: servingsEaten, portionUnit: 'portion', recipeId: recipe.recipeId,
       itemId: recipe.getIngredients().find((ingredient) => ingredient.itemId)?.itemId ?? null, at: this.#at(),
     }));
   }
 
-  /** Save a new entry and say so. Null, saving nothing, for a cooked meal that is there already */
+  /** Save a new entry and say so. Null, saving nothing, for a cooked meal that is there already, or with macro tracking off */
   async #add(entry) {
+    if (!await this.#isTracking()) return null;
     const saved = await changeLog(this.#repository, (log) => {
       if (entry.sessionId && log.entries.some((other) => other.sessionId === entry.sessionId)) return false;
       log.addEntry(entry);

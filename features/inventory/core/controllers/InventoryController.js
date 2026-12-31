@@ -164,7 +164,7 @@ export class InventoryController extends Controller {
    * +consumeForRecipe(CookingSession session) bool · takes what was cooked out of the kitchen; false when none of it was there
    * Each ingredient's amount for that many people, as the recipe page showed it, comes from the batches that page counted (poolFor),
    * soonest to expire first. What isn't there is skipped. One change and one save, with a 'used' transaction for each batch, so each can
-   * be undone. Nothing is logged as eaten: the meal is, once (Phase 6).
+   * be undone. Nothing is logged as eaten: the meal is, once, on Meal done.
    */
   consumeForRecipe(session) {
     return inTurn(async () => {

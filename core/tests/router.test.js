@@ -252,6 +252,22 @@ export async function belowWithoutReplaceStacksOnTopOfTheCurrentScreen() {
   deepEqual(router.stack, ['a', 'b', 'c']);
 }
 
+export async function aboveClosesEveryScreenOverThatOne() {
+  for (const reduced of [true, false]) {
+    log.length = 0;
+    const { router, phone } = setUp({ reduced });
+    await router.go('base');
+    await router.go('a');
+    await router.go('b', { n: 1 });
+    log.length = 0;
+    equal(await router.go('c', {}, { above: 'base' }), true);
+    deepEqual([router.stack, phone.children.length], [['base', 'c'], 1], '[base, a, b] became [base, c]');
+    assert(log.includes('leave'), 'the closed screens are told');
+    await router.back();
+    deepEqual(router.stack, ['base']);
+  }
+}
+
 export async function replaceAndBelowAreIgnoredWhileAScreenChangesAndRefuseUnknownScreens() {
   const { router } = setUp();
   await router.go('a');
