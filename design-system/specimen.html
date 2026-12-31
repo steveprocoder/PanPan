@@ -97,7 +97,7 @@
         spec('Pressed, reduced motion: Beige Pressed', reduced(PrimaryButton({ pressed: true, children: 'Add food' }))),
         spec('Disabled: 50% opacity, no base', PrimaryButton({ disabled: true, children: 'Add food' })),
       ],
-      'TitlePill': () => [spec('Default. No press animation', TitlePill({ children: 'Fridge' }))],
+      'TitlePill': () => [spec('Default. A tap goes Home', TitlePill({ children: 'Fridge' }))],
       'BackButton': () => [h('div', { class: 'pp-spec-row' },
         spec('Default', BackButton({})),
         spec('Pressed', BackButton({ pressed: true })),

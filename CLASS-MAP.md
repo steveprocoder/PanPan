@@ -199,7 +199,9 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `shared/catalogue/data/foodFamilies.seed.js` | Seed: 154 food families: 82 from the prototype, and 72 that recipes often ask for | working |
 | `shared/catalogue/data/foodItems.seed.js` | Seed: their 192 items | working |
 | `shared/catalogue/tests/catalogue.test.js` | Tests for the catalogue, conversions and search, and that every seeded food hangs together | working |
-| `core/router.js` | Screen stack: async `go(name, params)`, `back()` and `backTo(name)`, with the card shuffle; ignores taps during a change. `backWhenIdle()` goes back once the change has ended. A route may set `params` and `keepBelow`; after going back it calls the controller's `resume()` | working |
+| `core/router.js` | Screen stack: async `go(name, params)`, `back()` and `backTo(name)`, with the card shuffle; ignores taps during a change. `backWhenIdle()` goes back once the change has ended. A route may set `params` and `keepBelow`; after going back it calls the controller's `resume()`. `onSettled` is called when a change has ended | working |
+| `core/title-home.js` | `followTitle`: a tap on a screen's title goes Home | working |
+| `core/browser-back.js` | `followBrowserBack`: the browser's Back button presses the screen's own Back, or closes its pop-up first | working |
 | `core/tests/router.test.js` | Tests for the router | working |
 | `core/tests/browser-back.test.js` | Tests for the browser's Back button with a pretend history | working |
 | `core/event-bus.js` | `on` / `off` / `emit`, events named `feature:thing-happened` | working |

@@ -70,6 +70,8 @@ panpan/
 │  ├─ start.js                 loads app.js, or says PanPan couldn't open
 │  ├─ feature-registry.js      one line per feature; merges every collection (the only core file that imports features)
 │  ├─ router.js                screen stack, async go(name, params), back() and backTo(name), card-shuffle transitions
+│  ├─ title-home.js            a tap on a screen's title goes Home
+│  ├─ browser-back.js          the browser's Back button follows the screen stack
 │  ├─ event-bus.js             emit / on / off, events named 'feature:thing-happened'
 │  ├─ dom.js                   h(tag, attrs, ...children), svg(...) and clear(el): the only way views build DOM
 │  ├─ base/  Model.js  View.js  Controller.js

@@ -1,6 +1,6 @@
 /* Helper, not on class diagram · tests for design-system/components: each component returns the prototype's root element, classes and attributes (needs a page: runs in the browser, or in Node with a DOM) */
 import { PanPan } from '../index.js';
-import { assert, equal } from '../../../tools/assert.js';
+import { assert, deepEqual, equal } from '../../../tools/assert.js';
 
 /** Assert the element's tag and that it has every class. */
 function root(el, tag, classes) {
@@ -23,8 +23,15 @@ export function primaryButton() {
 export function titlePill() {
   const el = PanPan.TitlePill({ children: 'Fridge' });
   root(el, 'div', 'pp-title-row');
-  root(el.firstChild, 'h1', 'pp-title pp-shine pp-fit title');
+  root(el.firstChild, 'h1', 'pp-title-heading');
+  const pill = el.querySelector('button');
+  root(pill, 'button', 'pp-title pp-press pp-shine pp-fit title');
   equal(el.textContent, 'Fridge');
+  equal(pill.hasAttribute('data-pp-home'), true, 'a tap goes Home');
+  let taps = 0;
+  const own = PanPan.TitlePill({ children: 'New recipe', onClick: () => { taps += 1; } }).querySelector('button');
+  own.click();
+  deepEqual([own.hasAttribute('data-pp-home'), taps], [false, 1], 'unless its screen handles the tap');
 }
 
 export function backButton() {

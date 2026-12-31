@@ -643,6 +643,8 @@
 
 /* 7.2 Title pill */
 .pp-title-row { display: flex; justify-content: center; min-width: 0; max-width: 100%; }
+/* The heading around the pill has no look of its own: the pill inside is a button that goes Home */
+.pp-title-heading { display: flex; min-width: 0; max-width: 100%; margin: 0; }
 .pp-title {
   position: relative;
   display: inline-flex;

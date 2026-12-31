@@ -16,7 +16,7 @@ const button = PanPan.PrimaryButton({ onClick: () => controller.addFood(), child
 | Component | File | Props | Root element |
 |---|---|---|---|
 | PrimaryButton | `design-system/components/PrimaryButton.js` | `children`, `pressed`, `className`, any button prop | `button.pp-button.pp-press.pp-shine.pp-fit.button-label` (+ `is-pressed`) |
-| TitlePill | `design-system/components/TitlePill.js` | `children`, `className` | `div.pp-title-row > h1.pp-title.pp-shine.pp-fit.title` |
+| TitlePill | `design-system/components/TitlePill.js` | `children`, `className`, `onClick` (instead of going Home) | `div.pp-title-row > h1.pp-title-heading > button.pp-title.pp-press.pp-shine.pp-fit.title` |
 | BackButton | `design-system/components/BackButton.js` | `onClick`, `pressed`, `className`, any button prop | `button.pp-back.pp-press.pp-shine[aria-label="Back"]` |
 | Panel | `design-system/components/Panel.js` | `heading`, `children`, `className` | `section.pp-panel.pp-shine` (+ `h2.pp-panel-heading`) |
 | EmojiTile | `design-system/components/EmojiTile.js` | `name` or `code`, `label`, `state` (`default`, `selected`, `going-off`, `dragging`), `goingOff`, `count`, `size`, `dropping`, `className`, any button prop | `button.pp-tile` (+ `is-selected`, `is-going-off`, `is-dragging`, `is-dropping`) |

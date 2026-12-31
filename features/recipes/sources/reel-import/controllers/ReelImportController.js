@@ -297,7 +297,7 @@ export class ReelImportController extends Controller {
       reading: Boolean(this.#reading), canRead: this.#canRead && isEmpty(this.#draft), note: this.#note,
       actions: {
         ...draftActions({ draft: () => this.#draft, catalogue: this.#catalogue, setName: (name) => { this.#name = name; }, changed: () => { this.#changed = true; this.#show(); } }),
-        save: () => this.#save(), keep: () => this.#keep(), leave: () => this.#router.back(), remove: () => this.#remove(),
+        save: () => this.#save(), keep: (home) => this.#keep(home), leave: (home) => this.#leave(home), remove: () => this.#remove(),
         read: () => this.#readAgain(), stopReading: () => this.#stopReading(),
       },
     });
@@ -314,11 +314,16 @@ export class ReelImportController extends Controller {
   }
 
   /** Back, and "Keep": as it is, to finish later. What can't be shown to others yet is private */
-  async #keep() {
+  async #keep(home) {
     if (problemWith(this.#draft, this.#name)) this.#draft.isPublic = false;
     const done = await this.#store(this.#draft);
     this.#show();
-    if (done) await this.#router.back();
+    if (done) await this.#leave(home);
+  }
+
+  /** To the screen before, or Home when the title was tapped */
+  #leave(home) {
+    return home ? this.#router.backTo('home') : this.#router.back();
   }
 
   async #remove() {

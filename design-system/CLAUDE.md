@@ -65,7 +65,7 @@ The 15 components are plain-JS versions of the prototype's React components in `
 | Component | What it is |
 |---|---|
 | `PrimaryButton` | the pill button with the sticker shadow |
-| `TitlePill` | the screen title |
+| `TitlePill` | the screen title; a tap goes Home |
 | `BackButton` | the round back button |
 | `Panel` | a card panel |
 | `EmojiTile` | a food tile with its icon, badge and ring |

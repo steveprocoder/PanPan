@@ -54,10 +54,12 @@ export function RecipeEditor(first) {
   const why = h('div', { class: 'caption pp-muted pp-draft-why', role: 'status' });
   const bin = h('button', { type: 'button', class: 'pp-pill-button pp-draft-bin', onClick: () => ask(bin, 'Delete this recipe for good?', 'Yes, delete', () => act('remove'), 'Keep it', () => {}) }, icon('bin', 22), 'Delete recipe');
 
-  const back = PanPan.BackButton({ onClick: () => {
-    if (scene.changed) ask(body.firstElementChild, 'Keep your changes?', 'Keep', () => act('keep'), 'Throw away', () => act('leave'), true);
-    else act('leave');
-  } });
+  /** Back, or the title (home: true): what was changed is asked about first */
+  const leave = (home) => {
+    if (scene.changed) ask(body.firstElementChild, 'Keep your changes?', 'Keep', () => act('keep', home), 'Throw away', () => act('leave', home), true);
+    else act('leave', home);
+  };
+  const back = PanPan.BackButton({ onClick: () => leave(false) });
   const times = h('div', {}, serves.el, minutes.el);
   const body = h('div', { class: 'pp-screen-body' },
     card(source, note, problem, again, stop, title, times),
@@ -65,7 +67,7 @@ export function RecipeEditor(first) {
     card(h('h2', { class: 'section-heading' }, 'Method'), steps, addStep),
     card(h('div', { class: 'pp-draft-head' }, h('div', { class: 'pp-draft-seen' }, h('div', { class: 'body' }, 'Public'), seen), toggle), nameBox),
     save, why, bin);
-  const els = [h('div', { class: 'pp-screen-head' }, back, h('div', { class: 'pp-screen-title' }, PanPan.TitlePill({ children: scene.link ? 'Check recipe' : scene.stored ? 'Edit recipe' : 'New recipe' }))), body];
+  const els = [h('div', { class: 'pp-screen-head' }, back, h('div', { class: 'pp-screen-title' }, PanPan.TitlePill({ onClick: () => leave(true), children: scene.link ? 'Check recipe' : scene.stored ? 'Edit recipe' : 'New recipe' }))), body];
 
   /** One question at a time, beside what was tapped. Tapping outside changes nothing */
   function ask(beside, question, yes, onYes, no, onNo, before = false) {

@@ -3,6 +3,7 @@ import { features } from './feature-registry.js';
 import { emit, on } from './event-bus.js';
 import { followBrowserBack } from './browser-back.js';
 import { router } from './router.js';
+import { followTitle } from './title-home.js';
 import { DATA_SOURCE, EXPLORING, setExploring } from './data/config.js';
 import { repository } from './data/LocalRepository.js';
 import { signIn } from '../shared/user/controllers/sign-in.js';
@@ -20,6 +21,7 @@ if (query.get('device') === 'se') phone.dataset.device = 'se';
 const whenUpright = mountTurnUpright(phone.parentElement); // covers everything while a phone is sideways
 router.mount(phone);
 followBrowserBack(router, phone); // the browser's or phone's own Back is the screen's Back button
+followTitle(router, phone); // a tap on any screen's title goes Home
 mountBanner(phone); // notifications slide down over whichever screen is open
 for (const feature of Object.values(features)) router.register(feature.routes);
 
