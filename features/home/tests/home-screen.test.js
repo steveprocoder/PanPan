@@ -1,4 +1,4 @@
-/* Helper, not on class diagram · tests for the Home screen on a page (they need one): the chip, the list bubble, the macros button, and a new summary on each event until Home closes */
+/* Helper, not on class diagram · tests for the Home screen on a page (they need one): the chips, the list bubble, the macros button, and a new summary on each event until Home closes */
 import { HomeView } from '../views/HomeView.js';
 import { emit } from '../../../core/event-bus.js';
 import { h } from '../../../core/dom.js';
@@ -56,12 +56,28 @@ export function myMacrosHidesWhenTrackingIsOff() {
   });
 }
 
+export function todaysCaloriesAreTheFirstChip() {
+  onHome(({ view, el }) => {
+    view.showExpiringItems(...food(2));
+    view.showMacroSummary({}, { kcal: 330, goal: 2000, share: 17, over: false });
+    const chip = el.querySelector('.pp-home-strip').firstChild;
+    deepEqual([chip.textContent, chip.getAttribute('aria-label')], ['330 / 2000', 'Today 330 of 2000 kcal. Open My Macros']);
+    const bar = () => chip.querySelector('.pp-home-meter > span').style;
+    deepEqual([bar().width, bar().background], ['17%', 'var(--caramel)']);
+    view.showMacroSummary({}, { kcal: 2120, goal: 2000, share: 100, over: true });
+    equal(el.querySelector('.pp-home-strip').firstChild, chip, 'the same chip, so it keeps the focus');
+    deepEqual([bar().width, bar().background], ['100%', 'var(--tomato)']);
+    view.showMacroSummary(null, null);
+    equal(el.querySelector('.pp-home-strip').childElementCount, 1, 'only the food to use soon');
+  });
+}
+
 export function eachChangeAsksForANewSummaryUntilHomeCloses() {
   onHome(({ view, refreshes }) => {
-    for (const name of ['inventory:changed', 'shopping:changed', 'settings:changed']) emit(name, {});
-    equal(refreshes(), 3);
+    for (const name of ['inventory:changed', 'shopping:changed', 'macros:changed', 'settings:changed']) emit(name, {});
+    equal(refreshes(), 4);
     view.destroy();
     emit('inventory:changed', {});
-    equal(refreshes(), 3);
+    equal(refreshes(), 4);
   });
 }

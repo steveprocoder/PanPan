@@ -1,9 +1,10 @@
-/* RecipeDetailView «V» · diagram V2 · feature: recipes · status: stub */
+/* RecipeDetailView «V» · diagram V2 · feature: recipes · status: built */
 import { View } from '../../../../core/base/View.js';
 import { h } from '../../../../core/dom.js';
 import { on } from '../../../../core/event-bus.js';
 import { router } from '../../../../core/router.js';
 import { PanPan } from '../../../../design-system/components/index.js';
+import { MacroController } from '../../../macros/index.js';
 import { ShoppingListController } from '../../../shopping/index.js';
 import { RecipeIngredients } from './parts/RecipeIngredients.js';
 import { RecipeSummary } from './parts/RecipeSummary.js';
@@ -14,21 +15,21 @@ import { RecipeSummary } from './parts/RecipeSummary.js';
  *   ───> ShoppingListController (association) adds shortfalls · one of its own, from shopping's index.js
  *   ───> CookingController (association) starts cooking · the controller of the 'cookhow' screen, which this view opens with the recipe
  *   ───> ARController (association) opens AR guidance · Phase 7
- *   ───> MacroController (association) previews macros · Phase 6
+ *   ───> MacroController (association) previews macros · one of its own, from macros' index.js
  *
  * The Recipe page: parts/ holds one file per card. The controller calls the show methods in the order they are below, each time the
  * recipe, the kitchen or the shopping list changes; the view asks for that with resume() when it hears of a change.
- * Built: everything but showMacrosPerServing (Phase 6).
  * The second argument of showRecipe, `scene`, is not on V4 (see RecipeController).
  *
- * new RecipeDetailView(controller)               the app's shopping list
- * new RecipeDetailView(controller, { shopping })   another ShoppingListController (tests)
+ * new RecipeDetailView(controller)                         the app's shopping list and macros
+ * new RecipeDetailView(controller, { shopping, macros })   another ShoppingListController and MacroController (tests)
  */
 export class RecipeDetailView extends View {
   /** -int selectedServings */
   selectedServings = null;
 
   #shopping;
+  #macros;
   #scene = null;
   #recipe = null;
   #title = null;
@@ -38,9 +39,10 @@ export class RecipeDetailView extends View {
   #ingredients = null;
   #stops = [];
 
-  constructor(controller = null, { shopping = new ShoppingListController() } = {}) {
+  constructor(controller = null, { shopping = new ShoppingListController(), macros = new MacroController() } = {}) {
     super(controller);
     this.#shopping = shopping;
+    this.#macros = macros;
   }
 
   render() {
@@ -67,6 +69,7 @@ export class RecipeDetailView extends View {
     if (this.#title.textContent !== recipe.title) this.#title.replaceChildren(PanPan.TitlePill({ children: recipe.title }));
     this.#showHeart(recipe.saved);
     (recipe.isMine ? this.#heart : this.#edit).remove();
+    this.#previewMacros(recipe);
   }
 
   /** +showAvailability(RecipeMatch match) void · "Got everything" or "5 of 6 ready", and a warning when the kitchen can't feed that many */
@@ -89,9 +92,15 @@ export class RecipeDetailView extends View {
     if (this.el) this.#ingredients.actions(this.#scene);
   }
 
-  /** +showMacrosPerServing(MacroEstimate estimate) void */
+  /** +showMacrosPerServing(MacroEstimate estimate) void · a chip with what one portion holds, whatever the number of people. null: macro tracking is off, no chip */
   showMacrosPerServing(estimate) {
-    throw new Error('Not built yet: RecipeDetailView.showMacrosPerServing');
+    if (this.el) this.#summary.macros(estimate);
+  }
+
+  /** Worked out from the recipe on the phone: opening one asks nobody anything */
+  async #previewMacros(recipe) {
+    const estimate = await this.#macros.previewRecipePortion(recipe, 1);
+    if (recipe === this.#recipe) this.showMacrosPerServing(estimate);
   }
 
   #build() {

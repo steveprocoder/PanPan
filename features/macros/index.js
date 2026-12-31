@@ -26,8 +26,14 @@ export { portionMacros, portionOf, usualPortion } from './services/portions.js';
 /** For logging: Food macros' scanned food, Home's chip, Settings' goals, the recipe's portion and Meal done */
 export { MacroController };
 
-/** How macros read: macroLine(values) '761 kcal · P 69 g · C 90 g · F 13 g', portionsText(1.5) '1½ portions'. showLogMessage(el, message): "Added banana to your calories…" with Undo */
-export { macroLine, portionsText, roundMacros } from './services/macro-text.js';
+/** The daily goals, inside Settings' Macro tracking card */
+export { MacroGoalView } from './views/MacroGoalView.js';
+
+/** A day against the goals, for Home's chip: { kcal, goal, share, over, … } */
+export { totalsScene } from './services/day-scene.js';
+
+/** How macros read: estimateText(estimate) { line: '761 kcal · P 69 g · C 90 g · F 13 g', note }, portionsText(1.5) '1½ portions'. showLogMessage(el, message): "Added banana to your calories…" with Undo */
+export { estimateText, portionsText, roundMacros } from './services/macro-text.js';
 export { showLogMessage } from './views/parts/log-message.js';
 
 /** A row with − and +, and drawing it again without losing the focus (Food macros and Meal done use them) */

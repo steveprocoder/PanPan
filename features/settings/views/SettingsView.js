@@ -3,6 +3,7 @@ import { View } from '../../../core/base/View.js';
 import { h } from '../../../core/dom.js';
 import { router } from '../../../core/router.js';
 import { PanPan } from '../../../design-system/components/index.js';
+import { MacroGoalView } from '../../macros/index.js';
 import { MOCKS } from '../data/mocks.js';
 
 /** The one watch the mock can pair */
@@ -15,15 +16,17 @@ const MAX_DAYS = 7;
  * Links on the diagram:
  *   ───> SettingsController (association) changes settings
  *
- * Settings, in the prototype's order: animations, food cards and the undo pop-up; macro tracking; recipe requests and what PanPan has learned (not in the prototype); use-soon alerts with their period and the
+ * Settings, in the prototype's order: animations, food cards and the undo pop-up; macro tracking with the daily goals (macros' MacroGoalView, there while it is on); recipe requests and what PanPan has learned (not in the prototype); use-soon alerts with their period and the
  * watch; what's mocked; Reset demo. With an account: who is logged in and Log out come first, and Reset demo is Start again. Exploring without an account: Log in comes first. The screen is built once, and the show methods only change what it says, so a switch slides and keeps
  * its focus. The extra arguments of showSettings and showPairingStatus are not on V4 (see SettingsController).
  *
  * new SettingsView(controller)                 Reset demo opens the app again, without the address's parameters
- * new SettingsView(controller, { restart })    another way to start again (tests)
+ * new SettingsView(controller, { restart, goals })    another way to start again, and another MacroGoalView (tests)
  */
 export class SettingsView extends View {
   #restart;
+  #goals;
+  #goalsBox = null;
   #days = null;
   #paired = false;
   #switches = {};
@@ -53,9 +56,15 @@ export class SettingsView extends View {
   #learnedText = null;
   #forgetButton = null;
 
-  constructor(controller, { restart = () => location.assign(location.pathname) } = {}) {
+  constructor(controller, { restart = () => location.assign(location.pathname), goals = new MacroGoalView() } = {}) {
     super(controller);
     this.#restart = restart;
+    this.#goals = goals;
+  }
+
+  destroy() {
+    this.#goals.destroy();
+    super.destroy();
   }
 
   render() {
@@ -78,6 +87,8 @@ export class SettingsView extends View {
       this.#accountButton));
     this.#accountCard.hidden = true;
 
+    this.#goalsBox = h('div', { class: 'pp-set-more', hidden: true }, this.#goals.render());
+
     this.#asks = h('ul', { class: 'pp-set-asks', 'aria-label': 'Recipe requests' });
     this.#askBox = PanPan.TextInput({ placeholder: 'Don’t mix fish and cheese', 'aria-label': 'A recipe request', autocomplete: 'off',
       onKeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) this.#addRequest(); } });
@@ -96,7 +107,7 @@ export class SettingsView extends View {
           this.#switch('reducedMotion', 'Animations', 'Screen and button movement', prefer('reducedMotion', (on) => !on)),
           this.#switch('foodCardsEnabled', 'Food cards', "Show a food's details when you hover or tap it", prefer('foodCardsEnabled')),
           this.#switch('undoPromptEnabled', 'Undo pop-up', 'Show Undo after you bin or eat food', prefer('undoPromptEnabled'))),
-        this.#card(this.#switch('macroTrackingEnabled', 'Macro tracking', 'My Macros on Home, and macros on every food', prefer('macroTrackingEnabled'))),
+        this.#card(this.#switch('macroTrackingEnabled', 'Macro tracking', 'My Macros on Home, and macros on every food', prefer('macroTrackingEnabled')), this.#goalsBox),
         this.#card(
           this.#row('Recipe requests', 'For “Make something up”. Gemini sees these, so leave out anything private.', null),
           this.#asks, h('div', { class: 'pp-set-add' }, this.#askBox, this.#askButton), this.#askNote,
@@ -119,6 +130,7 @@ export class SettingsView extends View {
   showSettings(profile, { mock = false, account = null, logIn = null, requests = null, learned = null } = {}) {
     if (!this.el) return; // closed while the profile was loading
     for (const [key, button] of Object.entries(this.#switches)) button.setAttribute('aria-checked', String(key === 'reducedMotion' ? !profile[key] : profile[key]));
+    this.#goalsBox.hidden = !profile.macroTrackingEnabled;
     this.#alertsOn.hidden = !profile.notificationsEnabled;
     this.#pairMock.hidden = !mock;
     this.#showAccount(account, logIn);

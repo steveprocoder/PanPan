@@ -2,7 +2,7 @@
 import { h } from '../../../../../../core/dom.js';
 import { router } from '../../../../../../core/router.js';
 import { PanPan } from '../../../../../../design-system/components/index.js';
-import { StepRow, keepFocus, macroLine, portionsText, showLogMessage } from '../../../../../macros/index.js';
+import { StepRow, estimateText, keepFocus, portionsText, showLogMessage } from '../../../../../macros/index.js';
 
 const STEP = 0.5;
 
@@ -48,15 +48,11 @@ export function MealDone({ session, macros, onSaved }) {
     const estimate = await macros.previewRecipePortion(session.recipe, ate);
     if (mine !== turn) return;
     tracking = Boolean(estimate);
-    line.remove();
-    notice.remove();
-    if (tracking && ate) {
-      line.textContent = macroLine(estimate.getKnownValues());
-      card.append(line);
-      if (!estimate.isComplete()) {
-        notice.textContent = 'Some values are missing, so the real total is higher.';
-        card.append(notice);
-      }
+    const text = tracking && ate ? estimateText(estimate) : {};
+    for (const [el, says] of [[line, text.line], [notice, text.note]]) {
+      el.textContent = says ?? '';
+      if (says) card.append(el);
+      else el.remove();
     }
     draw();
   }

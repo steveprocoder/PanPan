@@ -558,6 +558,7 @@
 .pp-recipe-kit.is-missing { background: var(--beige); border-style: dashed; opacity: .6; }
 /* Recipe: the chip on a recipe the AI made up */
 .pp-recipe-made { background: var(--butter); }
+.pp-recipe-macros { max-width: 100%; }
 /* Recipe: too many people for what you have, with a way back to the most there is enough for */
 .pp-recipe-warn { display: flex; align-items: center; gap: var(--space-8); width: 100%; padding: var(--space-6) var(--space-6) var(--space-6) var(--space-12); background: var(--milk); border: var(--border-small) solid var(--tomato); border-radius: var(--radius-14); animation: pp-pop var(--duration-pop) var(--easing-pop) both; }
 .pp-recipe-warn:empty { display: none; }
@@ -845,6 +846,10 @@
 .pp-set-name { margin: 0; font-weight: 600; }
 .pp-set-more { padding-bottom: var(--space-8); }
 .pp-set-foot { text-align: center; }
+/* Settings: the daily goals, under Macro tracking while it is on */
+.pp-set-goals { display: flex; flex-direction: column; }
+.pp-set-goals > .caption:first-child { padding: var(--space-8) 0 var(--space-4); }
+.pp-set-goals > .pp-pill-button { align-self: center; margin-top: var(--space-8); }
 /* Settings: pairing a watch, and its face */
 .pp-set-alerts { display: flex; flex-direction: column; gap: var(--space-8); padding-top: var(--space-8); }
 .pp-set-alerts[hidden], .pp-set-pairing > [hidden] { display: none; }

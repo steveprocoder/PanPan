@@ -12,10 +12,10 @@ import { PanPan } from '../../../design-system/components/index.js';
  *
  * The start screen, as the prototype's Home: the settings button, the logo and wordmark, the chip strip
  * (.pp-home-strip:empty hides it when it has no chip), the bubble of the list in progress, and the five main buttons.
- * Built: showNavigation, showExpiringItems and showActiveListIndicator. showMacroSummary comes in Phase 6, showImportShortcut in Phase 7.
+ * Built: everything but showImportShortcut (Phase 7).
  *
  * Navigation reads and changes no data, so the view calls the router itself (CLAUDE.md rule 2). While Home is on top it asks the
- * controller for a new summary when the kitchen, the list or the settings change; otherwise the controller does that on the way back.
+ * controller for a new summary when the kitchen, the list, the food log or the settings change; otherwise the controller does that on the way back.
  * The extra arguments of the show methods are explained in HomeController.
  */
 
@@ -40,7 +40,7 @@ const EMOJI_PER_BTN = 0.36;       // each button's icon, in button heights (the 
 const PHONE_H = 844;              // if the phone's height can't be read
 
 const CHIP_ICONS = 3;             // the use-soon chip shows the first few foods, and how many there are
-const CHANGES = ['inventory:changed', 'shopping:changed', 'settings:changed'];
+const CHANGES = ['inventory:changed', 'shopping:changed', 'macros:changed', 'settings:changed'];
 
 export class HomeView extends View {
   #macrosOn = true; // until the controller has read the preference
@@ -48,6 +48,7 @@ export class HomeView extends View {
   #logo = null;
   #logoWrap = null;
   #strip = null;
+  #macros = null;
   #useSoon = null;
   #bubble = null;
   #stops = [];
@@ -122,9 +123,19 @@ export class HomeView extends View {
     this.#bubble.setAttribute('aria-label', `Shopping list in progress, ${count} left to buy`);
   }
 
-  /** +showMacroSummary(DailyMacroSummary summary) void */
-  showMacroSummary(summary) {
-    throw new Error('Not built yet: HomeView.showMacroSummary');
+  /** +showMacroSummary(DailyMacroSummary summary) void · the first chip: today's calories and how far they are towards the goal; it opens My Macros. null: macro tracking is off, no chip */
+  showMacroSummary(summary, scene) {
+    if (!this.el) return;
+    if (!summary) {
+      this.#macros?.remove();
+      this.#macros = null;
+      return;
+    }
+    if (!this.#macros) this.#strip.prepend(this.#macros = h('button', { type: 'button', class: 'pp-chip pp-home-chip', onClick: () => this.#open('macros') }));
+    const { kcal, goal, share, over } = scene;
+    this.#macros.setAttribute('aria-label', `Today ${kcal} of ${goal} kcal. Open My Macros`);
+    this.#macros.replaceChildren(PanPan.Emoji({ name: 'macros', size: 22, alt: '' }), h('span', {}, `${kcal} / ${goal}`),
+      h('span', { class: 'pp-meter pp-home-meter', 'aria-hidden': true }, h('span', { style: { width: `${share}%`, background: over ? 'var(--tomato)' : 'var(--caramel)' } })));
   }
 
   /** +showImportShortcut() void */

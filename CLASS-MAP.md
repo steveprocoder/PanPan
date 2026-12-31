@@ -76,7 +76,7 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | AIRecipeService | «M» | `features/recipes/core/services/AIRecipeService.js` | V4 | built | changed in V4. Gemini, asked by `backend/recipe_import.py`. `generateRecipe` gives a list of up to three (V4: one Recipe); MOCK in the demo |
 | RecipeController | «C» | `features/recipes/core/controllers/RecipeController.js` | V2 | built | `generateAIRecipe` gives a list of up to three (V4: one Recipe). `swapIngredient` has no button on any screen. Gives its views a `scene` (not on V4) |
 | RecipeSuggestionView | «V» | `features/recipes/core/views/RecipeSuggestionView.js` | V2 | built | `showAIUnavailableMessage` gets `why`, the error (not on V4). One view, three routes: `cook`, `recipes`, `saved` |
-| RecipeDetailView | «V» | `features/recipes/core/views/RecipeDetailView.js` | V2 | stub | Built (Phase 5): everything but `showMacrosPerServing` (Phase 6). Makes its own ShoppingListController; opens `cookhow` for the CookingController |
+| RecipeDetailView | «V» | `features/recipes/core/views/RecipeDetailView.js` | V2 | built | Makes its own ShoppingListController and MacroController (`showMacrosPerServing`, Phase 6); opens `cookhow` for the CookingController |
 | RecipeDatabase | «M» | `features/recipes/sources/database/services/RecipeDatabase.js` | V2 | built | async; asks the source `recipe-config.js` names: the backend's database, or sample data |
 | ReelImport | «M» | `features/recipes/sources/reel-import/models/ReelImport.js` | V2 | built | schema `reel-import.schema.js`, collection `reelImports`. Not stored: the recipe keeps the link |
 | VideoEvidence | «M» | `features/recipes/sources/reel-import/models/VideoEvidence.js` | V2 | built | schema `video-evidence.schema.js`, collection `videoEvidence`. Not stored |
@@ -138,21 +138,21 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | MacroController | «C» | `features/macros/controllers/MacroController.js` | V2 | built | logs nothing and previews nothing while macro tracking is off |
 | MacroDashboardView | «V» | `features/macros/views/MacroDashboardView.js` | V2 | built | My Macros, with MealLogView inside it. Its `scene` arguments are not on V4 |
 | MealLogView | «V» | `features/macros/views/MealLogView.js` | V2 | built | adding food and the eaten list, inside My Macros |
-| MacroGoalView | «V» | `features/macros/views/MacroGoalView.js` | V2 | stub |  |
+| MacroGoalView | «V» | `features/macros/views/MacroGoalView.js` | V2 | built | the daily goals, inside Settings. Makes its own MacroController |
 
 ### Home (`features/home/`)
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| HomeController | «C» | `features/home/controllers/HomeController.js` | V4 | built | new in V4 (Phase 4). Asks MacroController (Phase 6) and ReelImportController (Phase 7) for their part once those are built |
-| HomeView | «V» | `features/home/views/HomeView.js` | V4 | stub | changed in V4. Built: `showNavigation` (Phase 1), `showExpiringItems`, `showActiveListIndicator` (Phase 4). `showMacroSummary` comes in Phase 6, `showImportShortcut` in Phase 7 |
+| HomeController | «C» | `features/home/controllers/HomeController.js` | V4 | built | new in V4 (Phase 4). Asks MacroController for today's calories (Phase 6), and ReelImportController (Phase 7) once that is built |
+| HomeView | «V» | `features/home/views/HomeView.js` | V4 | stub | changed in V4. Built: `showNavigation` (Phase 1), `showExpiringItems`, `showActiveListIndicator` (Phase 4), `showMacroSummary` (Phase 6). `showImportShortcut` is Phase 7 |
 
 ### Settings (`features/settings/`)
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
 | SettingsController | «C» | `features/settings/controllers/SettingsController.js` | V3 | stub | new in V3. Built (Phase 4): everything but `pairHeadset` (Phase 7). Recipe requests and Forget go through `showSettings`' second argument (not on V4) |
-| SettingsView | «V» | `features/settings/views/SettingsView.js` | V3 | built | new in V3. `showPairingStatus` covers the watch; the headset comes in Phase 7 |
+| SettingsView | «V» | `features/settings/views/SettingsView.js` | V3 | built | new in V3. Shows MacroGoalView inside the Macro tracking card. `showPairingStatus` covers the watch; the headset comes in Phase 7 |
 
 ### Intro (`features/intro/`)
 

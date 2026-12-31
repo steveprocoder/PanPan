@@ -3,6 +3,7 @@ import { View } from '../../../core/base/View.js';
 import { h } from '../../../core/dom.js';
 import { router } from '../../../core/router.js';
 import { PanPan } from '../../../design-system/components/index.js';
+import { INCOMPLETE } from '../services/macro-text.js';
 import { MealLogView } from './MealLogView.js';
 import { keepFocus } from './parts/keep-focus.js';
 import { showLogMessage } from './parts/log-message.js';
@@ -89,7 +90,7 @@ export class MacroDashboardView extends View {
   /** +showIncompleteTotalsNotice() void · something eaten that day has a value nobody knows */
   showIncompleteTotalsNotice() {
     if (!this.el) return;
-    this.#parts.notice.textContent = 'Some values are missing, so the real total is higher.';
+    this.#parts.notice.textContent = INCOMPLETE;
     this.#parts.totals.after(this.#parts.notice);
   }
 }

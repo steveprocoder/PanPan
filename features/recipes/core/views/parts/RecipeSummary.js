@@ -1,9 +1,10 @@
-/* Helper, not on class diagram · the first card on the Recipe page: its pictures, the time, whether the AI made it up, how many people, what is ready, the warning when there isn't enough, the cookware, and where the recipe is from */
+/* Helper, not on class diagram · the first card on the Recipe page: its pictures, the time, whether the AI made it up, how many people, what is ready, the warning when there isn't enough, the cookware, a portion's macros, and where the recipe is from */
 import { h } from '../../../../../core/dom.js';
 import { PanPan } from '../../../../../design-system/components/index.js';
+import { estimateText } from '../../../../macros/index.js';
 
 /**
- * RecipeSummary({ onServings }) → { el, setServings(servings), recipe(scene), availability(match, servings), cookware(items) }
+ * RecipeSummary({ onServings }) → { el, setServings(servings), recipe(scene), availability(match, servings), cookware(items), macros(estimate) }
  *   onServings(servings)   −, + or "Make it N"
  * The scene is RecipeController's (recipePage in core/services/recipe-scenes.js). The stepper stays the same buttons, so it keeps its focus.
  */
@@ -23,6 +24,9 @@ export function RecipeSummary({ onServings }) {
   const fit = h('button', { type: 'button', class: 'pp-pill-button' });
   const warn = h('div', { class: 'pp-recipe-warn', role: 'status' });
   const kit = h('div', { class: 'pp-recipe-chips' });
+  const portion = h('span', { class: 'pp-ellipsis' });
+  const portionChip = h('span', { class: 'pp-chip pp-recipe-macros' }, PanPan.Emoji({ name: 'macros', size: 18, alt: '' }), portion);
+  const portionNote = h('div', { class: 'caption pp-muted' });
   const origin = h('div', { class: 'pp-recipe-chips' });
   let most = 0;
   fit.addEventListener('click', () => onServings(most));
@@ -78,6 +82,16 @@ export function RecipeSummary({ onServings }) {
         const chip = { class: ['pp-chip pp-recipe-kit', !owned && 'is-missing'], ...(owned ? {} : { role: 'img', 'aria-label': `${label}, you don’t have it` }) };
         return h('span', chip, PanPan.Emoji({ name: icon, size: 22, alt: '' }), label);
       }));
+    },
+    /** One portion's macros, and a line when some aren't known; null shows neither */
+    macros(estimate) {
+      const { line, note } = estimate ? estimateText(estimate) : {};
+      portionChip.remove();
+      portionNote.remove();
+      portion.textContent = line ? `Each: ${line}` : '';
+      portionNote.textContent = note ?? '';
+      if (line) origin.before(portionChip);
+      if (note) origin.before(portionNote);
     },
   };
 }

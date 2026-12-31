@@ -117,11 +117,10 @@ Never put source-specific code in `core/`.
 
 ## Status
 
-Phase 5: What Do I Cook?, Recipe ideas, Saved and the Recipe page are built, on the `database` source. Phase 7: "Make something up".
+Phase 5: What Do I Cook?, Recipe ideas, Saved and the Recipe page are built, on the `database` source. Phase 6: `showMacrosPerServing`, the chip with what one portion holds, for every kind of recipe. Phase 7: "Make something up".
 
 | Still to come | Phase |
 |---|---|
-| `RecipeDetailView.showMacrosPerServing` | 6 |
 | The rest of `reel-import`: `checkAvailability`, `showHaveAndNeed`, `showCookOptions` | 7 |
 
 Your own recipes have no cookware, timers on steps, or pictures yet. Left out because V4 has nothing for them: the meal and diet chips, and Just bought. `swapIngredient` works, but no screen has a button for it.

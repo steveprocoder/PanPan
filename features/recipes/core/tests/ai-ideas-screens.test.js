@@ -1,12 +1,17 @@
 /* Helper, not on class diagram · tests for "Make something up" on a page (they need one): the picture while it works, the three picks, asking for others, the error messages and Try again, leaving the screen, and the Generated chip on the Recipe page */
 import { ApiError } from '../../../../core/data/api.js';
 import { cookPicks } from '../../../inventory/index.js';
+import { MacroController } from '../../../macros/index.js';
+import { ShoppingListController } from '../../../shopping/index.js';
 import { RecipeDetailView } from '../views/RecipeDetailView.js';
 import { RecipeSuggestionView } from '../views/RecipeSuggestionView.js';
 import { AIRecipeService } from '../services/AIRecipeService.js';
 import { recipeSession } from '../services/recipe-session.js';
 import { onRecipeScreen, settle } from './recipe-screen-setup.js';
 import { assert, deepEqual, equal } from '../../../../tools/assert.js';
+
+/** The Recipe page with this test's kitchen, not the app's */
+const recipePage = (controller, repository) => new RecipeDetailView(controller, { shopping: new ShoppingListController({ repository }), macros: new MacroController({ repository }) });
 
 const onIdeas = (test, options = {}) => onRecipeScreen({ params: { screen: 'ideas' }, makeView: (controller) => new RecipeSuggestionView(controller), ...options }, async (kit) => {
   const part = (selector) => kit.el.querySelector(selector);
@@ -101,7 +106,7 @@ export async function leavingWhileItWorksOpensNothing() {
 
 export async function theRecipePageSaysThatItWasMadeUp() {
   const chips = (el) => [...el.querySelectorAll('.pp-recipe-made, .pp-recipe-top .pp-mock')].map((chip) => chip.textContent);
-  await onRecipeScreen({ params: { recipeId: 'rec-banana-pancakes' }, makeView: (controller) => new RecipeDetailView(controller) }, async ({ el, controller }) => {
+  await onRecipeScreen({ params: { recipeId: 'rec-banana-pancakes' }, makeView: recipePage }, async ({ el, controller }) => {
     deepEqual([chips(el), el.textContent.includes('Made up by AI')], [[], false]);
     const [recipe] = await controller.generateAIRecipe(['fam-eggs']);
     await controller.enter({ recipeId: recipe.recipeId });

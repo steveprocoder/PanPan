@@ -13,6 +13,16 @@ export function macroLine({ energyKcal, proteinGrams, carbohydrateGrams, fatGram
   return `${Math.round(energyKcal)} kcal · P ${Math.round(proteinGrams)} g · C ${Math.round(carbohydrateGrams)} g · F ${Math.round(fatGrams)} g`;
 }
 
+/** Said when a value of a meal or a day isn't known */
+export const INCOMPLETE = 'Some values are missing, so the real total is higher.';
+
+/** A MacroEstimate in words: { line, note }. line is null when nothing is known; note says what is missing, and is null when nothing is */
+export function estimateText(estimate) {
+  const known = estimate.getKnownValues();
+  if (estimate.isComplete()) return { line: macroLine(known), note: null };
+  return Object.values(known.toJSON()).some((value) => value > 0) ? { line: macroLine(known), note: INCOMPLETE } : { line: null, note: 'PanPan doesn’t know its macros' };
+}
+
 /** bowl → bowls, sandwich → sandwiches */
 const plural = (word, n) => (n > 1 ? word + (/(s|x|ch|sh)$/.test(word) ? 'es' : 's') : word);
 

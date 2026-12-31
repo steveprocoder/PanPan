@@ -4,7 +4,7 @@
 
 ## Screens
 
-Settings (route `settings`, SettingsView). The daily goals (MacroGoalView, from macros) join it in Phase 6. See `SCREEN-MAP.md`.
+Settings (route `settings`, SettingsView). The daily goals (MacroGoalView, from macros) are inside its Macro tracking card while that is on. See `SCREEN-MAP.md`.
 
 ## Diagram classes
 
@@ -52,4 +52,4 @@ A new preference is one line in `shared/user/schema/user-profile.schema.js`.
 
 ## Status
 
-Phase 4: built, except `pairHeadset` (Phase 7). The daily goals come in Phase 6. The prototype's "Preview alert" button and "Show mock labels" switch are left out: V4 has no link or field for them.
+Phase 4: built, except `pairHeadset` (Phase 7). Phase 6: the daily goals. The prototype's "Preview alert" button and "Show mock labels" switch are left out: V4 has no link or field for them.
