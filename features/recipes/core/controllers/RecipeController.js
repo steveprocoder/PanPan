@@ -22,8 +22,10 @@ const USER_ID = 'user-1';
 /** Recipe ideas shows the best few */
 const IDEAS = 3;
 /** "Make something up" uses at most this many of the picked foods first or, with none picked, the ones that go off soonest (the prototype's makeUp) */
-const MOST_PICKED = 4;
+const MOST_PICKED = 8;
 const SOONEST = 2;
+/** How many of them PanPan tosses while the recipes are made */
+const MOST_TOSSED = 4;
 /** How many turned-down recipes are remembered: the newest */
 const MOST_TURNED_DOWN = 20;
 /** The demo has no backend, so there its recipes are canned */
@@ -232,7 +234,7 @@ export class RecipeController extends Controller {
   async #showMaking(load) {
     const store = await this.#repository.loadInventory();
     if (load !== this.#load || !this.view) return;
-    const making = { since: recipeSession.runningSince, icons: foodsFor(store, cookPicks.list()).map((family) => family.iconName) };
+    const making = { since: recipeSession.runningSince, icons: foodsFor(store, cookPicks.list()).slice(0, MOST_TOSSED).map((family) => family.iconName) };
     this.view.showMatches?.([], { screen: 'ideas', cards: {}, mock: MOCK, picks: false, busy: true, making, actions: {} });
   }
 
@@ -461,7 +463,7 @@ async function ask(source, question) {
   }
 }
 
-/** The foods "Make something up" sends: the picked ones you can still use, at most 4, or with none the 2 that go off soonest */
+/** The foods "Make something up" sends: the picked ones you can still use, at most 8, or with none the 2 that go off soonest */
 function foodsFor(store, familyIds) {
   const usable = pickTiles(store, {}, today()).map((tile) => tile.familyId); // soonest first
   const picked = familyIds.filter((familyId) => usable.includes(familyId)).slice(0, MOST_PICKED);

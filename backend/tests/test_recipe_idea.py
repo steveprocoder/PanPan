@@ -100,6 +100,13 @@ class QuestionTests(unittest.TestCase):
                          + "\nTURNED DOWN: \nEgg fried rice | Eggs, Rice | 20 | too long\nPlain eggs | Eggs | 20 | no reason\nLIKED: none")
         self.assertEqual(wishes(cookware=[]).parts()[1], "USE FIRST: none\nCOOKWARE: none\nTIME: no limit\nREQUESTS: none\nTURNED DOWN: none\nLIKED: none")
 
+    def test_up_to_eight_foods_go_first_and_the_rest_of_the_kitchen_is_sent(self):
+        picked = ["fam-eggs", "fam-mushroom", "fam-carrot", "fam-banana", "fam-chicken"]
+        asked = wishes(first=picked)
+        self.assertEqual({asked.kitchen[item_id]["family"]["familyId"] for item_id in asked.first}, set(picked))
+        self.assertEqual(set(asked.sent()), set(asked.kitchen))
+        self.assertIn("Cook from the whole of KITCHEN", asked.instructions())
+
     def test_the_style_examples_are_panpans_own(self):
         own = {one["instruction"] for recipe in SHARED["recipes"].values() for one in recipe["steps"]}
         examples = re.findall(r'"([A-Z][^"]+\.)"', recipe_idea.IDEAS.split("Sound like", 1)[1].split("For each recipe", 1)[0])

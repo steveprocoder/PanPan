@@ -8,18 +8,18 @@ const on = (screen, test, prepare) => onRecipeScreen({ params: { screen }, prepa
 const names = (el) => [...el.querySelectorAll('.pp-recipe-name')].map((name) => name.textContent);
 const foods = (el) => [...el.querySelectorAll('.pp-food-spot')].map((spot) => spot.dataset.family);
 
-export async function pickingFoodTicksItAndTurnsTheButtonOn() {
+export async function pickingFoodTicksItAndTheButtonWorksWithoutPicks() {
   await on('pick', async ({ el }) => {
     const cook = [...el.querySelectorAll('.pp-button')].find((button) => button.textContent === 'What do I cook?');
-    equal(cook.disabled, true);
+    equal(cook.disabled, false, 'nothing has to be picked');
     const banana = () => el.querySelector('[data-family="fam-banana"] button');
     banana().click();
     deepEqual([cook.disabled, banana().getAttribute('aria-pressed'), cookPicks.list()], [false, 'true', ['fam-banana']]);
     assert(el.querySelector('[data-family="fam-banana"] .pp-pick-tick'));
     banana().click();
-    deepEqual([cook.disabled, cookPicks.list()], [true, []]);
+    deepEqual([cook.disabled, cookPicks.list()], [false, []]);
     cookPicks.toggle('fam-eggs'); // picked somewhere else
-    equal(cook.disabled, false);
+    equal(el.querySelector('[data-family="fam-eggs"] button').getAttribute('aria-pressed'), 'true');
   });
 }
 

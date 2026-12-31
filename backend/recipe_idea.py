@@ -10,7 +10,7 @@ from .recipe_draft import COOKWARE, MAX_AMOUNT, MAX_FOODS, MAX_MINUTES, MAX_SERV
 IDEAS_AT_ONCE = 3
 PATIENCE = 25  # seconds to keep trying while Google is busy. With the wait for a place and for the answer, it stays under the 100 Cloudflare allows
 MAX_SENT = 60  # foods in one question: Google can refuse a schema with a very long list of ids
-MAX_FIRST = 4  # food families to use first
+MAX_FIRST = 8  # food families to use first
 MAX_REQUESTS, MAX_REQUEST = 10, 80  # as in Settings
 MAX_TURNED_DOWN, TOLD_TURNED_DOWN, TOLD_LIKED = 20, 12, 5
 ODD_TWICE = 2  # refreshes that called a mix odd before PanPan itself blocks it
@@ -20,7 +20,8 @@ IDEAS = """You invent recipes for a kitchen app, from food that is already in th
 
 Give exactly 3 recipes to choose from, or as many as you are asked for later. Each one stands alone and may use the same kitchen food as the others.
 Make them really different: each recipe has another main food, and is another kind of dish. Chicken breast, thighs and mince are all chicken, so at most 1 of the 3 is a chicken dish; the same goes for every other main food. One food from USE FIRST is enough for a recipe: with salmon and spinach there, give a salmon dish, a spinach pasta and a spinach omelette, not three salmon dishes. Only when USE FIRST is one kind of food may all 3 have it: then change the kind of dish and what goes with it.
-Make real dishes that people know work. A simple dish that tastes good is better than a clever one. You don't have to use everything.
+Make real dishes that people know work. A simple dish that tastes good is better than a clever one.
+Cook from the whole of KITCHEN, not only USE FIRST. USE FIRST is where a recipe starts: then look through every food in KITCHEN for what makes it a better meal. When KITCHEN has them, most recipes have 5 to 8 foods. Between them, the 3 recipes use different vegetables, filling foods and flavours, not the same few each time. Only add a food that belongs in the dish: never empty the kitchen into one pan.
 - Use only foods in KITCHEN, by their id. Never add another food, not even as a garnish or "if you have it".
 - Only salt, pepper, oil and water may be in the method without being in foods.
 - Use at least one food from USE FIRST. Leave out the ones that don't fit. After those, prefer foods with few days left.

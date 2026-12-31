@@ -11,8 +11,12 @@ const KINDS = [
 /** The prototype's: what a recipe uses of a food that is weighed */
 const GRAMS = 150;
 
+/** The most foods in a canned recipe: more would not fit its name */
+const MOST_FOODS = 4;
+
 /** mockIdeas(families) → three recipes with the fields the backend answers with (backend/recipe_draft.py). A name that was used before gets a number */
-export function mockIdeas(families) {
+export function mockIdeas(picked) {
+  const families = picked.slice(0, MOST_FOODS);
   const names = families.map((family) => family.familyName.toLowerCase());
   const listed = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
   const foods = families.map((family) => {
