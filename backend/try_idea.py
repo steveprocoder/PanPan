@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import argparse
 import json
-from datetime import date, timedelta
 
 from . import gemini, recipe_idea
 from .database import read_seed
-from .mock_accounts import DAYS
+from .mock_accounts import with_dates
 
 MOST = 5
 
@@ -17,7 +16,7 @@ def mock_wishes(requests=()):
     """What the app would ask for the test account with no foods picked: the 2 families that go off soonest."""
     shared = read_seed("shared")
     items, families = list(shared["foodItems"].values()), list(shared["foodFamilies"].values())
-    text = DAYS.sub(lambda found: f'"{date.today() + timedelta(days=int(found[1]))}"', json.dumps(read_seed("mock-test")))
+    text = with_dates(json.dumps(read_seed("mock-test")))
     mine = {name: list(rows.values()) for name, rows in json.loads(text).items()}
     usable = recipe_idea.kitchen(mine["foodBatches"], items, families)
     first = list(dict.fromkeys(food["family"]["familyId"] for food in usable.values()))[:2]

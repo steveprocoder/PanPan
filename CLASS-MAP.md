@@ -12,7 +12,7 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
-| LocalRepository | «M» | `core/data/LocalRepository.js` | V4 | stub | changed in V3 and V4; async. Built: `loadUserProfile`, `saveUserProfile` (Phase 1); `loadInventory`, `saveInventory`, `saveTransaction`, and `loadCatalogue`, `loadStorageLocations`, `saveStorageLocation` (Phase 2); `loadReceipts`, `saveReceipt` (Phase 3); `loadShoppingList`, `saveShoppingList` (Phase 4); `loadSavedRecipes`, `saveRecipe` (Phase 5). Private helpers: `#registry()`, `#modelOf(collection)`, `#load(collection, id)`, `#list(collection)`, `#check(collection, model)`, `#save(collection, model)`. Exports the app's one instance, `repository` |
+| LocalRepository | «M» | `core/data/LocalRepository.js` | V4 | stub | changed in V3 and V4; async. Built: `loadUserProfile`, `saveUserProfile` (Phase 1); `loadInventory`, `saveInventory`, `saveTransaction`, and `loadCatalogue`, `loadStorageLocations`, `saveStorageLocation` (Phase 2); `loadReceipts`, `saveReceipt` (Phase 3); `loadShoppingList`, `saveShoppingList` (Phase 4); `loadSavedRecipes`, `saveRecipe` (Phase 5); `loadNutritionLog`, `saveNutritionLog`, `loadMacroGoal`, `saveMacroGoal` (Phase 6). Still a stub: `saveConfirmedImport`. Private helpers: `#registry()`, `#modelOf(collection)`, `#load(collection, id)`, `#list(collection)`, `#check(collection, model)`, `#save(collection, model)`. Exports the app's one instance, `repository` |
 | DataSource | «M» | `core/data/DataSource.js` | V4 | built | «interface»; new in V3, changed in V4; async. Its methods throw "DataSource is an interface" |
 | HardcodedDataSource | «M» | `core/data/sources/HardcodedDataSource.js` | V3 | built | new in V3; implements DataSource; async. Seeds from the collection registry; copies records in and out |
 | LocalStorageDataSource | «M» | `core/data/sources/LocalStorageDataSource.js` | V4 | stub | new in V4; implements DataSource; async. Keeps data between visits. Not scheduled |
@@ -127,9 +127,9 @@ Every class on the class diagram (V4, `_reference/class-diagram/class-diagram.md
 | Class | Stereotype | File | Diagram | Status | Notes |
 |---|---|---|---|---|---|
 | MacroValues | «M» | `features/macros/models/MacroValues.js` | V2 | built | schema `macro-values.schema.js`, collection `macroValues` |
-| MacroGoal | «M» | `features/macros/models/MacroGoal.js` | V2 | stub | schema `macro-goal.schema.js`, collection `macroGoals`; validate() must call super.validate() first (Phase 6) |
-| MealLogEntry | «M» | `features/macros/models/MealLogEntry.js` | V2 | stub | schema `meal-log-entry.schema.js`, collection `mealLogEntries` |
-| NutritionLog | «M» | `features/macros/models/NutritionLog.js` | V2 | stub | schema `nutrition-log.schema.js`, collection `nutritionLogs` |
+| MacroGoal | «M» | `features/macros/models/MacroGoal.js` | V2 | built | schema `macro-goal.schema.js` (with each goal's lowest and highest), collection `macroGoals`. Seed `features/macros/data/macroGoals.seed.js` |
+| MealLogEntry | «M» | `features/macros/models/MealLogEntry.js` | V2 | built | schema `meal-log-entry.schema.js`, collection `mealLogEntries`. Seed `features/macros/data/mealLogEntries.seed.js`. `portionAmount` is how many portions, `portionUnit` what one is |
+| NutritionLog | «M» | `features/macros/models/NutritionLog.js` | V2 | built | schema `nutrition-log.schema.js`, collection `nutritionLogs`. Seed `features/macros/data/nutritionLogs.seed.js`. Its entries are held in memory (`entries`) |
 | DailyMacroSummary | «M» | `features/macros/models/DailyMacroSummary.js` | V2 | built | schema `daily-macro-summary.schema.js`. Worked out when needed, never saved |
 | NutritionProfile | «M» | `features/macros/models/NutritionProfile.js` | V2 | built | schema `nutrition-profile.schema.js`, collection `nutritionProfiles`. Its records come from the nutrition source, so it has no seed file |
 | MacroEstimate | «M» | `features/macros/models/MacroEstimate.js` | V2 | built | schema `macro-estimate.schema.js`, collection `macroEstimates` |
@@ -243,7 +243,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `deploy/tests/test_panpan_deploy.py` | Tests for the branch publisher | working |
 | `core/data/seed-helpers.js` | `inDays(n)`, `newId(prefix)` | working |
 | `core/data/tests/HardcodedDataSource.test.js` | Tests for HardcodedDataSource | working |
-| `core/data/tests/LocalRepository.test.js` | Tests for LocalRepository: the profile, the kitchen, places, receipts, the shopping list, saved recipes, and the one-line datapoint test | working |
+| `core/data/tests/LocalRepository.test.js` | Tests for LocalRepository: the profile, the kitchen, places, receipts, the shopping list, saved recipes, the food log and goals, and the one-line datapoint test | working |
 | `features/inventory/index.js` | Inventory public API: `routes`, `collections`, `kinds`, `FoodCard`, `placeCard`, `cookPicks`, and for the receipt scanner `InventoryController`, `ExpiryEstimationService`, `FoodBatch`, `foodName`, `shortDay`, `fmtAmt`; for the shopping, expiry and settings screens `FoodTile`, `setPicked`, `foodCardData`, `placeText`, `amtText`, `halves`, `useByText`, `OFF_DAYS`; for recipes `poolFor` | working |
 | `features/inventory/core/kind-contract.js` | The kind contract and `check(kind)` | working |
 | `features/inventory/core/kinds.js` | Kinds registry: food, cookware | working |
@@ -399,7 +399,10 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/expiry/views/parts/MessageToast.js` | The message after an action, with Undo | working |
 | `features/expiry/tests/ExpiryController.test.js` | Tests for ExpiryAlert and ExpiryController | working |
 | `features/expiry/tests/use-soon-screen.test.js` | Tests for Use soon (need a page) | working |
-| `features/macros/index.js` | Macros public API: `NutritionService`, `NutritionProfile` (routes and collections come in Phase 6) | working |
+| `features/macros/index.js` | Macros public API (listed in its README): `routes`, `collections`, `start`, the controller, goals view and services other features use | working |
+| `features/macros/data/macroGoals.seed.js` | Seed: the demo's daily goals | working |
+| `features/macros/data/nutritionLogs.seed.js` | Seed: the demo's food log, `log-1` | working |
+| `features/macros/data/mealLogEntries.seed.js` | Seed: breakfast today and the six days before it | working |
 | `features/macros/services/default-goals.js` | `DEFAULT_GOALS`: the goals of someone who hasn't set any | working |
 | `features/macros/services/portions.js` | One portion of a food and what it holds: 1 unit, or 100 g or ml, unless the person set another | working |
 | `features/macros/services/own-nutrition.js` | `ownNutrition`: a food's own numbers, kept until the app reloads | working |

@@ -226,7 +226,8 @@ class BackendTests(unittest.TestCase):
         data = self.visitor("a@example.com").get("/api/data").get_json()
         self.assertEqual([len(data[name]) for name in ("userProfiles", "inventoryStores", "storageLocations", "cookwareItems")], [1, 1, 16, 12])
         self.assertGreater(len(data["foodItems"]), 100)
-        self.assertNotIn("foodBatches", data)
+        for name in ("foodBatches", "macroGoals", "nutritionLogs", "mealLogEntries"):
+            self.assertNotIn(name, data)
 
     def test_each_account_sees_and_changes_only_its_own_data(self):
         a, b = self.visitor("a@example.com"), self.visitor("b@example.com")
@@ -293,6 +294,9 @@ class BackendTests(unittest.TestCase):
             self.assertGreater(len(data["foodBatches"]), 40)
             self.assertEqual([recipe["title"] for recipe in data["recipes"] if recipe["isMine"]], ["Garlic noodles", "Cheesy beans potato", "Garlic spinach pasta"])
             self.assertEqual(data["foodBatches"][0]["bestBeforeDate"], str(date.today() + timedelta(days=3)))
+            meals = {meal["entryId"]: meal["eatenAt"] for meal in data["mealLogEntries"]}
+            self.assertEqual((len(meals), meals["meal-seed-0-0"], meals["meal-seed-1-2"]), (25, f"{date.today()}T08:10:00", f"{date.today() - timedelta(days=1)}T19:12:00"))
+            self.assertEqual((len(data["nutritionLogs"]), data["macroGoals"][0]["dailyEnergyKcal"]), (1, 2000))
             self.assertNotIn("inDays", str(data))
         self.assertEqual(self.rows("SELECT COUNT(*) FROM accounts"), [(3,)])
 

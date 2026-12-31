@@ -1,5 +1,8 @@
 /* Helper, not on class diagram · public API of the macros feature: the only file other features may import */
 
+import { MacroGoal } from './models/MacroGoal.js';
+import { MealLogEntry } from './models/MealLogEntry.js';
+import { NutritionLog } from './models/NutritionLog.js';
 import { NUTRITION_SOURCE } from './services/nutrition-config.js';
 import { loadNutrition } from './services/DatabaseNutritionSource.js';
 
@@ -26,5 +29,9 @@ export const sharedSeeds = {
 /** Screens: { name, view, controller }. Empty until Phase 6. */
 export const routes = [];
 
-/** Collections with their model and seed file ({ name: { model, seed } }, ARCHITECTURE.md section 4). Empty until Phase 6. Nutrition profiles have no collection: they come from the nutrition source (services/nutrition-config.js). */
-export const collections = {};
+/** Collections with their model and seed file ({ name: { model, seed } }, ARCHITECTURE.md section 4). Nutrition profiles have no collection: they come from the nutrition source (services/nutrition-config.js). */
+export const collections = {
+  macroGoals: { model: MacroGoal, seed: () => import('./data/macroGoals.seed.js') },
+  nutritionLogs: { model: NutritionLog, seed: () => import('./data/nutritionLogs.seed.js') },
+  mealLogEntries: { model: MealLogEntry, seed: () => import('./data/mealLogEntries.seed.js') },
+};

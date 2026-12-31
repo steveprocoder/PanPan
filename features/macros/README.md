@@ -16,12 +16,14 @@ MacroValues, MacroGoal, MealLogEntry, NutritionLog, DailyMacroSummary, Nutrition
 - `NutritionProfile`: the label scanner makes one from a nutrition label
 - `start()`: fetches the nutrition values when they come from the database; `core/app.js` waits for it
 - `sharedSeeds`: the values, for `tools/export-seeds.mjs`
+- `collections`: `macroGoals`, `nutritionLogs`, `mealLogEntries`
+
+Nearly every feature imports this file, so nothing in macros imports another feature: that would make a circle.
 - `routes`: empty until Phase 6
-- `collections`: empty until Phase 6
 
 ## Collections owned
 
-`macroValues`, `macroGoals`, `mealLogEntries`, `nutritionLogs`, `dailyMacroSummaries`, `nutritionProfiles`, `macroEstimates`. No seed files yet (Phase 6 ports `GOALS` and `seedLog`). `nutritionProfiles` never gets one: profiles come from the nutrition source.
+`macroGoals`, `nutritionLogs` and `mealLogEntries`, with the prototype's `GOALS` and `seedLog` as seeds, for the demo and the test account. A new account has none: `loadMacroGoal` and `loadNutritionLog` give null, the goals are then `services/default-goals.js`, and the log starts with its first entry. MacroValues, MacroEstimate and DailyMacroSummary are never saved by themselves, and NutritionProfile comes from the nutrition source.
 
 ## Nutrition source
 

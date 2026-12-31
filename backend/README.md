@@ -56,7 +56,7 @@ Every database has two, on every branch and on the main site (`mock_accounts.py`
 
 `seed/shared.json` fills `shared_records` on every start. `seed/starter.json` is what a new account gets: an empty kitchen with its shelves, the usual cookware ticked, and the default settings.
 
-`seed/mock-test.json` and `seed/mock-mia.json` are the mock accounts. A date in them is written as days from today: `inDays(3)`.
+`seed/mock-test.json` and `seed/mock-mia.json` are the mock accounts. A date in them is written as days from today: `inDays(3)`, or `inDays(-1)T08:10:00` with a time.
 
 All are written from the frontend's seed files. After changing any of the demo's data, run `node tools/export-seeds.mjs` and commit the result. A test fails if you forget. Something taken out of the files stays in the database, because someone's kitchen may still use it.
 

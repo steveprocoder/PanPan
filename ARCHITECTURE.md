@@ -194,7 +194,7 @@ panpan/
 │  │                      DailyMacroSummary, NutritionProfile, MacroEstimate
 │  │              services: NutritionService, NutritionDatabase
 │  │                        (+ nutrition-config.js, nutrition-source-contract.js, SampleNutritionSource.js)
-│  │              data: nutrition-sample.js
+│  │              data: nutrition-sample.js, macroGoals, nutritionLogs, mealLogEntries (.seed.js)
 │  │              controllers: MacroController
 │  │              views: MacroDashboardView, MealLogView, MacroGoalView
 │  ├─ home/       controllers: HomeController
@@ -305,7 +305,7 @@ Nothing else changes. If something else would need to change, the model or view 
 
 - One collection per entity model, named after it in camelCase plural: `FoodBatch` → `foodBatches`.
 - One seed file per collection: `data/<collection>.seed.js` exporting `default [ ...rows ]`.
-- Rows are plain objects with exactly the schema's field names, string ids (`'batch-001'`) and relative dates (`inDays(3)`, `inDays(-1)` for expired), so the demo never goes stale.
+- Rows are plain objects with exactly the schema's field names, string ids (`'batch-001'`) and relative dates (`inDays(3)`, `inDays(-1)` for expired), so the demo never goes stale. A date with a time is `${inDays(-1)}T08:10:00`; in `backend/seed/` it reads `inDays(-1)T08:10:00`.
 - Each feature's `index.js` exports its collections with their model and seed file: `collections: { foodBatches: { model: FoodBatch, seed: () => import('./kinds/food/data/foodBatches.seed.js') } }`. `shared/collections.js` does the same for `shared/` (`userProfiles`). `core/feature-registry.js` merges them all into one `collections` and refuses a name registered twice.
 - The model says which field is the id (the schema field with type `id`), so `HardcodedDataSource` can store and find records, and `LocalRepository` knows which model to build for each collection without importing any feature.
 - Seed content is ported from the prototype: `FAM`, `IT`, `SEED`, `RECIPE_DATA`, `RECIPE_INFO`, `MACRO_100`, `GOALS`, `seedLog`, `CUP_SHELVES`, `SHELF_LABELS`, `FRIDGE_SPOTS` in `_reference/prototype/prototype-logic.js`.

@@ -20,7 +20,8 @@ const SOURCES = { hardcoded: HardcodedDataSource, database: DatabaseDataSource }
  *
  * Built so far: loadUserProfile, saveUserProfile (Phase 1); loadInventory, saveInventory, saveTransaction, loadCatalogue,
  * loadStorageLocations, saveStorageLocation (Phase 2); loadReceipts, saveReceipt (Phase 3);
- * loadShoppingList, saveShoppingList (Phase 4); loadSavedRecipes, saveRecipe (Phase 5). The rest are built in the phase that needs them.
+ * loadShoppingList, saveShoppingList (Phase 4); loadSavedRecipes, saveRecipe (Phase 5);
+ * loadNutritionLog, saveNutritionLog, loadMacroGoal, saveMacroGoal (Phase 6). saveConfirmedImport is not built.
  *
  * repository                                       the app's one shared instance
  * new LocalRepository({ source, collections })     another one (tests)
@@ -137,24 +138,37 @@ export class LocalRepository {
     throw new Error('Not built yet: LocalRepository.saveConfirmedImport');
   }
 
-  /** +loadNutritionLog(String userId) NutritionLog */
+  /** +loadNutritionLog(String userId) NutritionLog · their food log with its entries, or null if they have logged nothing yet */
   async loadNutritionLog(userId) {
-    throw new Error('Not built yet: LocalRepository.loadNutritionLog');
+    const [logs, entries] = await Promise.all([this.#list('nutritionLogs'), this.#list('mealLogEntries')]);
+    const log = logs.find((other) => other.userId === userId);
+    if (!log) return null;
+    log.entries = entries.filter((entry) => entry.logId === log.logId);
+    return log;
   }
 
-  /** +saveNutritionLog(String userId, NutritionLog log) bool */
+  /** +saveNutritionLog(String userId, NutritionLog log) bool · saves the log and its entries, and removes the entries that were taken out. Throws, saving nothing, if any is not valid or the log is someone else's */
   async saveNutritionLog(userId, log) {
-    throw new Error('Not built yet: LocalRepository.saveNutritionLog');
+    if (log.userId !== userId) throw new Error('A food log can only be saved for the person it belongs to');
+    const parts = [['nutritionLogs', log], ...log.entries.map((entry) => ['mealLogEntries', entry])];
+    for (const [collection, model] of parts) this.#check(collection, model);
+    const kept = new Set(log.entries.map((entry) => entry.entryId));
+    for (const record of await this.source.list('mealLogEntries')) {
+      if (record.logId === log.logId && !kept.has(record.entryId)) await this.source.remove('mealLogEntries', record.entryId);
+    }
+    for (const [collection, model] of parts) await this.#save(collection, model);
+    return true;
   }
 
-  /** +loadMacroGoal(String userId) MacroGoal */
+  /** +loadMacroGoal(String userId) MacroGoal · null if they haven't set one */
   async loadMacroGoal(userId) {
-    throw new Error('Not built yet: LocalRepository.loadMacroGoal');
+    return (await this.#list('macroGoals')).find((goal) => goal.userId === userId) ?? null;
   }
 
-  /** +saveMacroGoal(String userId, MacroGoal goal) bool */
+  /** +saveMacroGoal(String userId, MacroGoal goal) bool · throws if the goal is not valid, or is someone else's */
   async saveMacroGoal(userId, goal) {
-    throw new Error('Not built yet: LocalRepository.saveMacroGoal');
+    if (goal.userId !== userId) throw new Error('Goals can only be saved for the person they belong to');
+    return this.#save('macroGoals', goal);
   }
 
   /**
