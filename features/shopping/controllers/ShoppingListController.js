@@ -102,7 +102,7 @@ export class ShoppingListController extends Controller {
     await changeList(this.#repository, 'recipe', (list, catalogue) => {
       const [before, entriesBefore, statusBefore] = [packsOn(list), list.entries.length, list.status];
       for (const { ingredient: { item }, substitute, requiredGrams, shortfallGrams } of shortfalls) {
-        const packCount = Math.min(MAX_PACKS, item.packsNeeded(item.fromGrams(substitute ? requiredGrams : shortfallGrams)));
+        const packCount = Math.min(MAX_PACKS, item.packsNeeded(item.fromGrams((substitute ? requiredGrams : shortfallGrams) ?? 0)));
         list.addOrMerge(fillEntry(new ShoppingListEntry({ itemId: item.itemId, packCount, entrySource: 'recipe' }), catalogue));
       }
       list.status = 'active';

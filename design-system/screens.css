@@ -75,6 +75,8 @@
 /* Kitchen: the striped wall, checked floor and skirting; KitchenScene sets heights and positions from the phone's size.
    The furniture is drawn 375px wide and stays centred */
 .pp-kitchen { position: absolute; inset: 0; }
+/* Kitchen: everything but the head and the pick bar. KitchenScene shows it smaller on a phone too small for it */
+.pp-kitchen-room { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .pp-kitchen.is-opening { pointer-events: none; }
 .pp-kitchen-wall { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, var(--milk) 0 24px, var(--wall-stripe) 24px 48px); }
 .pp-kitchen-floor { position: absolute; left: 0; right: 0; bottom: 0; background-color: var(--beige); background-image: repeating-conic-gradient(var(--beige-pressed) 0 25%, var(--beige) 0 50%); background-size: 40px 40px; border-top: var(--outline); }
@@ -149,6 +151,7 @@
 /* Kitchen: the fruit bowl on the counter (KitchenScene sets its width from the food in it), the plate, the bin and the history button */
 .pp-kitchen-bowl { position: absolute; left: 84px; top: 88px; z-index: 3; height: 74px; }
 .pp-kitchen-bowl-foods { position: absolute; left: 4px; top: -8px; z-index: 1; display: flex; }
+.pp-kitchen-bowl-foods > .pp-food-spot { flex: none; }
 .pp-kitchen-bowl .pp-pick-tick { right: 0; }
 .pp-kitchen-bowl-dish { position: absolute; left: 0; right: 0; top: 50px; z-index: 2; height: 22px; background: var(--caramel); border: var(--outline); border-radius: var(--radius-bowl); box-shadow: var(--shadow-bowl); pointer-events: none; }
 .pp-kitchen-bowl-shine { position: absolute; left: 14px; right: 14px; top: 3px; height: var(--highlight-height); background: var(--highlight); border-radius: var(--radius-pill); }

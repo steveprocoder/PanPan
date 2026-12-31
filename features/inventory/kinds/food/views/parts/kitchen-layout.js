@@ -15,6 +15,9 @@ export const CAPS = { 'loc-shelf1': 6, 'loc-shelf2': 6, 'loc-shelf3': 6, 'loc-sh
 /** The kitchen's wall unit shows this many foods from the cupboard's top two shelves (the prototype's PREVIEW) */
 export const PREVIEW = { 'loc-shelf1': 6, 'loc-shelf2': 6 };
 
+/** The furniture is this wide, with its margins */
+const LEAST_WIDTH = 350;
+
 /** A place on the food card: 'Fridge, shelf 2', 'Fruit bowl', 'Open shelf', 'Cupboard, Dry food' (the prototype's spotLabel) */
 export function placeText(locationId, places) {
   const name = places[locationId] ?? '';
@@ -29,9 +32,13 @@ export function placeText(locationId, places) {
  *   top, bottom   the wall unit's top, and the counter and fridge's bottom
  *   floor         the floor's height
  *   shelf         the open shelves' top: centred between the wall unit and the food in the fruit bowl
+ *   scale         a phone too small for the scene shows all of it smaller; width and height are then the scene's own size
  *   fridgeOrigin, cupboardOrigin   where the Fridge and Cupboard screens zoom out from
  */
-export function sceneGeometry(width, height) {
+export function sceneGeometry(phoneWidth, phoneHeight) {
+  const scale = Math.min(1, phoneWidth / LEAST_WIDTH, phoneHeight / 667);
+  const [width, height] = [phoneWidth / scale, phoneHeight / scale];
+  const onPhone = (n) => Math.round(n * scale);
   const extra = Math.max(0, height - 667);
   const left = Math.round((width - 375) / 2);
   const top = 78 + Math.round(extra * 0.1);
@@ -39,12 +46,15 @@ export function sceneGeometry(width, height) {
   const unitBottom = top + 215;
   const bowlTop = height - bottom - 292;
   return {
+    scale,
+    width,
+    height,
     top,
     bottom,
     floor: 82 + bottom,
     shelf: unitBottom + Math.max(2, Math.round((bowlTop - unitBottom - 72) / 2)),
-    fridgeOrigin: `${left + 299}px ${height - bottom - 372 + 156}px`,
-    cupboardOrigin: `${left + 203}px ${top + 105}px`,
+    fridgeOrigin: `${onPhone(left + 299)}px ${onPhone(height - bottom - 372 + 156)}px`,
+    cupboardOrigin: `${onPhone(left + 203)}px ${onPhone(top + 105)}px`,
   };
 }
 

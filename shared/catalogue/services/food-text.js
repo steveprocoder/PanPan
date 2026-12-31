@@ -1,6 +1,8 @@
 /* Helper, not on class diagram · how food amounts and dates read on screen, ported from the prototype: halves, fmtAmt, amtText, useByText, shortDay, foodName, timeText. In shared/ because the kitchen and the macros both need it, and inventory imports macros */
 
 const DAY_MS = 864e5;
+/** From this many days on, a date says its year */
+const FAR_DAYS = 335;
 
 /** The food type of the tubs made by cooking: counted in portions */
 export const MEAL_PREP = 'Meal prep';
@@ -56,6 +58,8 @@ export function shortDay(days, now = Date.now()) {
   return dayName(days, now);
 }
 
+/** 'Wed 3 Dec', or '3 Dec 2028' when it is so far off that the day alone could be this year's */
 function dayName(days, now) {
-  return new Date(now + days * DAY_MS).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const far = days >= FAR_DAYS;
+  return new Date(now + days * DAY_MS).toLocaleDateString('en-GB', { ...(far ? { year: 'numeric' } : { weekday: 'short' }), day: 'numeric', month: 'short' });
 }

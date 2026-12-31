@@ -498,6 +498,8 @@
 
 /* Search suggestion (Shopping Day, receipt): the best match is bolder; free text has a dashed edge */
 .pp-suggest { flex: none; display: flex; align-items: center; gap: var(--space-6); height: 38px; padding: 0 var(--space-12) 0 var(--space-6); background: var(--milk); border: var(--outline-thin); border-radius: var(--radius-pill); box-shadow: var(--shadow-small); color: var(--brownie); font: var(--text-chip); white-space: nowrap; cursor: pointer; }
+.pp-suggest { max-width: 240px; }
+.pp-suggest > span:not([aria-hidden]) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pp-suggest.is-top { background: var(--beige-pressed); border-width: var(--border-large); }
 .pp-suggest.is-typed { border-style: dashed; }
 /* The row of suggestions under a search field (Add or edit food, Receipt summary; moved here from screens.css when the second screen used it) */
@@ -796,7 +798,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .pp-row + .pp-row { border-top: var(--border-divider) solid var(--coffee); }
-.pp-row-name { flex: 1; min-width: 0; }
+.pp-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* List row tag: a small button after the name (My List: a food's calories, tap to edit its macros) */
 .pp-row-tag { flex: none; display: flex; align-items: center; height: 36px; padding: 0 var(--space-8); background: var(--milk); border: var(--border-small) dashed var(--brownie); border-radius: var(--radius-pill); color: var(--brownie); font: var(--text-caption); white-space: nowrap; cursor: pointer; }
 .pp-row-tag:focus-visible { outline: var(--outline); outline-offset: var(--border-small); }

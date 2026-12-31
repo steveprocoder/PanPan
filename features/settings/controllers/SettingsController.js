@@ -47,6 +47,7 @@ export class SettingsController extends Controller {
   #repository;
   #engine;
   #account;
+  #daysTurn = 0; // the latest tap on the alert days
   #logIn;
 
   constructor({ repository: repo = repository, engine = makeNotifier(), account = DATA_SOURCE === 'database' ? appAccount : null, logIn = EXPLORING ? () => setExploring(false) : null } = {}) {
@@ -82,8 +83,15 @@ export class SettingsController extends Controller {
 
   /** +setExpiryAlertDays(int days) void · 1 to 7 (anything else throws). Food newly within the period gets its alert when Home is back on top */
   async setExpiryAlertDays(days) {
-    const profile = await this.#change('expiryAlertDays', (p) => p.setExpiryAlertDays(days));
-    this.view?.showAlertDaysPicker?.(profile.expiryAlertDays);
+    this.#daysTurn += 1;
+    const turn = this.#daysTurn;
+    let profile = null;
+    try {
+      profile = await this.#change('expiryAlertDays', (p) => p.setExpiryAlertDays(days));
+    } finally { // not saved: the days as they still are. A newer tap shows its own
+      profile ??= await this.#repository.loadUserProfile(USER_ID);
+      if (turn === this.#daysTurn) this.view?.showAlertDaysPicker?.(profile.expiryAlertDays);
+    }
     await this.#showWatch(profile);
   }
 

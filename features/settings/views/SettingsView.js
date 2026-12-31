@@ -70,8 +70,8 @@ export class SettingsView extends View {
   render() {
     const prefer = (key, on = (value) => value) => (value) => this.controller?.updatePreference(key, on(value));
     this.#dayText = h('span', { class: 'pp-step-val body', 'aria-live': 'polite' });
-    this.#fewer = h('button', { type: 'button', class: 'pp-step-btn', 'aria-label': 'Fewer days', onClick: () => this.controller?.setExpiryAlertDays(this.#days - 1) }, '−');
-    this.#more = h('button', { type: 'button', class: 'pp-step-btn', 'aria-label': 'More days', onClick: () => this.controller?.setExpiryAlertDays(this.#days + 1) }, '+');
+    this.#fewer = h('button', { type: 'button', class: 'pp-step-btn', 'aria-label': 'Fewer days', onClick: () => this.#stepDays(-1) }, '−');
+    this.#more = h('button', { type: 'button', class: 'pp-step-btn', 'aria-label': 'More days', onClick: () => this.#stepDays(1) }, '+');
     this.#pairText = h('span', {}, 'Pair smartwatch');
     this.#pairButton = h('button', { type: 'button', class: 'pp-pill-button pp-set-pair', onClick: () => this.#pair() }, PanPan.Emoji({ name: 'timer', size: 22, alt: '' }), this.#pairText);
     this.#pairMock = h('span', { class: 'pp-mock', hidden: true }, 'Mock');
@@ -140,6 +140,13 @@ export class SettingsView extends View {
     const count = profile.recipeTurnedDown.length;
     this.#learnedText.textContent = count ? `${count} ${count === 1 ? 'recipe' : 'recipes'} you turned down` : 'Nothing yet';
     this.#forgetButton.disabled = !count;
+  }
+
+  /** The number changes at once, so quick taps add up; it is saved after */
+  #stepDays(by) {
+    const days = this.#days + by;
+    this.showAlertDaysPicker(days);
+    return this.controller?.setExpiryAlertDays(days);
   }
 
   /** +showAlertDaysPicker(int days) void · "Alert me 3 days", from 1 to 7 */

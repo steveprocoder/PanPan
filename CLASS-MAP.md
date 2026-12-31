@@ -465,7 +465,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `tools/assert.js` | `assert`, `equal`, `deepEqual`, `throws`, `rejects` | working |
 | `design-system/components/index.js` | The `PanPan` namespace: the only import path for components | working |
 | design-system/components/ (15 files) | The 15 components, listed one by one in `design-system/components/CATALOGUE.md` | working |
-| `design-system/components/behaviours.js` | `.pp-fit` shrinking, tap-away, and the `cx` / `omit` prop helpers | working |
+| `design-system/components/behaviours.js` | `.pp-fit` shrinking, tap-away, and the `cx` / `omit` prop helpers. Text that can end in … shrinks less | working |
 | `design-system/components/tests/components.test.js` | One test per component | working |
 | `design-system/icons/icons.js` | The PanPan.Emoji drawings, `EMOJI`, `EMOJI_GROUPS` and `iconSrc` | working |
 | `design-system/specimen.html` | Every token and component in every state, to compare with the prototype by eye | working |

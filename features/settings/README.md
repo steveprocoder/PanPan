@@ -32,7 +32,7 @@ It listens for nothing.
 
 - **My account** and Log out are there when someone is logged in (`shared/user/README.md`). Reset demo is then **Start again**: it empties the account in the database for good (`source.clear()`).
 - Exploring without an account, that card offers **Log in** instead, and Reset demo stays.
-- Each change loads the profile, changes it through UserProfile, saves it and emits. Changes wait for each other, so quick taps can't overwrite one another.
+- Each change loads the profile, changes it through UserProfile, saves it and emits. Changes wait for each other, so quick taps can't overwrite one another. The alert period shows the newest tap at once, and goes back if it couldn't be saved.
 - Screens below Settings show a change when they are back on top (`resume()`).
 - **Animations** shows the opposite of `reducedMotion`.
 - **Alert me** goes from 1 to 7 days; `UserProfile.setExpiryAlertDays` refuses anything else.

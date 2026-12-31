@@ -34,12 +34,19 @@ function stopsWalk(cs) {
   return cs.position === 'absolute' || cs.position === 'fixed' || cs.overflowX !== 'visible';
 }
 
-/** Share of the element's width that does not fit: in itself, or in the nearest ancestors that hold it */
+/** Share of the element's width that does not fit: in itself, inside its padding, or in the nearest ancestors that hold it */
 function overflowShare(el) {
   let worst = 0;
   if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1) worst = 1 - el.clientWidth / el.scrollWidth;
   const r = el.getBoundingClientRect();
   if (!r.width) return worst;
+  // Text that has run into its own padding: a long label in a button would touch the edges
+  const inside = getComputedStyle(el);
+  const room = el.clientWidth - parseFloat(inside.paddingLeft) - parseFloat(inside.paddingRight);
+  const text = document.createRange();
+  text.selectNodeContents(el);
+  const wide = text.getBoundingClientRect().width / (el.offsetWidth ? r.width / el.offsetWidth : 1);
+  if (room > 0 && wide > room + 1) worst = Math.max(worst, 1 - room / wide);
   let node = el;
   let depth = 0;
   while (node.parentElement && depth < 12 && !stopsWalk(getComputedStyle(node))) {
@@ -70,6 +77,8 @@ function shrink(el, k, minK) {
 
 /* Title pills that still don't fit at the smallest size wrap onto two lines (.is-wrapped) instead of running over the buttons beside them */
 const WRAP_K = 0.72;
+/* Text that can end in … (a row's name) only shrinks to this: a long name reads better cut short than tiny */
+const ELLIPSIS_K = 0.8;
 
 function fitOne(el, minK) {
   if (el.__ppFitSet === undefined || el.style.fontSize !== el.__ppFitSet) {
@@ -80,7 +89,8 @@ function fitOne(el, minK) {
   }
   el.classList.remove('is-wrapped');
   el.style.fontSize = el.__ppFitOrig;
-  if (shrink(el, 1, minK) && el.classList.contains('pp-title')) {
+  const least = getComputedStyle(el).textOverflow === 'ellipsis' ? Math.max(minK, ELLIPSIS_K) : minK;
+  if (shrink(el, 1, least) && el.classList.contains('pp-title')) {
     el.classList.add('is-wrapped');
     el.style.fontSize = (el.__ppFitBase * WRAP_K).toFixed(2) + 'px';
     shrink(el, WRAP_K, minK);

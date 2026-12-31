@@ -8,6 +8,8 @@ import { PanPan } from '../../../../../../design-system/components/index.js';
 /** The fruit bowl is as wide as its food: a tile each, and its rims */
 const BOWL_TILE = 56;
 const BOWL_RIMS = 8;
+/** The bowl has room for this many side by side before the fridge; more lie over each other */
+const BOWL_FOODS = 3;
 
 const divs = (...names) => names.map((name) => h('div', { class: name }));
 
@@ -95,8 +97,9 @@ export function KitchenScene({ onBack, onOpen, onHistory }) {
     h('button', { type: 'button', class: 'pp-icon-button pp-kitchen-history', 'aria-label': 'History of food you binned or ate', onClick: onHistory },
       h('span', { 'aria-hidden': true }, '↺'), count));
 
+  const room = h('div', { class: 'pp-kitchen-room' }, divs('pp-kitchen-wall'), floor, skirting, unit, shelves, counter);
   const el = h('div', { class: 'pp-kitchen', 'data-screen-label': 'My Kitchen' },
-    divs('pp-kitchen-wall'), floor, skirting, unit, shelves, counter,
+    room,
     h('div', { class: 'pp-screen-head pp-kitchen-head' },
       PanPan.BackButton({ onClick: onBack }),
       h('div', { class: 'pp-screen-title' }, PanPan.TitlePill({ children: 'My Kitchen' }))),
@@ -109,6 +112,9 @@ export function KitchenScene({ onBack, onOpen, onHistory }) {
   function resize() {
     const { width, height } = phoneSize();
     const at = sceneGeometry(width, height);
+    room.style.width = at.width + 'px';
+    room.style.height = at.height + 'px';
+    room.style.transform = at.scale < 1 ? `scale(${at.scale})` : '';
     floor.style.height = at.floor + 'px';
     skirting.style.bottom = at.floor + 'px';
     unit.style.top = at.top + 'px';
@@ -138,8 +144,10 @@ export function KitchenScene({ onBack, onOpen, onHistory }) {
       cupboardDoor.setAttribute('aria-label', `Open the cupboard, ${inside.length} ${inside.length === 1 ? 'food' : 'foods'} inside`);
       openFoods.forEach((foods, i) => foods.replaceChildren(...tilesAt(OPEN_SHELVES[i])));
       const fruit = tilesAt(FRUIT_BOWL, { wide: true });
+      const step = fruit.length > BOWL_FOODS ? ((BOWL_FOODS - 1) * BOWL_TILE) / (fruit.length - 1) : BOWL_TILE;
+      fruit.slice(0, -1).forEach((spot) => { spot.style.width = step + 'px'; });
       bowlFoods.replaceChildren(...fruit);
-      bowl.style.width = Math.max(1, fruit.length) * BOWL_TILE + BOWL_RIMS + 'px';
+      bowl.style.width = Math.max(1, Math.min(BOWL_FOODS, fruit.length)) * BOWL_TILE + BOWL_RIMS + 'px';
     },
   };
 }

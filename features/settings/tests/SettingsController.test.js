@@ -158,3 +158,11 @@ export async function forgetClearsWhatWasTurnedDown() {
   const saved = await profile();
   deepEqual([saved.recipeTurnedDown, saved.recipeRequests, shown.profile.recipeTurnedDown], [[], ['No olives'], []]);
 }
+
+export async function anOlderTapOnTheAlertDaysNeverShowsOverANewerOne() {
+  const { controller, shown, profile } = await setUp();
+  const days = [];
+  controller.attach({ showAlertDaysPicker: (n) => days.push(n) });
+  await Promise.all([controller.setExpiryAlertDays(4), controller.setExpiryAlertDays(5), controller.setExpiryAlertDays(6)]);
+  deepEqual([days, (await profile()).expiryAlertDays, shown.days], [[6], 6, undefined]);
+}

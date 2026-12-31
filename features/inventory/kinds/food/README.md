@@ -33,6 +33,7 @@ FoodBatch, ExpiryEstimationService «M» · KitchenView, FoodFormView «V». Its
 
 - Emits `inventory:picks-changed` `{ familyIds }` whenever a food is picked or unpicked. InventoryController sends the events about stock (the inventory README lists them).
 - Every open KitchenView listens for `inventory:changed` and `inventory:picks-changed`, and stops when it closes.
+- On a phone smaller than the scene, the kitchen is drawn smaller to fit (`sceneGeometry`), so its tap areas shrink a little too. More than three foods in the fruit bowl overlap.
 
 ## Mocks
 
