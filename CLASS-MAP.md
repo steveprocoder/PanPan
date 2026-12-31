@@ -263,7 +263,7 @@ Schemas (`*.schema.js`, one per entity model) are listed with their model above.
 | `features/inventory/kinds/food/services/food-tiles.js` | `tilesOf`: one tile per family per place, the most urgent batch first; `OFF_DAYS` | working |
 | `features/inventory/kinds/food/services/food-card-data.js` | `foodCardData`: what the food card says, as plain text and numbers | working |
 | `features/inventory/kinds/food/services/amount-steps.js` | `nextAmount`: how far one tap on + or − moves an amount of food | working |
-| `features/inventory/kinds/food/services/food-form.js` | `foodForm`: what Add or edit food holds before it is saved | working |
+| `features/inventory/kinds/food/services/food-form.js` | `foodForm`: what Add or edit food holds before it is saved, and the packs to choose from when a food has several | working |
 | `features/inventory/kinds/food/services/food-changes.js` | `changeWords`: how a change reads in the history and the message after it | working |
 | `features/inventory/kinds/food/services/recipe-pool.js` | `poolFor`: the batches a recipe's ingredient draws on; used by the ranking, the recipe page and cooking | working |
 | `features/inventory/kinds/food/views/parts/kitchen-layout.js` | Which places each screen shows, CAPS and PREVIEW, and the scene's position from the phone's size | working |

@@ -70,6 +70,7 @@ export function datesReadAsInThePrototype() {
   deepEqual([useByText(-1, noon), useByText(0, noon), useByText(1, noon), useByText(2, noon)], ['Expired', 'Today', 'Tomorrow', 'In 2 days, Wed 3 Dec']);
   deepEqual([useByText(21, noon), useByText(90, noon), useByText(400, noon)], ['In about 3 weeks', 'In about 3 months', 'Over a year']);
   equal(shortDay(2, noon), 'Wed 3 Dec');
+  equal(shortDay(400, noon), '5 Jan 2027', 'far off, it says the year');
 }
 
 export function oneTilePerFamilyPerPlaceTheMostUrgentFirst() {

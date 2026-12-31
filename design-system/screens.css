@@ -368,6 +368,8 @@
 .pp-ideas-off[hidden] { display: none; }
 .pp-ideas-off > p { flex-basis: 100%; margin: 0; text-align: center; }
 .pp-ideas-off > .pp-filter { min-height: var(--tap-min); }
+/* Edit food: the packs of the same food, to pick which one to edit */
+.pp-food-packs > .pp-filter { min-height: var(--tap-min); }
 /* Recipe ideas: the loading picture over the cards while recipes are made up */
 .pp-making-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .pp-making { position: absolute; inset: 0; z-index: 2; display: flex; padding: var(--gap-stack) var(--screen-margin) var(--screen-margin); background: var(--milk); }

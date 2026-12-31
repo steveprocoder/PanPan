@@ -198,7 +198,7 @@ export async function theFoodsInTheAirAreTheOnesSent() {
     const { ai, waiting } = slowAI();
     await onFlow(async ({ el }) => {
       await settle();
-      deepEqual([seen(el).tossed, waiting[0].body.familyIds], [shown.map(src), picks.slice(0, 4)], picks.join(', '));
+      deepEqual([seen(el).tossed, waiting[0].body.familyIds], [shown.map(src), picks], picks.join(', '));
     }, { ai, picks });
   }
 }

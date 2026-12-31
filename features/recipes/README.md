@@ -53,7 +53,7 @@ Open recipe screens load again on `inventory:changed` and `recipes:saved`. What 
 
 - **What an ingredient can use** is `poolFor` (inventory): its own item's batches that haven't expired, soonest first. With none of those, the rest of its family stands in.
 - **Enough** is 98% of what is needed, because weights per piece are rough.
-- **An ingredient with no known weight** is `UNVERIFIED`: it never counts as there, and never goes on the shopping list by itself.
+- **An ingredient with no known weight** counts as there if the kitchen has any of it. With none it is `MISSING`, and Add missing puts one pack on the list. Only an ingredient that isn't in the food catalogue is `UNVERIFIED`.
 - **Order of calls:** `scoreAvailability`, `scoreExpiryPriority`, `maxServings` and `findSubstitutes` use the kitchen of the last `rank()` or `matchRecipe()`, and throw before the first one.
 - **Recipe ideas** shows the best three that fit the time chips, which count the whole time (preparing and cooking). When none of them has everything it calls `showClosestMatches`.
 
@@ -86,7 +86,7 @@ Open recipe screens load again on `inventory:changed` and `recipes:saved`. What 
 
 From What Do I Cook?'s "What do I cook?", and on Recipe ideas. `RecipeController.generateAIRecipe` → `AIRecipeService.generateRecipe` → `POST /api/import/ideas` (`backend/README.md`, "Making recipes up").
 
-- **"What do I cook?"** opens Recipe ideas with `{ make: true }`: `enter()` asks without waiting, so the screen slides in on the loading picture. The kitchen's Cook button opens the same screen without asking. When the three that are there were made for the same foods and time, they show and nothing is asked; while a request for the same foods runs, the screen waits for it (each request counts towards the 40 a day). `resume()` never asks.
+- **"What do I cook?"** opens Recipe ideas with `{ make: true }`: `enter()` asks without waiting, so the screen slides in on the loading picture. The kitchen's Cook button does the same. When the three that are there were made for the same foods and time, they show and nothing is asked; while a request for the same foods runs, the screen waits for it (each request counts towards the 40 a day). `resume()` never asks. Changing the time hides the three; changing it back shows them again.
 - **One request at a time** (`recipeSession.running`, with `runningFor` and `runningSince`). A request can't be stopped, so one for other foods waits for it, then asks; the old answer or error is never shown, and when the foods change again meanwhile, the one in between is skipped.
 
 - **What goes first:** the picked foods, at most 4. With none picked, the 2 that go off soonest. Never meal prep or expired food. The backend reads the rest of the kitchen itself.

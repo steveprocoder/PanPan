@@ -35,7 +35,7 @@ export function autoPlace(foodType, side) {
  * InventoryController makes it and gives it to FoodFormView, which draws state() and calls the rest. Nothing is saved here:
  * saving goes through InventoryController.addItem or editBatch, with values().
  */
-export function foodForm({ batch = null, side = 'cupboard', catalogue, locations, expiry, closedDate = null, showMacros = true }) {
+export function foodForm({ batch = null, side = 'cupboard', catalogue, locations, expiry, closedDate = null, showMacros = true, packs = [], openPack = () => {} }) {
   const placeOf = (locationId) => locations.find((location) => location.locationId === locationId);
   const sideOf = (locationId) => (placeOf(locationId)?.locationType === 'cupboard' ? 'cupboard' : 'fridge');
   let item = batch ? catalogue.findItem(batch.itemId) : null;
@@ -43,9 +43,17 @@ export function foodForm({ batch = null, side = 'cupboard', catalogue, locations
     ? { amount: batch.amount, bestBefore: batch.bestBeforeDate, locationId: batch.locationId, opened: batch.opened }
     : { amount: 0, bestBefore: null, locationId: null, opened: false };
   let closed = closedDate ?? held.bestBefore;
+  const opened = JSON.stringify(held);
 
   const family = () => (item ? catalogue.findFamily(item.familyId) : null);
-  const daysLeft = () => (held.bestBefore ? Math.round((Date.parse(held.bestBefore) - Date.parse(todayISO())) / DAY_MS) : 0);
+  const daysTo = (date) => (date ? Math.round((Date.parse(date) - Date.parse(todayISO())) / DAY_MS) : 0);
+  const daysLeft = () => daysTo(held.bestBefore);
+  /** 'Wed 3 Dec · 500 g', with the item when the packs aren't all the same one */
+  const packLabel = ({ itemId, bestBeforeDate, amount }) => {
+    const of = catalogue.findItem(itemId);
+    const name = packs.some((pack) => pack.itemId !== itemId) ? `${of.itemName}, ` : '';
+    return `${name}${bestBeforeDate ? shortDay(daysTo(bestBeforeDate)) : 'No date'} · ${amtText(of.measure, amount, family()?.foodType === MEAL_PREP)}`;
+  };
   const moveDate = (days) => { held.bestBefore = addDays(todayISO(), Math.max(EARLIEST_DAYS, daysLeft() + days)); };
 
   return {
@@ -68,6 +76,8 @@ export function foodForm({ batch = null, side = 'cupboard', catalogue, locations
         opened: held.opened,
         canMove: Boolean(batch && item) && sideOf(held.locationId) === 'cupboard',
         canMacros: showMacros && Boolean(item),
+        packs: packs.length < 2 ? [] : packs.map((pack) => ({ batchId: pack.batchId, label: packLabel(pack), isThis: pack.batchId === batch.batchId })),
+        changed: JSON.stringify(held) !== opened,
         tileId: item ? `${item.familyId}@${held.locationId}` : null,
       };
     },
@@ -101,6 +111,8 @@ export function foodForm({ batch = null, side = 'cupboard', catalogue, locations
       }
       held.opened = !held.opened;
     },
+    /** Another pack of this food takes this one's place in the form */
+    openPack,
     values: () => ({ itemId: item?.itemId ?? null, ...held }),
   };
 }

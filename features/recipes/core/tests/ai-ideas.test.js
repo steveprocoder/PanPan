@@ -297,3 +297,24 @@ export async function aFailedTryCountsOnceAndIsSavedBeforeAsking() {
   await (await open('recipe')).selectRecipe(one.recipeId);
   deepEqual(await turnedDown(), ['Two mix', 'Three mix'], 'opened after all');
 }
+
+export async function theThreeAreBackWhenTheTimeIsAsItWas() {
+  const { open, scene } = await setup();
+  const controller = await open();
+  await controller.generateAIRecipe([]);
+  equal(scene().picks, true);
+  const ids = Object.values(scene().cards).map((card) => card.recipeId);
+  await scene().actions.limitTime(20);
+  equal(scene().picks, false, 'they were made for any time');
+  await scene().actions.limitTime(null);
+  deepEqual([scene().picks, Object.values(scene().cards).map((card) => card.recipeId)], [true, ids]);
+}
+
+export async function upToEightPicksAreSent() {
+  const { repository } = await setup();
+  const families = pickTiles(await repository.loadInventory(), {}, today()).slice(0, 10).map((tile) => tile.familyId);
+  const sent = [];
+  const ai = { generateRecipe: async (foods) => { sent.push(foods.map(({ familyId }) => familyId)); return []; } };
+  await new RecipeController({ repository, ai }).generateAIRecipe(families);
+  deepEqual(sent, [families.slice(0, 8)]);
+}

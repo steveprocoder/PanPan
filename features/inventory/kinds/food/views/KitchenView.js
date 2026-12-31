@@ -148,7 +148,7 @@ export class KitchenView extends View {
       icons: picks.map((family) => ({ name: family.iconName, aria: 'Unpick ' + family.familyName, rm: () => cookPicks.toggle(family.familyId) })),
       n: picks.length,
       cookAria: `Find recipes with your ${picks.length} picked ${foods}`,
-      onCook: () => router.go('recipes'),
+      onCook: () => router.go('recipes', { make: true }), // it asks the AI at once, as What Do I Cook? does
     }));
   }
 
@@ -201,9 +201,10 @@ export class KitchenView extends View {
     }, left);
   }
 
-  /** A tap: pick the food to cook, or in Edit mode open its most urgent batch in Add or edit food */
+  /** A tap: pick the food to cook, or in Edit mode open its most urgent batch in Add or edit food. While a food is being moved, a food stands for its shelf */
   #tap(tile) {
-    if (editMode.on) router.go('foodedit', { mode: 'edit', batchId: tile.batchIds[0] });
+    if (editMode.moving && this.#scene.place === 'cupboard') this.#moveTo(tile.locationId);
+    else if (editMode.on) router.go('foodedit', { mode: 'edit', batchId: tile.batchIds[0] });
     else cookPicks.toggle(tile.familyId);
   }
 

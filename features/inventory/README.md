@@ -65,6 +65,6 @@ Phase 2 is done: every screen works on seeded data, and a reload puts the seeds 
 ## What changes the kitchen
 
 - Each change loads the kitchen, changes it, saves it and then sends its events. Changes wait for each other, so quick taps can't overwrite one another.
-- Bin, plate, used up, add and edit are each logged as an InventoryTransaction, whose `before` lets `undo()` put the batch back. The history shows the latest 20.
+- Bin, plate, used up, add and edit are each logged as an InventoryTransaction, whose `before` lets `undo()` put the batch back. The history shows the latest 20. Changes can be undone in any order: `undo()` takes back only its own change and keeps the later ones.
 - Cooking (`consumeForRecipe`) is one change and one save. It takes each ingredient's scaled amount from the batches `poolFor` gives, and skips what isn't there. Every batch it used gets its own `used` transaction, so each can be undone; the history says "Used milk" when some is left and "Used up milk" when none is. It sends no `inventory:food-eaten`: the meal is logged once, on Meal done.
 - Moving food goes through `editBatch` and is not logged: a batch whose place alone changed is saved without a transaction, as the prototype's history leaves moves out.

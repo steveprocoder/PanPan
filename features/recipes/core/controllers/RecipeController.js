@@ -208,8 +208,8 @@ export class RecipeController extends Controller {
       await this.#showMaking(load);
       return;
     }
-    if (recipeSession.picks?.madeFor !== whatIsAsked()) recipeSession.picks = null; // other foods or another time: they no longer fit
-    const picks = recipeSession.picks?.recipes;
+    // Made for other foods or another time: they don't fit now, but are kept, so they are back when the filter or the food is
+    const picks = recipeSession.picks?.madeFor === whatIsAsked() ? recipeSession.picks.recipes : null;
     const { matches, onlySaved } = picks ? { matches: await this.#matchesOf(picks), onlySaved: false } : await this.#rank(filter);
     if (load !== this.#load || !this.view) return;
     const best = matches.slice(0, IDEAS);
